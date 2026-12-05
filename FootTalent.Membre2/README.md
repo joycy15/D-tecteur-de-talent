@@ -5,15 +5,22 @@ Le projet tourne **seul** (avec de fausses données) pour que tu puisses tout te
 
 ## 1. Lancer le projet (5 minutes)
 
-1. Installe le SDK .NET 8 ou plus récent (`dotnet --version` doit répondre).
+C'est une **application WPF** : au lancement, une fenêtre s'ouvre et affiche le site (WebView2 = moteur Edge).
+Le serveur Blazor démarre tout seul en arrière-plan sur un port libre ; fermer la fenêtre l'arrête.
+
+1. **Windows uniquement.** Installe le SDK .NET 8 ou plus récent (`dotnet --version`).
+   Le « WebView2 Runtime » est déjà là si tu as Edge (Windows 10/11) ; sinon il est gratuit sur le site de Microsoft.
 2. Dézippe, ouvre un terminal dans le dossier, puis :
    ```
    dotnet restore
    dotnet run
    ```
-3. Ouvre http://localhost:5080 → la base `foottalent.db` est créée toute seule avec des données de test.
-4. Si ton SDK est .NET 9/10 et que tu veux le même cible : change `TargetFramework` dans `FootTalent.csproj`
-   (et la version du paquet EF Core Sqlite pour qu'elle suive : 9.x ou 10.x).
+   (ou ouvre le dossier dans Visual Studio et appuie sur F5)
+3. La fenêtre s'ouvre ; la base `foottalent.db` est créée toute seule avec des données de test.
+   Boutons : Accueil, Actualiser, Ouvrir dans le navigateur.
+4. Si ton SDK est .NET 9/10 : change `TargetFramework` dans `FootTalent.csproj`
+   (`net9.0-windows` / `net10.0-windows`) et la version du paquet EF Core Sqlite (9.x / 10.x).
+   Si WebView2 est absent, le site s'ouvre dans ton navigateur à la place.
 
 ## 2. Comptes de test (page d'accueil)
 
@@ -44,6 +51,7 @@ Le projet tourne **seul** (avec de fausses données) pour que tu puisses tout te
 Models/          Player, Favorite, PrivateNote, ContactRequest (TOI) + AppUser, MatchGame, MediaItem (stubs des autres)
 Data/            AppDbContext + DbSeeder (données de test)
 Services/        PlayerService, FavoriteService, NoteService, ContactService, ScoreCalculator, PlayerAdviceProvider
+Program.cs, MainWindow.xaml(.cs)   Fenêtre WPF + démarrage du serveur (WebHostLauncher.cs)
 Components/Pages/Joueurs/    Fiche (/joueur/{id}), Edition (/joueur/nouveau et /joueur/{id}/modifier), Liste (temporaire)
 Components/Pages/Espace/     Profil, Stats, Evolution, Niveau, Conseils, Demandes
 Components/Pages/Recruteur/  Favoris, Contacts

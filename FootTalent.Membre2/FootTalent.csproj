@@ -1,8 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
 
   <PropertyGroup>
-    <!-- Si ton SDK est .NET 9 ou 10, tu peux laisser net8.0 (ça fonctionne) ou changer ici. -->
-    <TargetFramework>net8.0</TargetFramework>
+    <!-- WPF = Windows uniquement. Si ton SDK est .NET 9/10 tu peux mettre net9.0-windows / net10.0-windows -->
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <OutputType>WinExe</OutputType>
+    <UseWPF>true</UseWPF>
+    <StartupObject>FootTalent.Program</StartupObject>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>FootTalent</RootNamespace>
@@ -10,6 +13,7 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="8.0.11" />
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2739.15" />
   </ItemGroup>
 
 </Project>
