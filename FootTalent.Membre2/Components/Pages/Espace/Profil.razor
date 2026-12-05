@@ -1,0 +1,25 @@
+@page "/espace/profil"
+@attribute [Authorize(Roles = "Joueur")]
+@inherits EspaceBase
+
+<PageTitle>Mon profil</PageTitle>
+<h1>Mon profil</h1>
+
+@if (Loading)
+{
+    <p>Chargement…</p>
+}
+else if (HasNoProfile || Fiche == null)
+{
+    <NoProfile />
+}
+else
+{
+    <PlayerInfo Joueur="Fiche.Player" />
+    <div class="actions">
+        <a class="btn" href="/joueur/@Fiche.Player.Id/modifier">Modifier mes infos</a>
+    </div>
+
+    <h2>Mes photos et vidéos</h2>
+    <MediaGallery Items="Fiche.Media" />
+}

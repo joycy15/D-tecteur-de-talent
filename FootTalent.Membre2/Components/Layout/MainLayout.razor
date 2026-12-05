@@ -1,0 +1,25 @@
+@inherits LayoutComponentBase
+@inject NavigationManager Nav
+
+<div class="app">
+    <header class="topbar">
+        <a class="brand" href="/">⚽ Détecteur de talents</a>
+        <NavMenu />
+        <div class="user">
+            <AuthorizeView>
+                <Authorized>
+                    <span>@context.User.Identity?.Name (@context.User.FindFirst(ClaimTypes.Role)?.Value)</span>
+                    <button class="btn small" @onclick="Logout">Déconnexion</button>
+                </Authorized>
+            </AuthorizeView>
+        </div>
+    </header>
+    <main class="content">
+        @Body
+    </main>
+</div>
+
+@code {
+    // Déconnexion de TEST ; le membre 1 mettra la vraie.
+    void Logout() => Nav.NavigateTo("/dev-logout", forceLoad: true);
+}

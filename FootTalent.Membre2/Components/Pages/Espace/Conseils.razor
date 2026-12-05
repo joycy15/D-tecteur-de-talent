@@ -1,0 +1,53 @@
+@page "/espace/conseils"
+@attribute [Authorize(Roles = "Joueur")]
+@inherits EspaceBase
+@inject IPlayerAdviceProvider AdviceProvider
+
+<PageTitle>Mes conseils</PageTitle>
+<h1>Mes conseils</h1>
+
+@if (Loading)
+{
+    <p>Chargement…</p>
+}
+else if (HasNoProfile || Fiche == null)
+{
+    <NoProfile />
+}
+else if (advice != null)
+{
+    <div class="card">
+        <p>@advice.Summary</p>
+        <p class="muted">@(advice.FromAi ? "Conseils générés par l'IA." : "Conseils automatiques basés sur tes statistiques.")</p>
+    </div>
+
+    <div class="two-cols">
+        <div class="card">
+            <h2>💪 Mes points forts</h2>
+            @if (advice.Strengths.Count == 0) { <p class="muted">Rien à signaler pour l'instant.</p> }
+            else { <ul>@foreach (var s in advice.Strengths) { <li>@s</li> }</ul> }
+        </div>
+        <div class="card">
+            <h2>🎯 À travailler</h2>
+            @if (advice.Weaknesses.Count == 0) { <p class="muted">Rien à signaler pour l'instant.</p> }
+            else { <ul>@foreach (var w in advice.Weaknesses) { <li>@w</li> }</ul> }
+        </div>
+    </div>
+}
+
+@code {
+    PlayerAdvice? advice;
+
+    protected override async Task OnFicheLoadedAsync()
+    {
+        try
+        {
+            advice = await AdviceProvider.GetAdviceAsync(Fiche!);
+        }
+        catch
+        {
+            // Si le fournisseur IA plante, on affiche quand même un message de secours (cahier des charges).
+            advice = await new TrendAdviceProvider().GetAdviceAsync(Fiche!);
+        }
+    }
+}

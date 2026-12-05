@@ -1,0 +1,145 @@
+@page "/joueur/{Id:int}"
+@attribute [Authorize]
+@inject PlayerService Players
+@inject CurrentUserAccessor Auth
+@inject FavoriteService Favs
+@inject NoteService Notes
+@inject ContactService Contacts
+
+<PageTitle>Fiche joueur</PageTitle>
+
+@if (loading)
+{
+    <p>Chargement…</p>
+}
+else if (fiche == null || me == null || !PlayerService.CanView(fiche.Player, me))
+{
+    <div class="card"><h1>Fiche introuvable ou accès refusé</h1></div>
+}
+else
+{
+    <h1>Fiche joueur</h1>
+
+    <PlayerInfo Joueur="fiche.Player" />
+
+    <div class="actions">
+        @if (PlayerService.CanEdit(fiche.Player, me))
+        {
+            <a class="btn" href="/joueur/@fiche.Player.Id/modifier">Modifier la fiche</a>
+        }
+        @if (me.IsRecruiter)
+        {
+            <button class="btn @(isFav ? "active" : "")" @onclick="ToggleFav">
+                @(isFav ? "★ Dans mes favoris" : "☆ Ajouter aux favoris")
+            </button>
+        }
+    </div>
+
+    <div class="card score-card">
+        <div>
+            <div class="muted">Score (sur 100)</div>
+            <div class="score">@(fiche.Score?.ToString("0.#") ?? "—")</div>
+        </div>
+        <TrendBadge Value="fiche.Trend" />
+    </div>
+
+    <h2>Évolution du score</h2>
+    <div class="card"><ScoreChart Points="fiche.History" /></div>
+
+    <h2>Matchs</h2>
+    @if (fiche.Stats.Count == 0)
+    {
+        <p class="muted">Aucun match enregistré.</p>
+    }
+    else
+    {
+        <div class="card table-wrap">
+            <table>
+                <thead><tr><th>Date</th><th>Adversaire</th><th>Min</th><th>Buts</th><th>Passes D.</th><th>Note</th></tr></thead>
+                <tbody>
+                    @foreach (var s in fiche.Stats.AsEnumerable().Reverse())
+                    {
+                        <tr>
+                            <td>@s.Match.Date.ToString("dd/MM/yyyy")</td>
+                            <td>@s.Match.Opponent</td>
+                            <td>@s.Minutes</td>
+                            <td>@s.Goals</td>
+                            <td>@s.Assists</td>
+                            <td>@s.Rating.ToString("0.#") / 10</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+
+    <h2>Photos et vidéos</h2>
+    <MediaGallery Items="fiche.Media" />
+
+    @if (me.IsRecruiter)
+    {
+        <h2>Note privée</h2>
+        <div class="card">
+            <p class="muted">Visible uniquement par toi.</p>
+            <textarea rows="4" maxlength="2000" @bind="noteText" placeholder="Ex : bon pied gauche, à revoir en essai…"></textarea>
+            <div class="actions">
+                <button class="btn" @onclick="SaveNote">Enregistrer la note</button>
+                @if (noteMsg != null) { <span class="ok-text">@noteMsg</span> }
+            </div>
+        </div>
+
+        <h2>Contact</h2>
+        <div class="card">
+            <textarea rows="3" maxlength="500" @bind="contactMessage" placeholder="Message pour le joueur (facultatif)"></textarea>
+            <div class="actions">
+                <button class="btn primary" @onclick="AskContact">Demander un contact</button>
+                @if (contactMsg != null) { <span class="@(contactOk ? "ok-text" : "err-text")">@contactMsg</span> }
+            </div>
+        </div>
+    }
+}
+
+@code {
+    [Parameter] public int Id { get; set; }
+
+    PlayerFiche? fiche;
+    CurrentUser? me;
+    bool loading = true;
+    bool isFav;
+    string noteText = "";
+    string? noteMsg;
+    string contactMessage = "";
+    string? contactMsg;
+    bool contactOk;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        loading = true;
+        noteMsg = contactMsg = null;
+        me = await Auth.GetAsync();
+        fiche = await Players.GetFicheAsync(Id);
+
+        if (fiche != null && me != null && me.IsRecruiter)
+        {
+            isFav = await Favs.IsFavoriteAsync(me.Id, Id);
+            noteText = (await Notes.GetAsync(me.Id, Id))?.Text ?? "";
+        }
+        loading = false;
+    }
+
+    async Task ToggleFav() => isFav = await Favs.ToggleAsync(me!.Id, Id);
+
+    async Task SaveNote()
+    {
+        await Notes.SaveAsync(me!.Id, Id, noteText);
+        noteMsg = "Note enregistrée.";
+    }
+
+    async Task AskContact()
+    {
+        var (ok, msg) = await Contacts.RequestAsync(me!.Id, Id, contactMessage);
+        contactOk = ok;
+        contactMsg = msg;
+        if (ok) contactMessage = "";
+    }
+}

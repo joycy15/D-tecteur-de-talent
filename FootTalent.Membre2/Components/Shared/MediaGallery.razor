@@ -1,0 +1,30 @@
+@if (Items.Count == 0)
+{
+    <p class="muted">Aucune photo ni vidéo pour le moment.</p>
+}
+else
+{
+    <div class="gallery">
+        @foreach (var m in Items)
+        {
+            <figure>
+                @if (m.Kind == "Photo")
+                {
+                    <img src="@m.Url" alt="@m.Title" />
+                }
+                else if (m.Kind == "Video")
+                {
+                    <video src="@m.Url" controls></video>
+                }
+                else
+                {
+                    <a href="@m.Url" target="_blank" rel="noopener noreferrer">▶ @(string.IsNullOrWhiteSpace(m.Title) ? "Lien YouTube" : m.Title)</a>
+                }
+            </figure>
+        }
+    </div>
+}
+
+@code {
+    [Parameter] public List<MediaItem> Items { get; set; } = new();
+}

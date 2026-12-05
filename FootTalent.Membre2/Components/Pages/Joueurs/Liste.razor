@@ -1,0 +1,41 @@
+@page "/joueurs"
+@attribute [Authorize(Roles = "Recruteur,Admin")]
+@inject PlayerService Players
+
+<PageTitle>Joueurs</PageTitle>
+<h1>Joueurs</h1>
+<p class="muted">Liste simple pour naviguer vers les fiches. La vraie recherche avec filtres est faite par le membre 4.</p>
+
+@if (items == null)
+{
+    <p>Chargement…</p>
+}
+else
+{
+    <div class="card table-wrap">
+        <table>
+            <thead>
+                <tr><th>Nom</th><th>Âge</th><th>Poste</th><th>Club</th><th>Score</th><th>Tendance</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var s in items)
+                {
+                    <tr>
+                        <td><a href="/joueur/@s.Player.Id">@s.Player.Name</a> @(s.Player.IsVerified ? "✔" : "")</td>
+                        <td>@s.Player.Age</td>
+                        <td>@s.Player.Position</td>
+                        <td>@s.Player.Club</td>
+                        <td>@(s.Score?.ToString("0.#") ?? "—")</td>
+                        <td><TrendBadge Value="s.Trend" /></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@code {
+    List<PlayerSummary>? items;
+
+    protected override async Task OnInitializedAsync() => items = await Players.ListSummariesAsync();
+}

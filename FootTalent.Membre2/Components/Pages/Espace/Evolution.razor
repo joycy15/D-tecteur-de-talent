@@ -1,0 +1,49 @@
+@page "/espace/evolution"
+@attribute [Authorize(Roles = "Joueur")]
+@inherits EspaceBase
+
+<PageTitle>Mon évolution</PageTitle>
+<h1>Mon évolution</h1>
+
+@if (Loading)
+{
+    <p>Chargement…</p>
+}
+else if (HasNoProfile || Fiche == null)
+{
+    <NoProfile />
+}
+else
+{
+    <div class="card score-card">
+        <div>
+            <div class="muted">Mon score actuel (sur 100)</div>
+            <div class="score">@(Fiche.Score?.ToString("0.#") ?? "—")</div>
+        </div>
+        <TrendBadge Value="Fiche.Trend" />
+    </div>
+
+    <h2>Courbe du score, match après match</h2>
+    <div class="card"><ScoreChart Points="Fiche.History" /></div>
+
+    @if (Fiche.History.Count > 0)
+    {
+        <h2>Détail</h2>
+        <div class="card table-wrap">
+            <table>
+                <thead><tr><th>Match</th><th>Adversaire</th><th>Note</th><th>Score après ce match</th></tr></thead>
+                <tbody>
+                    @foreach (var p in Fiche.History.AsEnumerable().Reverse())
+                    {
+                        <tr>
+                            <td>M@(p.MatchNumber)</td>
+                            <td>@p.Opponent</td>
+                            <td>@p.Rating.ToString("0.#") / 10</td>
+                            <td>@p.Score.ToString("0.#")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+}

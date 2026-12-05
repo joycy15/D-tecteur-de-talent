@@ -1,0 +1,16 @@
+@switch (Value)
+{
+    case Trend.Up:
+        <span class="trend up">▲ En hausse</span>
+        break;
+    case Trend.Down:
+        <span class="trend down">▼ En baisse</span>
+        break;
+    default:
+        <span class="trend flat">— Pas assez de matchs</span>
+        break;
+}
+
+@code {
+    [Parameter] public Trend Value { get; set; }
+}

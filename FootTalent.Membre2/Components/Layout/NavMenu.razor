@@ -1,0 +1,18 @@
+<nav class="nav">
+    <AuthorizeView Roles="Joueur">
+        <NavLink href="espace/profil">Mon profil</NavLink>
+        <NavLink href="espace/stats">Mes stats</NavLink>
+        <NavLink href="espace/evolution">Mon évolution</NavLink>
+        <NavLink href="espace/niveau">Mon niveau</NavLink>
+        <NavLink href="espace/conseils">Mes conseils</NavLink>
+        <NavLink href="espace/demandes">Demandes de contact</NavLink>
+    </AuthorizeView>
+    <AuthorizeView Roles="Recruteur,Admin">
+        <NavLink href="joueurs">Joueurs</NavLink>
+    </AuthorizeView>
+    <AuthorizeView Roles="Recruteur">
+        <NavLink href="joueur/nouveau">+ Nouveau joueur</NavLink>
+        <NavLink href="recruteur/favoris">Favoris</NavLink>
+        <NavLink href="recruteur/contacts">Mes demandes</NavLink>
+    </AuthorizeView>
+</nav>

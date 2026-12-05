@@ -1,0 +1,52 @@
+@page "/espace/demandes"
+@attribute [Authorize(Roles = "Joueur")]
+@inherits EspaceBase
+@inject ContactService Contacts
+
+<PageTitle>Demandes de contact</PageTitle>
+<h1>Demandes de contact</h1>
+
+@if (Loading)
+{
+    <p>Chargement…</p>
+}
+else if (HasNoProfile || Fiche == null)
+{
+    <NoProfile />
+}
+else if (requests.Count == 0)
+{
+    <div class="card"><p>Aucune demande pour le moment.</p></div>
+}
+else
+{
+    @foreach (var r in requests)
+    {
+        <div class="card">
+            <strong>@(r.Recruiter?.DisplayName ?? "Recruteur")</strong>
+            <span class="muted"> · @r.CreatedAt.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</span>
+            <span class="badge @(r.Status == ContactStatus.Accepted ? "ok" : r.Status == ContactStatus.Refused ? "ko" : "")">@r.Status</span>
+            @if (!string.IsNullOrWhiteSpace(r.Message)) { <p>@r.Message</p> }
+            @if (r.Status == ContactStatus.Pending)
+            {
+                <div class="actions">
+                    <button class="btn primary" @onclick="() => Respond(r.Id, true)">Accepter</button>
+                    <button class="btn" @onclick="() => Respond(r.Id, false)">Refuser</button>
+                </div>
+            }
+        </div>
+    }
+}
+
+@code {
+    List<ContactRequest> requests = new();
+
+    protected override async Task OnFicheLoadedAsync() =>
+        requests = await Contacts.ListForPlayerAsync(Fiche!.Player.Id);
+
+    async Task Respond(int requestId, bool accept)
+    {
+        await Contacts.RespondAsync(requestId, Fiche!.Player.Id, accept);
+        requests = await Contacts.ListForPlayerAsync(Fiche.Player.Id);
+    }
+}
