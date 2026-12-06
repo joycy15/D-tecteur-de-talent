@@ -15,6 +15,9 @@
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.0" />
     <!-- Outil de migrations (dotnet ef), inutile dans le .exe publié en Release. -->
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.0" PrivateAssets="all" Condition="'$(Configuration)' == 'Debug'" />
+    <!-- Versions corrigées des dépendances de l'outil de migrations (avertissements de sécurité NU1902/NU1903). -->
+    <PackageReference Include="System.Security.Cryptography.Xml" Version="10.0.15" PrivateAssets="all" Condition="'$(Configuration)' == 'Debug'" />
+    <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.15" PrivateAssets="all" Condition="'$(Configuration)' == 'Debug'" />
   </ItemGroup>
 
 </Project>
