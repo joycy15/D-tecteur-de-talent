@@ -1366,3 +1366,15 @@ h1:focus { outline: none; }
 .quick-summary { color: var(--muted); font-size: 13px; margin: 4px 0 0; }
 .quick-summary strong { color: var(--pink-light); font-weight: 600; }
 .compare-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px 16px; margin: 14px 0; }
+
+/* ===== Impression / export PDF d'une fiche ===== */
+@media print {
+    .sidebar, .topbar, .no-print, .back-link, .row-actions, .ai-card button, #blazor-error-ui { display: none !important; }
+    html, body, :root { background: #fff !important; color: #111 !important; }
+    .app-shell, .main-content, .page-content { display: block !important; margin: 0 !important; padding: 0 !important; background: #fff !important; }
+    .stat-card, .ai-card, .table-wrap, .gallery-section { background: #fff !important; border-color: #bbb !important; color: #111 !important; break-inside: avoid; }
+    h1, h2, h3, td, th, p, li, small, strong, span { color: #111 !important; }
+    .data-table th { background: #eee !important; }
+    .score-pill { border: 1px solid #999 !important; background: #fff !important; }
+    .media-grid { display: none !important; }
+}

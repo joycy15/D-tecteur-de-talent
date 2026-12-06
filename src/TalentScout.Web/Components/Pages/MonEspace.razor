@@ -19,7 +19,8 @@ else
     var r = _fiche.Resume;
     <section class="intro"><div><div class="eyebrow"><span class="eyebrow-line"></span> MON ESPACE JOUEUR</div><h1>@r.NomComplet</h1>
         <p class="intro-copy">@r.Poste · @r.Club · @r.Age ans</p></div></section>
-    <div class="page-actions">
+    <div class="page-actions no-print">
+        <button class="button button-quiet" onclick="window.print()">Exporter en PDF</button>
         <a class="button button-primary" href="joueurs/@_joueurId/match/nouveau">+ Ajouter un match</a>
         <a class="button button-quiet" href="joueurs/@_joueurId/modifier">Modifier mon profil</a>
         <a class="button button-quiet" href="medias">Mes photos et vidéos</a>

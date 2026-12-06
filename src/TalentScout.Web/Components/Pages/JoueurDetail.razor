@@ -36,9 +36,11 @@ else
         </div>
     </section>
 
+    <div class="page-actions no-print"><button class="button button-quiet" onclick="window.print()">Exporter en PDF</button></div>
+
     @if (_peutModifier || _admin)
     {
-        <div class="page-actions">
+        <div class="page-actions no-print">
             @if (_peutModifier)
             {
                 <a class="button button-primary" href="joueurs/@Id/match/nouveau">+ Ajouter un match</a>
