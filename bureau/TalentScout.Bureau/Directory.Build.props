@@ -1,0 +1,10 @@
+<Project>
+  <!-- WPF ne sait pas compiler le XAML quand le chemin contient « # » (ex. D:\Bachelor 2\C#\…) :
+       les fichiers .baml générés deviennent introuvables (erreur BG1002).
+       Dans ce cas, les fichiers intermédiaires (obj) sont placés dans le dossier temporaire de Windows. -->
+  <PropertyGroup Condition="$(MSBuildProjectDirectory.Contains('#'))">
+    <BaseIntermediateOutputPath>$([System.IO.Path]::GetTempPath())TalentScout.Bureau\obj\</BaseIntermediateOutputPath>
+    <!-- Ignore un ancien dossier obj resté dans le projet. -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);obj\**</DefaultItemExcludes>
+  </PropertyGroup>
+</Project>
