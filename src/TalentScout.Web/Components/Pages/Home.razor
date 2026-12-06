@@ -6,6 +6,7 @@
 @inject JoueurService JoueurSvc
 @inject AuthenticationStateProvider Auth
 @inject NavigationManager Nav
+@inject AdminService Admin
 
 <PageTitle>Accueil · Détecteur de talents</PageTitle>
 
@@ -24,6 +25,19 @@
 }
 else
 {
+    @if (_stats is not null)
+    {
+        <section class="gallery-section">
+            <div class="gallery-heading"><div><h2>À traiter</h2><p>Ce qui demande l'attention de l'administrateur</p></div></div>
+            <div class="stats-row stats-row-4">
+                <a class="stat-card stat-link" href="admin/utilisateurs"><div><small>RECRUTEURS À VALIDER</small><strong>@_stats.RecruteursAValider</strong></div><span class="stat-note">@_stats.Recruteurs recruteur@(_stats.Recruteurs > 1 ? "s" : "") au total</span></a>
+                <a class="stat-card stat-link" href="admin/moderation"><div><small>MÉDIAS SIGNALÉS</small><strong>@_stats.MediasSignales</strong></div><span class="stat-note">sur @_stats.Medias média@(_stats.Medias > 1 ? "s" : "")</span></a>
+                <a class="stat-card stat-link" href="admin/utilisateurs"><div><small>COMPTES DÉSACTIVÉS</small><strong>@_stats.ComptesDesactives</strong></div><span class="stat-note">ne peuvent plus se connecter</span></a>
+                <a class="stat-card stat-link" href="contacts"><div><small>DEMANDES EN ATTENTE</small><strong>@_stats.DemandesEnAttente</strong></div><span class="stat-note">contacts non traités par les joueurs</span></a>
+            </div>
+        </section>
+    }
+
     <section class="stats-row" aria-label="Résumé">
         <div class="stat-card">
             <span class="stat-icon total-icon">☺</span>
@@ -69,11 +83,13 @@ else
 @code {
     private IReadOnlyList<JoueurResume>? _joueurs;
     private List<JoueurResume> _top = [];
+    private StatsAdmin? _stats;
 
     protected override async Task OnInitializedAsync()
     {
         // Un joueur n'a pas de tableau de bord global : il arrive directement sur son espace.
         if (Droits.EstJoueur((await Auth.GetAuthenticationStateAsync()).User)) { Nav.NavigateTo("mon-espace"); return; }
+        if (Droits.EstAdmin((await Auth.GetAuthenticationStateAsync()).User)) _stats = await Admin.StatsAsync();
         _joueurs = await JoueurSvc.ListerAsync();
         _top = _joueurs.Where(j => j.Score is not null).Take(5).ToList();
     }

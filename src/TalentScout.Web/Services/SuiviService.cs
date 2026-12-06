@@ -84,6 +84,14 @@ public sealed class SuiviService(IDbContextFactory<ApplicationDbContext> factory
             .Where(d => d.RecruteurId == recruteurId).OrderByDescending(d => d.Date).ToListAsync();
     }
 
+    /// <summary>Administrateur : toutes les demandes de contact de la plateforme.</summary>
+    public async Task<IReadOnlyList<DemandeContact>> ToutesLesDemandesAsync()
+    {
+        await using var db = await factory.CreateDbContextAsync();
+        return await db.Demandes.AsNoTracking().Include(d => d.Joueur).Include(d => d.Recruteur)
+            .OrderByDescending(d => d.Date).ToListAsync();
+    }
+
     public async Task<IReadOnlyList<DemandeContact>> DemandesDuJoueurAsync(int joueurId)
     {
         await using var db = await factory.CreateDbContextAsync();

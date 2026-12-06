@@ -7,7 +7,7 @@ using TalentScout.Web.Models;
 namespace TalentScout.Web.Services;
 
 /// <summary>Un média tel que l'affiche la galerie.</summary>
-public sealed record MediaAsset(string Id, string PlayerName, string Title, MediaKind Kind, string Url, DateTimeOffset CreatedAtUtc);
+public sealed record MediaAsset(string Id, string PlayerName, string Title, MediaKind Kind, string Url, DateTimeOffset CreatedAtUtc, bool Signale = false);
 
 public sealed class MediaService(IDbContextFactory<ApplicationDbContext> factory, IWebHostEnvironment environment)
 {
@@ -89,6 +89,36 @@ public sealed class MediaService(IDbContextFactory<ApplicationDbContext> factory
         if (!TryNormalizeYouTubeUrl(url, out var normalizedUrl))
             throw new ArgumentException("Saisissez un lien YouTube valide (vidéo, Short ou lien youtu.be).");
         return await InsertAsync(joueur, MediaKind.YouTube, NormalizeTitle(title, "Vidéo YouTube"), normalizedUrl);
+    }
+
+    /// <summary>Signale un média inapproprié : l'administrateur le verra dans la modération.</summary>
+    public async Task SignalerAsync(string id)
+    {
+        if (!int.TryParse(id, out var mediaId)) return;
+        await using var db = await factory.CreateDbContextAsync();
+        var media = await db.Medias.FindAsync(mediaId);
+        if (media is null) return;
+        media.Signale = true;
+        await db.SaveChangesAsync();
+    }
+
+    /// <summary>Administrateur : le signalement est écarté, le média reste en ligne.</summary>
+    public async Task ConserverAsync(string id, ClaimsPrincipal user)
+    {
+        if (!Droits.EstAdmin(user) || !int.TryParse(id, out var mediaId)) return;
+        await using var db = await factory.CreateDbContextAsync();
+        var media = await db.Medias.FindAsync(mediaId);
+        if (media is null) return;
+        media.Signale = false;
+        await db.SaveChangesAsync();
+    }
+
+    public async Task<IReadOnlyList<MediaAsset>> ListerSignalesAsync()
+    {
+        await using var db = await factory.CreateDbContextAsync();
+        var medias = await db.Medias.AsNoTracking().Include(m => m.Joueur).Where(m => m.Signale)
+            .OrderByDescending(m => m.DateAjout).ToListAsync();
+        return medias.Select(ToAsset).ToList();
     }
 
     private static void VerifierDroit(ClaimsPrincipal? user, Joueur joueur)
@@ -194,7 +224,7 @@ public sealed class MediaService(IDbContextFactory<ApplicationDbContext> factory
 
     private static MediaAsset ToAsset(Media m) => new(
         m.Id.ToString(), m.Joueur is null ? "" : $"{m.Joueur.Prenom} {m.Joueur.Nom}", m.Titre, m.Type, m.Url,
-        new DateTimeOffset(DateTime.SpecifyKind(m.DateAjout, DateTimeKind.Utc)));
+        new DateTimeOffset(DateTime.SpecifyKind(m.DateAjout, DateTimeKind.Utc)), m.Signale);
 
     private static string NormalizeTitle(string? title, string fallback)
     {

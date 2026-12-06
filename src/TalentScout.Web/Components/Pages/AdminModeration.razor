@@ -1,0 +1,51 @@
+@page "/admin/moderation"
+@rendermode InteractiveServer
+@attribute [Authorize(Roles = "Admin")]
+@using Microsoft.AspNetCore.Authorization
+@using TalentScout.Web.Models
+@using TalentScout.Web.Services
+@inject AuthenticationStateProvider Auth
+@inject MediaService Medias
+
+<PageTitle>Modération · Détecteur de talents</PageTitle>
+<section class="intro"><div><div class="eyebrow"><span class="eyebrow-line"></span> ADMINISTRATION</div><h1>Modération des médias</h1>
+    <p class="intro-copy">Médias signalés par les utilisateurs : conservez-les ou supprimez-les.</p></div></section>
+
+@if (_signales is null) { <p>Chargement…</p> }
+else if (_signales.Count == 0) { <div class="notice notice-ok">Aucun média signalé pour le moment.</div> }
+else
+{
+    <div class="media-grid">
+        @foreach (var a in _signales)
+        {
+            <article class="media-card" @key="a.Id">
+                <div class="media-preview">
+                    @if (a.Kind == MediaKind.Photo) { <a href="@a.Url" target="_blank" rel="noopener noreferrer"><img src="@a.Url" alt="@a.Title" loading="lazy" /></a> }
+                    else if (a.Kind == MediaKind.Video) { <video src="@a.Url" controls preload="metadata"></video> }
+                    else { <div class="media-details"><a href="@a.Url" target="_blank" rel="noopener noreferrer">Voir sur YouTube ↗</a></div> }
+                </div>
+                <div class="media-details">
+                    <h3>@a.Title</h3><p>@a.PlayerName</p>
+                    <div class="page-actions">
+                        <button class="button button-quiet" @onclick="() => ConserverAsync(a)">Conserver</button>
+                        <button class="button button-danger" @onclick="() => SupprimerAsync(a)">Supprimer</button>
+                    </div>
+                </div>
+            </article>
+        }
+    </div>
+}
+
+@code {
+    private IReadOnlyList<MediaAsset>? _signales;
+    private System.Security.Claims.ClaimsPrincipal _user = default!;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _user = (await Auth.GetAuthenticationStateAsync()).User;
+        _signales = await Medias.ListerSignalesAsync();
+    }
+
+    private async Task ConserverAsync(MediaAsset a) { await Medias.ConserverAsync(a.Id, _user); _signales = await Medias.ListerSignalesAsync(); }
+    private async Task SupprimerAsync(MediaAsset a) { await Medias.DeleteAsync(a.Id, _user); _signales = await Medias.ListerSignalesAsync(); }
+}

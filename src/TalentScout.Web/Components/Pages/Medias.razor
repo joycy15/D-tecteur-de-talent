@@ -255,7 +255,11 @@
                                             <h3 title="@asset.Title">@asset.Title</h3>
                                             <p>@asset.PlayerName</p>
                                         </div>
-                                        @if (!Players.Contains(asset.PlayerName)) { }
+                                        @if (!Players.Contains(asset.PlayerName))
+                                        {
+                                            @if (asset.Signale) { <span class="flag-done" title="Déjà signalé">⚑</span> }
+                                            else { <button class="delete-button" title="Signaler ce média à l'administrateur" aria-label="Signaler @asset.Title" @onclick="() => SignalerAsync(asset)">⚑</button> }
+                                        }
                                         else if (_pendingDeleteId == asset.Id)
                                         {
                                             <div class="delete-confirm">
@@ -560,5 +564,12 @@
         _search = string.Empty;
         _playerFilter = string.Empty;
         _kindFilter = string.Empty;
+    }
+
+    private async Task SignalerAsync(MediaAsset asset)
+    {
+        await MediaLibrary.SignalerAsync(asset.Id);
+        _notice = "Merci : le média a été signalé à l'administrateur.";
+        await LoadAsync();
     }
 }

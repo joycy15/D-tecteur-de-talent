@@ -9,18 +9,18 @@
 @inject SuiviService Suivi
 
 <PageTitle>Contacts · Détecteur de talents</PageTitle>
-<section class="intro"><div><div class="eyebrow"><span class="eyebrow-line"></span> ESPACE RECRUTEUR</div><h1>Mes demandes de contact</h1></div></section>
+<section class="intro"><div><div class="eyebrow"><span class="eyebrow-line"></span> ESPACE RECRUTEUR</div><h1>@(_admin ? "Demandes de contact" : "Mes demandes de contact")</h1></div></section>
 
 @if (_demandes is null) { <p>Chargement…</p> }
 else if (_demandes.Count == 0) { <p class="intro-copy">Aucune demande envoyée.</p> }
 else
 {
     <div class="table-wrap"><table class="data-table">
-        <thead><tr><th>DATE</th><th>JOUEUR</th><th>MESSAGE</th><th>STATUT</th></tr></thead>
+        <thead><tr><th>DATE</th>@if (_admin) { <th>RECRUTEUR</th> }<th>JOUEUR</th><th>MESSAGE</th><th>STATUT</th></tr></thead>
         <tbody>
         @foreach (var d in _demandes)
         {
-            <tr><td>@d.Date.ToLocalTime().ToString("dd/MM/yyyy")</td><td><a href="joueurs/@d.JoueurId">@d.Joueur?.Prenom @d.Joueur?.Nom</a></td>
+            <tr><td>@d.Date.ToLocalTime().ToString("dd/MM/yyyy")</td>@if (_admin) { <td>@d.Recruteur?.NomAffiche</td> }<td><a href="joueurs/@d.JoueurId">@d.Joueur?.Prenom @d.Joueur?.Nom</a></td>
                 <td>@d.Message</td><td>@(d.Statut switch { StatutContact.Accepte => "Accepté", StatutContact.Refuse => "Refusé", _ => "En attente" })</td></tr>
         }
         </tbody></table></div>
@@ -28,9 +28,12 @@ else
 
 @code {
     private IReadOnlyList<DemandeContact>? _demandes;
+    private bool _admin;
     protected override async Task OnInitializedAsync()
     {
-        var id = (await Auth.GetAuthenticationStateAsync()).User.FindFirstValue(ClaimTypes.NameIdentifier)!;
-        _demandes = await Suivi.DemandesDuRecruteurAsync(id);
+        var user = (await Auth.GetAuthenticationStateAsync()).User;
+        _admin = Droits.EstAdmin(user);
+        var id = user.FindFirstValue(ClaimTypes.NameIdentifier)!;
+        _demandes = _admin ? await Suivi.ToutesLesDemandesAsync() : await Suivi.DemandesDuRecruteurAsync(id);
     }
 }
