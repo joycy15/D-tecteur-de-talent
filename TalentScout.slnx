@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/TalentScout.Ai/TalentScout.Ai.csproj" />
+    <Project Path="src/TalentScout.Matches/TalentScout.Matches.csproj" />
+    <Project Path="src/TalentScout.Web/TalentScout.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/TalentScout.Ai.Tests/TalentScout.Ai.Tests.csproj" />
+    <Project Path="tests/TalentScout.Web.Tests/TalentScout.Web.Tests.csproj" />
+  </Folder>
+</Solution>

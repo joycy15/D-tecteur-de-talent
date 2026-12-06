@@ -1,0 +1,557 @@
+@page "/medias"
+@rendermode InteractiveServer
+@attribute [Authorize]
+@using System.Globalization
+@using Microsoft.AspNetCore.Authorization
+@using TalentScout.Web.Models
+@using TalentScout.Web.Services
+@inject MediaService MediaLibrary
+@inject IJSRuntime JS
+
+<PageTitle>Galerie médias · Détecteur de talents</PageTitle>
+
+
+            <section class="intro">
+                <div>
+                    <div class="eyebrow"><span class="eyebrow-line"></span> LE PARCOURS EN IMAGES</div>
+                    <h1>Les talents, <span>en mouvement.</span></h1>
+                    <p class="intro-copy">Retrouvez les photos et les vidéos de vos joueurs au même endroit.</p>
+                </div>
+                <button class="button button-primary add-button" @onclick="OpenForm">
+                    <span class="plus">+</span> Ajouter un média
+                </button>
+            </section>
+
+            @if (_showForm)
+            {
+                <section class="upload-panel" aria-label="Ajouter un média">
+                    <div class="panel-heading">
+                        <div>
+                            <span class="eyebrow">NOUVEAU MÉDIA</span>
+                            <h2>Ajouter à la galerie</h2>
+                        </div>
+                        <button class="icon-button" aria-label="Fermer" @onclick="CloseFormAsync">×</button>
+                    </div>
+
+                    <div class="source-tabs" role="tablist" aria-label="Source du média">
+                        <button class="source-tab @(_sourceMode == "file" ? "selected" : "")"
+                                role="tab" aria-selected="@(_sourceMode == "file")"
+                                @onclick='() => SetSourceModeAsync("file")'>Importer un fichier</button>
+                        <button class="source-tab @(_sourceMode == "camera" ? "selected" : "")"
+                                role="tab" aria-selected="@(_sourceMode == "camera")"
+                                @onclick='() => SetSourceModeAsync("camera")'>Depuis la caméra</button>
+                        <button class="source-tab @(_sourceMode == "youtube" ? "selected" : "")"
+                                role="tab" aria-selected="@(_sourceMode == "youtube")"
+                                @onclick='() => SetSourceModeAsync("youtube")'>Lien YouTube</button>
+                    </div>
+
+                    <div class="form-grid">
+                        <label class="field">
+                            <span>Joueur <b>*</b></span>
+                            <select @bind="_playerName">
+                                <option value="">Choisir un joueur…</option>
+                                @foreach (var player in Players)
+                                {
+                                    <option value="@player">@player</option>
+                                }
+                            </select>
+                        </label>
+                        <label class="field">
+                            <span>Titre <small>Facultatif</small></span>
+                            <input @bind="_title" maxlength="120" placeholder="Ex. Match contre Lyon" />
+                        </label>
+
+                        @if (_sourceMode == "file")
+                        {
+                            <div class="file-field">
+                                <span class="field-label">Photo ou vidéo <b>*</b></span>
+                                <label class="file-picker">
+                                    <span class="file-icon">↥</span>
+                                    <span>
+                                        <strong>@(_selectedFile?.Name ?? "Choisir un fichier")</strong>
+                                        <small>JPG, PNG, WEBP, GIF · MP4, WEBM</small>
+                                    </span>
+                                    <InputFile OnChange="HandleFileSelected"
+                                               accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm" />
+                                </label>
+                                <p class="field-hint">15 Mo maximum pour une photo · 200 Mo pour une vidéo</p>
+                            </div>
+                        }
+                        else if (_sourceMode == "camera")
+                        {
+                            <div class="camera-field">
+                                <span class="field-label">Caméra <b>*</b></span>
+                                <div class="camera-stage @(_cameraActive ? "active" : "")">
+                                    <video @ref="_cameraPreview" class="camera-preview-video" autoplay muted playsinline aria-label="Aperçu de la caméra"></video>
+                                    @if (!_cameraActive)
+                                    {
+                                        <div class="camera-placeholder">
+                                            <span class="camera-placeholder-icon">◉</span>
+                                            <strong>Prêt à capturer le moment ?</strong>
+                                            <span>Autorisez l’accès à votre caméra pour prendre une photo ou filmer.</span>
+                                            <button class="button button-primary" @onclick="StartCameraAsync">Activer la caméra</button>
+                                        </div>
+                                    }
+                                    @if (_recording)
+                                    {
+                                        <span class="recording-indicator"><i></i> ENREGISTREMENT</span>
+                                    }
+                                </div>
+
+                                @if (_cameraActive)
+                                {
+                                    <div class="camera-actions">
+                                        @if (_recording)
+                                        {
+                                            <button class="button button-record-stop" @onclick="StopRecordingAsync" disabled="@_saving">
+                                                <span class="record-stop-icon"></span> Arrêter et enregistrer
+                                            </button>
+                                        }
+                                        else
+                                        {
+                                            <button class="button button-primary" @onclick="TakePhotoAsync" disabled="@_saving">
+                                                <span class="camera-shutter"></span> Prendre une photo
+                                            </button>
+                                            <button class="button button-quiet" @onclick="StartRecordingAsync" disabled="@_saving">
+                                                <span class="record-dot"></span> Enregistrer une vidéo
+                                            </button>
+                                        }
+                                        <button class="camera-close" @onclick="StopCameraAsync" disabled="@_recording">Éteindre la caméra</button>
+                                    </div>
+                                }
+                                <p class="field-hint">Les captures sont enregistrées directement dans la galerie. Caméra avant/arrière selon l’appareil.</p>
+                            </div>
+                        }
+                        else
+                        {
+                            <label class="field full-width">
+                                <span>Lien de la vidéo <b>*</b></span>
+                                <input @bind="_youtubeUrl" type="url" placeholder="https://www.youtube.com/watch?v=..." />
+                                <small class="field-hint">Les liens de vidéos, Shorts et youtu.be sont acceptés.</small>
+                            </label>
+                        }
+                    </div>
+
+                    @if (!string.IsNullOrWhiteSpace(_formError))
+                    {
+                        <div class="feedback feedback-error" role="alert">@_formError</div>
+                    }
+
+                    <div class="form-actions">
+                        <button class="button button-quiet" @onclick="CloseFormAsync">Annuler</button>
+                        @if (_sourceMode != "camera")
+                        {
+                            <button class="button button-primary" @onclick="SaveAsync" disabled="@_saving">
+                                @(_saving ? "Enregistrement…" : "Ajouter à la galerie")
+                            </button>
+                        }
+                    </div>
+                </section>
+            }
+
+            @if (!string.IsNullOrWhiteSpace(_notice))
+            {
+                <div class="feedback feedback-success" role="status">@_notice</div>
+            }
+
+            <section class="stats-row" aria-label="Résumé de la galerie">
+                <div class="stat-card">
+                    <span class="stat-icon total-icon">▧</span>
+                    <div><small>MÉDIAS AU TOTAL</small><strong>@_assets.Count</strong></div>
+                    <span class="stat-note">dans la bibliothèque</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-icon photo-icon">▣</span>
+                    <div><small>PHOTOS</small><strong>@Count(MediaKind.Photo)</strong></div>
+                    <span class="stat-note">souvenirs de terrain</span>
+                </div>
+                <div class="stat-card">
+                    <span class="stat-icon video-icon">▷</span>
+                    <div><small>VIDÉOS</small><strong>@Count(MediaKind.Video) <i>+ @Count(MediaKind.YouTube) YouTube</i></strong></div>
+                    <span class="stat-note">actions &amp; performances</span>
+                </div>
+            </section>
+
+            <section class="gallery-section">
+                <div class="gallery-heading">
+                    <div>
+                        <h2>La galerie</h2>
+                        <p>@FilteredAssets.Count média@(FilteredAssets.Count > 1 ? "s" : "") affiché@(FilteredAssets.Count > 1 ? "s" : "")</p>
+                    </div>
+                    <div class="filters">
+                        <label class="search-box">
+                            <span aria-hidden="true">⌕</span>
+                            <input @bind="_search" @bind:event="oninput" placeholder="Rechercher un média..." aria-label="Rechercher un média" />
+                        </label>
+                        <select @bind="_playerFilter" aria-label="Filtrer par joueur">
+                            <option value="">Tous les joueurs</option>
+                            @foreach (var player in Players)
+                            {
+                                <option value="@player">@player</option>
+                            }
+                        </select>
+                        <select @bind="_kindFilter" aria-label="Filtrer par type de média">
+                            <option value="">Tous les types</option>
+                            <option value="@nameof(MediaKind.Photo)">Photos</option>
+                            <option value="@nameof(MediaKind.Video)">Vidéos</option>
+                            <option value="@nameof(MediaKind.YouTube)">YouTube</option>
+                        </select>
+                    </div>
+                </div>
+
+                @if (FilteredAssets.Count == 0)
+                {
+                    <div class="empty-state">
+                        <div class="empty-illustration"><span>▧</span><i>✦</i></div>
+                        @if (_assets.Count == 0)
+                        {
+                            <h3>Votre galerie commence ici</h3>
+                            <p>Ajoutez une photo, une vidéo ou un lien YouTube pour garder une trace des progrès de vos joueurs.</p>
+                            <button class="button button-primary" @onclick="OpenForm">Ajouter le premier média</button>
+                        }
+                        else
+                        {
+                            <h3>Aucun média pour cette recherche</h3>
+                            <p>Essayez de modifier les filtres ou le nom recherché.</p>
+                            <button class="button button-quiet" @onclick="ResetFilters">Effacer les filtres</button>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="media-grid">
+                        @foreach (var asset in FilteredAssets)
+                        {
+                            <article class="media-card" @key="asset.Id">
+                                <div class="media-preview">
+                                    @if (asset.Kind == MediaKind.Photo)
+                                    {
+                                        <a href="@asset.Url" target="_blank" rel="noopener noreferrer" aria-label="Ouvrir la photo @asset.Title">
+                                            <img src="@asset.Url" alt="@asset.Title — @asset.PlayerName" loading="lazy" />
+                                        </a>
+                                    }
+                                    else if (asset.Kind == MediaKind.Video)
+                                    {
+                                        <video src="@asset.Url" controls preload="metadata" aria-label="@asset.Title — @asset.PlayerName"></video>
+                                    }
+                                    else if (TryGetYouTubeId(asset.Url, out var videoId))
+                                    {
+                                        <iframe src="@($"https://www.youtube-nocookie.com/embed/{videoId}")"
+                                                title="@asset.Title — @asset.PlayerName"
+                                                loading="lazy"
+                                                referrerpolicy="strict-origin-when-cross-origin"
+                                                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                                                allowfullscreen></iframe>
+                                    }
+                                    <span class="media-type-badge">@KindLabel(asset.Kind)</span>
+                                </div>
+                                <div class="media-details">
+                                    <div class="media-title-row">
+                                        <div>
+                                            <h3 title="@asset.Title">@asset.Title</h3>
+                                            <p>@asset.PlayerName</p>
+                                        </div>
+                                        @if (_pendingDeleteId == asset.Id)
+                                        {
+                                            <div class="delete-confirm">
+                                                <button class="confirm-delete" @onclick="() => DeleteAsync(asset)">Confirmer</button>
+                                                <button class="cancel-delete" @onclick="CancelDelete">Annuler</button>
+                                            </div>
+                                        }
+                                        else
+                                        {
+                                            <button class="delete-button" title="Supprimer le média" aria-label="Supprimer @asset.Title"
+                                                    @onclick="() => RequestDelete(asset.Id)">×</button>
+                                        }
+                                    </div>
+                                    <div class="media-meta">
+                                        <span>@asset.CreatedAtUtc.ToLocalTime().ToString("dd MMM yyyy", CultureInfo.GetCultureInfo("fr-FR"))</span>
+                                        @if (asset.Kind == MediaKind.YouTube)
+                                        {
+                                            <a href="@asset.Url" target="_blank" rel="noopener noreferrer">Voir sur YouTube ↗</a>
+                                        }
+                                    </div>
+                                </div>
+                            </article>
+                        }
+                    </div>
+                }
+            </section>
+
+@code {
+    private IReadOnlyList<MediaAsset> _assets = [];
+    private string _playerName = string.Empty;
+    private string _title = string.Empty;
+    private string _youtubeUrl = string.Empty;
+    private string _search = string.Empty;
+    private string _playerFilter = string.Empty;
+    private string _kindFilter = string.Empty;
+    private string _sourceMode = "file";
+    private string? _formError;
+    private string? _notice;
+    private string? _pendingDeleteId;
+    private IBrowserFile? _selectedFile;
+    private ElementReference _cameraPreview;
+    private bool _showForm;
+    private bool _saving;
+    private bool _cameraActive;
+    private bool _recording;
+
+    private IReadOnlyList<string> Players = [];
+
+    private List<MediaAsset> FilteredAssets => _assets
+        .Where(asset => string.IsNullOrWhiteSpace(_playerFilter) ||
+                        asset.PlayerName.Equals(_playerFilter, StringComparison.CurrentCultureIgnoreCase))
+        .Where(asset => string.IsNullOrWhiteSpace(_kindFilter) ||
+                        asset.Kind.ToString() == _kindFilter)
+        .Where(asset => string.IsNullOrWhiteSpace(_search) ||
+                        asset.Title.Contains(_search, StringComparison.CurrentCultureIgnoreCase) ||
+                        asset.PlayerName.Contains(_search, StringComparison.CurrentCultureIgnoreCase))
+        .ToList();
+
+    protected override async Task OnInitializedAsync() => await LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _assets = await MediaLibrary.GetAllAsync();
+        Players = await MediaLibrary.NomsJoueursAsync();
+    }
+
+    private int Count(MediaKind kind) => _assets.Count(asset => asset.Kind == kind);
+
+    private static string KindLabel(MediaKind kind) => kind switch
+    {
+        MediaKind.Photo => "Photo",
+        MediaKind.Video => "Vidéo",
+        MediaKind.YouTube => "YouTube",
+        _ => "Média"
+    };
+
+    private static bool TryGetYouTubeId(string url, out string videoId)
+    {
+        videoId = string.Empty;
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri))
+        {
+            return false;
+        }
+
+        var query = System.Web.HttpUtility.ParseQueryString(uri.Query);
+        var candidate = uri.Host.Equals("youtu.be", StringComparison.OrdinalIgnoreCase)
+            ? uri.AbsolutePath.Trim('/')
+            : query["v"];
+        if (string.IsNullOrEmpty(candidate) && uri.AbsolutePath.Split('/', StringSplitOptions.RemoveEmptyEntries) is { Length: 2 } segments)
+        {
+            candidate = segments[1];
+        }
+
+        if (!MediaService.TryNormalizeYouTubeUrl(url, out _))
+        {
+            return false;
+        }
+
+        videoId = candidate ?? string.Empty;
+        return true;
+    }
+
+    private void OpenForm()
+    {
+        _notice = null;
+        _formError = null;
+        _showForm = true;
+    }
+
+    private async Task CloseFormAsync()
+    {
+        await StopCameraAsync();
+        _showForm = false;
+        _formError = null;
+        _selectedFile = null;
+    }
+
+    private async Task SetSourceModeAsync(string mode)
+    {
+        _formError = null;
+        if (_sourceMode == "camera" && mode != "camera")
+        {
+            await StopCameraAsync();
+        }
+
+        _sourceMode = mode;
+    }
+
+    private async Task StartCameraAsync()
+    {
+        _formError = null;
+        try
+        {
+            await JS.InvokeVoidAsync("playerCamera.startCamera", _cameraPreview);
+            _cameraActive = true;
+        }
+        catch (JSException exception)
+        {
+            _formError = CameraErrorMessage(exception);
+        }
+    }
+
+    private async Task StopCameraAsync()
+    {
+        if (_cameraActive)
+        {
+            try
+            {
+                await JS.InvokeVoidAsync("playerCamera.stopCamera", _cameraPreview);
+            }
+            catch (JSException exception)
+            {
+                _formError = $"Impossible d'arrêter la caméra : {CameraErrorMessage(exception)}";
+            }
+        }
+
+        _cameraActive = false;
+        _recording = false;
+    }
+
+    private async Task TakePhotoAsync()
+    {
+        await CaptureFromCameraAsync("playerCamera.capturePhoto", _cameraPreview, _playerName, _title);
+    }
+
+    private async Task StartRecordingAsync()
+    {
+        _formError = null;
+        try
+        {
+            await JS.InvokeVoidAsync("playerCamera.startRecording");
+            _recording = true;
+        }
+        catch (JSException exception)
+        {
+            _formError = CameraErrorMessage(exception);
+        }
+    }
+
+    private async Task StopRecordingAsync()
+    {
+        await CaptureFromCameraAsync("playerCamera.stopRecording", _playerName, _title);
+        _recording = false;
+    }
+
+    private async Task CaptureFromCameraAsync(string function, params object?[] arguments)
+    {
+        _formError = null;
+        _notice = null;
+        try
+        {
+            _saving = true;
+            await JS.InvokeVoidAsync(function, arguments);
+            await LoadAsync();
+            _notice = "La capture a été ajoutée à la galerie.";
+            _title = string.Empty;
+        }
+        catch (JSException exception)
+        {
+            _formError = CameraErrorMessage(exception);
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private static string CameraErrorMessage(JSException exception)
+    {
+        var message = exception.Message;
+        var stackStart = message.IndexOf(" at ", StringComparison.Ordinal);
+        if (stackStart >= 0)
+        {
+            message = message[..stackStart];
+        }
+
+        const string errorPrefix = "Error: ";
+        var prefixStart = message.IndexOf(errorPrefix, StringComparison.Ordinal);
+        if (prefixStart >= 0)
+        {
+            message = message[(prefixStart + errorPrefix.Length)..];
+        }
+
+        return message.Trim();
+    }
+
+    private void HandleFileSelected(InputFileChangeEventArgs args)
+    {
+        _selectedFile = args.File;
+        if (string.IsNullOrWhiteSpace(_title))
+        {
+            _title = Path.GetFileNameWithoutExtension(args.File.Name);
+        }
+        _formError = null;
+    }
+
+    private async Task SaveAsync()
+    {
+        _formError = null;
+        _notice = null;
+        try
+        {
+            _saving = true;
+            if (_sourceMode == "youtube")
+            {
+                await MediaLibrary.AddYouTubeLinkAsync(_playerName, _title, _youtubeUrl);
+            }
+            else if (_selectedFile is not null)
+            {
+                var (_, _, maxBytes) = MediaService.ValidateUpload(_selectedFile.Name, _selectedFile.Size);
+                await using var stream = _selectedFile.OpenReadStream(maxBytes);
+                await MediaLibrary.AddUploadAsync(_playerName, _title, _selectedFile.Name, _selectedFile.Size, stream);
+            }
+            else
+            {
+                _formError = "Choisissez une photo ou une vidéo à ajouter.";
+                return;
+            }
+
+            await LoadAsync();
+            _notice = "Le média a été ajouté à la galerie.";
+            _title = string.Empty;
+            _youtubeUrl = string.Empty;
+            _selectedFile = null;
+            _playerName = string.Empty;
+            _showForm = false;
+        }
+        catch (ArgumentException exception)
+        {
+            _formError = exception.Message;
+        }
+        catch (InvalidOperationException exception)
+        {
+            _formError = exception.Message;
+        }
+        catch (IOException exception)
+        {
+            _formError = $"Impossible d'enregistrer le fichier : {exception.Message}";
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private void RequestDelete(string id) => _pendingDeleteId = id;
+
+    private void CancelDelete() => _pendingDeleteId = null;
+
+    private async Task DeleteAsync(MediaAsset asset)
+    {
+        await MediaLibrary.DeleteAsync(asset.Id);
+        _pendingDeleteId = null;
+        await LoadAsync();
+        _notice = "Le média a été supprimé.";
+    }
+
+    private void ResetFilters()
+    {
+        _search = string.Empty;
+        _playerFilter = string.Empty;
+        _kindFilter = string.Empty;
+    }
+}

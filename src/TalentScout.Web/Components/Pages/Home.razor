@@ -1,0 +1,76 @@
+@page "/"
+@rendermode InteractiveServer
+@attribute [Authorize]
+@using Microsoft.AspNetCore.Authorization
+@using TalentScout.Web.Services
+@inject JoueurService JoueurSvc
+
+<PageTitle>Accueil · Détecteur de talents</PageTitle>
+
+<section class="intro">
+    <div>
+        <div class="eyebrow"><span class="eyebrow-line"></span> TABLEAU DE BORD</div>
+        <h1>Repérez les talents <span>de demain.</span></h1>
+        <p class="intro-copy">Les joueurs, leurs matchs, leur score et leurs médias au même endroit.</p>
+    </div>
+    <a class="button button-primary add-button" href="joueurs">Voir les joueurs</a>
+</section>
+
+@if (_joueurs is null)
+{
+    <p>Chargement…</p>
+}
+else
+{
+    <section class="stats-row" aria-label="Résumé">
+        <div class="stat-card">
+            <span class="stat-icon total-icon">☺</span>
+            <div><small>JOUEURS SUIVIS</small><strong>@_joueurs.Count</strong></div>
+            <span class="stat-note">dans la base</span>
+        </div>
+        <div class="stat-card">
+            <span class="stat-icon photo-icon">▣</span>
+            <div><small>MATCHS SAISIS</small><strong>@_joueurs.Sum(j => j.NbMatchs)</strong></div>
+            <span class="stat-note">performances enregistrées</span>
+        </div>
+        <div class="stat-card">
+            <span class="stat-icon video-icon">▷</span>
+            <div><small>MÉDIAS</small><strong>@_joueurs.Sum(j => j.NbMedias)</strong></div>
+            <span class="stat-note">photos et vidéos</span>
+        </div>
+    </section>
+
+    <section class="gallery-section">
+        <div class="gallery-heading"><div><h2>Top 5 des joueurs</h2><p>Classés par score sur 100</p></div></div>
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead><tr><th>#</th><th>JOUEUR</th><th>POSTE</th><th>CLUB</th><th>SCORE</th><th>TENDANCE</th></tr></thead>
+                <tbody>
+                    @for (var i = 0; i < _top.Count; i++)
+                    {
+                        var j = _top[i];
+                        <tr>
+                            <td>@(i + 1)</td>
+                            <td><a href="joueurs/@j.Id">@j.NomComplet</a></td>
+                            <td>@j.Poste</td>
+                            <td>@j.Club</td>
+                            <td><span class="score-pill">@j.Score?.ToString("0.#")</span></td>
+                            <td>@TendanceView.Fleche(j.Tendance)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+}
+
+@code {
+    private IReadOnlyList<JoueurResume>? _joueurs;
+    private List<JoueurResume> _top = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        _joueurs = await JoueurSvc.ListerAsync();
+        _top = _joueurs.Where(j => j.Score is not null).Take(5).ToList();
+    }
+}

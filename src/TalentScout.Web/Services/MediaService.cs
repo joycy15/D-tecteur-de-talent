@@ -1,0 +1,176 @@
+using System.Text.RegularExpressions;
+using Microsoft.EntityFrameworkCore;
+using TalentScout.Web.Data;
+using TalentScout.Web.Models;
+
+namespace TalentScout.Web.Services;
+
+/// <summary>Un média tel que l'affiche la galerie.</summary>
+public sealed record MediaAsset(string Id, string PlayerName, string Title, MediaKind Kind, string Url, DateTimeOffset CreatedAtUtc);
+
+public sealed class MediaService(IDbContextFactory<ApplicationDbContext> factory, IWebHostEnvironment environment)
+{
+    private const long MaxPhotoBytes = 15 * 1024 * 1024;
+    private const long MaxVideoBytes = 200 * 1024 * 1024;
+    private static readonly Regex YouTubeIdPattern = new("^[A-Za-z0-9_-]{11}$", RegexOptions.Compiled);
+    private static readonly HashSet<string> PhotoExtensions = new(StringComparer.OrdinalIgnoreCase) { ".jpg", ".jpeg", ".png", ".webp", ".gif" };
+    private static readonly HashSet<string> VideoExtensions = new(StringComparer.OrdinalIgnoreCase) { ".mp4", ".webm" };
+
+    private string UploadsDirectory => Path.Combine(environment.WebRootPath, "uploads");
+
+    public async Task<IReadOnlyList<string>> NomsJoueursAsync()
+    {
+        await using var db = await factory.CreateDbContextAsync();
+        var joueurs = await db.Joueurs.AsNoTracking().Select(j => new { j.Prenom, j.Nom }).ToListAsync();
+        return joueurs.Select(j => $"{j.Prenom} {j.Nom}").OrderBy(n => n, StringComparer.CurrentCultureIgnoreCase).ToList();
+    }
+
+    public async Task<IReadOnlyList<MediaAsset>> GetAllAsync(int? joueurId = null)
+    {
+        await using var db = await factory.CreateDbContextAsync();
+        var query = db.Medias.AsNoTracking().Include(m => m.Joueur).AsQueryable();
+        if (joueurId is not null) query = query.Where(m => m.JoueurId == joueurId);
+        var medias = await query.OrderByDescending(m => m.DateAjout).ThenByDescending(m => m.Id).ToListAsync();
+        return medias.Select(ToAsset).ToList();
+    }
+
+    public async Task<MediaAsset> AddUploadAsync(string playerName, string? title, string fileName, long fileSize, Stream content)
+    {
+        ArgumentNullException.ThrowIfNull(content);
+        var (kind, extension, _) = ValidateUpload(fileName, fileSize);
+        var joueur = await TrouverJoueurAsync(playerName);
+
+        Directory.CreateDirectory(UploadsDirectory);
+        var storedName = $"{Guid.NewGuid():N}{extension.ToLowerInvariant()}";
+        var physicalPath = Path.Combine(UploadsDirectory, storedName);
+        var saved = false;
+        try
+        {
+            await using (var destination = new FileStream(physicalPath, FileMode.CreateNew, FileAccess.Write, FileShare.None, 81920, FileOptions.Asynchronous))
+            {
+                await content.CopyToAsync(destination);
+            }
+
+            var media = await InsertAsync(joueur, kind, NormalizeTitle(title, Path.GetFileNameWithoutExtension(fileName)), $"/uploads/{storedName}");
+            saved = true;
+            return media;
+        }
+        finally
+        {
+            if (!saved && File.Exists(physicalPath)) File.Delete(physicalPath);
+        }
+    }
+
+    public async Task<MediaAsset> AddYouTubeLinkAsync(string playerName, string? title, string? url)
+    {
+        var joueur = await TrouverJoueurAsync(playerName);
+        if (!TryNormalizeYouTubeUrl(url, out var normalizedUrl))
+            throw new ArgumentException("Saisissez un lien YouTube valide (vidéo, Short ou lien youtu.be).");
+        return await InsertAsync(joueur, MediaKind.YouTube, NormalizeTitle(title, "Vidéo YouTube"), normalizedUrl);
+    }
+
+    public async Task DeleteAsync(string id)
+    {
+        if (!int.TryParse(id, out var mediaId)) return;
+        await using var db = await factory.CreateDbContextAsync();
+        var media = await db.Medias.FindAsync(mediaId);
+        if (media is null) return;
+
+        db.Medias.Remove(media);
+        await db.SaveChangesAsync();
+
+        if (media.Url.StartsWith("/uploads/", StringComparison.Ordinal))
+        {
+            var fileName = media.Url["/uploads/".Length..];
+            if (Path.GetFileName(fileName) != fileName)
+                throw new InvalidOperationException("Le chemin du média enregistré est invalide.");
+            var physicalPath = Path.Combine(UploadsDirectory, fileName);
+            if (File.Exists(physicalPath)) File.Delete(physicalPath);
+        }
+    }
+
+    public static bool TryNormalizeYouTubeUrl(string? value, out string normalizedUrl)
+    {
+        normalizedUrl = string.Empty;
+        if (!Uri.TryCreate(value, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttps) return false;
+
+        var host = uri.Host.ToLowerInvariant();
+        string? videoId = null;
+        if (host is "youtu.be" or "www.youtu.be")
+        {
+            videoId = uri.AbsolutePath.Trim('/').Split('/').FirstOrDefault();
+        }
+        else if (host is "youtube.com" or "www.youtube.com" or "m.youtube.com" or "youtube-nocookie.com" or "www.youtube-nocookie.com")
+        {
+            var segments = uri.AbsolutePath.Split('/', StringSplitOptions.RemoveEmptyEntries);
+            if (uri.AbsolutePath.Equals("/watch", StringComparison.OrdinalIgnoreCase))
+            {
+                videoId = uri.Query.TrimStart('?')
+                    .Split('&', StringSplitOptions.RemoveEmptyEntries)
+                    .Select(part => part.Split('=', 2))
+                    .Where(parts => parts.Length == 2 && parts[0] == "v")
+                    .Select(parts => Uri.UnescapeDataString(parts[1]))
+                    .FirstOrDefault();
+            }
+            else if (segments.Length == 2 && segments[0] is "shorts" or "embed" or "live")
+            {
+                videoId = segments[1];
+            }
+        }
+
+        if (videoId is null || !YouTubeIdPattern.IsMatch(videoId)) return false;
+        normalizedUrl = $"https://www.youtube.com/watch?v={videoId}";
+        return true;
+    }
+
+    public static (MediaKind Kind, string Extension, long MaxBytes) ValidateUpload(string fileName, long fileSize)
+    {
+        var extension = Path.GetExtension(fileName);
+        var kind = PhotoExtensions.Contains(extension)
+            ? MediaKind.Photo
+            : VideoExtensions.Contains(extension)
+                ? MediaKind.Video
+                : throw new ArgumentException("Format non pris en charge. Utilisez JPG, PNG, WEBP, GIF, MP4 ou WEBM.");
+        var maxBytes = kind == MediaKind.Photo ? MaxPhotoBytes : MaxVideoBytes;
+
+        if (fileSize <= 0 || fileSize > maxBytes)
+        {
+            var limit = kind == MediaKind.Photo ? "15 Mo" : "200 Mo";
+            throw new ArgumentException($"Le fichier doit peser moins de {limit}.");
+        }
+
+        return (kind, extension, maxBytes);
+    }
+
+    private async Task<Joueur> TrouverJoueurAsync(string playerName)
+    {
+        var nom = playerName?.Trim();
+        if (string.IsNullOrWhiteSpace(nom)) throw new ArgumentException("Choisissez le joueur concerné.");
+
+        await using var db = await factory.CreateDbContextAsync();
+        var joueurs = await db.Joueurs.AsNoTracking().ToListAsync();
+        return joueurs.FirstOrDefault(j => $"{j.Prenom} {j.Nom}".Equals(nom, StringComparison.CurrentCultureIgnoreCase))
+               ?? throw new ArgumentException($"Joueur introuvable : « {nom} ».");
+    }
+
+    private async Task<MediaAsset> InsertAsync(Joueur joueur, MediaKind kind, string titre, string url)
+    {
+        await using var db = await factory.CreateDbContextAsync();
+        var media = new Media { JoueurId = joueur.Id, Type = kind, Titre = titre, Url = url, DateAjout = DateTime.UtcNow };
+        db.Medias.Add(media);
+        await db.SaveChangesAsync();
+        media.Joueur = joueur;
+        return ToAsset(media);
+    }
+
+    private static MediaAsset ToAsset(Media m) => new(
+        m.Id.ToString(), m.Joueur is null ? "" : $"{m.Joueur.Prenom} {m.Joueur.Nom}", m.Titre, m.Type, m.Url,
+        new DateTimeOffset(DateTime.SpecifyKind(m.DateAjout, DateTimeKind.Utc)));
+
+    private static string NormalizeTitle(string? title, string fallback)
+    {
+        var normalized = string.IsNullOrWhiteSpace(title) ? fallback.Trim() : title.Trim();
+        if (normalized.Length > 120) throw new ArgumentException("Le titre ne peut pas dépasser 120 caractères.");
+        return normalized;
+    }
+}

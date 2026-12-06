@@ -1,0 +1,104 @@
+@page "/joueurs"
+@rendermode InteractiveServer
+@attribute [Authorize]
+@using Microsoft.AspNetCore.Authorization
+@using TalentScout.Web.Models
+@using TalentScout.Web.Services
+@inject JoueurService JoueurSvc
+
+<PageTitle>Joueurs · Détecteur de talents</PageTitle>
+
+<section class="intro">
+    <div>
+        <div class="eyebrow"><span class="eyebrow-line"></span> RECHERCHE</div>
+        <h1>Les <span>joueurs.</span></h1>
+        <p class="intro-copy">Filtrez par poste, âge, ville ou score pour trouver le bon profil.</p>
+    </div>
+</section>
+
+<div class="filter-bar">
+    <input @bind="_recherche" @bind:event="oninput" placeholder="Rechercher un nom, un club…" aria-label="Rechercher" />
+    <select @bind="_poste" aria-label="Poste">
+        <option value="">Tous les postes</option>
+        @foreach (var p in Enum.GetValues<Poste>())
+        {
+            <option value="@p">@p</option>
+        }
+    </select>
+    <select @bind="_ville" aria-label="Ville">
+        <option value="">Toutes les villes</option>
+        @foreach (var v in _villes)
+        {
+            <option value="@v">@v</option>
+        }
+    </select>
+    <select @bind="_pied" aria-label="Pied fort">
+        <option value="">Pied fort</option>
+        <option value="Droit">Droit</option>
+        <option value="Gauche">Gauche</option>
+    </select>
+    <input type="number" min="0" max="100" @bind="_scoreMin" placeholder="Score min." aria-label="Score minimum" style="width:120px" />
+    <input type="number" min="10" max="40" @bind="_ageMin" placeholder="Âge min." aria-label="Âge minimum" style="width:110px" />
+    <input type="number" min="10" max="40" @bind="_ageMax" placeholder="Âge max." aria-label="Âge maximum" style="width:110px" />
+    <label class="check"><input type="checkbox" @bind="_hausse" /> En hausse</label>
+    <label class="check"><input type="checkbox" @bind="_avecMedias" /> Avec médias</label>
+</div>
+
+@if (_tous is null)
+{
+    <p>Chargement…</p>
+}
+else
+{
+    <p class="intro-copy">@Filtres.Count joueur@(Filtres.Count > 1 ? "s" : "") affiché@(Filtres.Count > 1 ? "s" : "")</p>
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead><tr><th>JOUEUR</th><th>ÂGE</th><th>POSTE</th><th>VILLE</th><th>CLUB</th><th>PIED</th><th>SCORE</th><th>TENDANCE</th><th>MÉDIAS</th></tr></thead>
+            <tbody>
+                @foreach (var j in Filtres)
+                {
+                    <tr>
+                        <td><a href="joueurs/@j.Id">@j.NomComplet</a></td>
+                        <td>@j.Age</td>
+                        <td>@j.Poste</td>
+                        <td>@j.Ville</td>
+                        <td>@j.Club</td>
+                        <td>@j.PiedFort</td>
+                        <td>@if (j.Score is not null) { <span class="score-pill">@j.Score.Value.ToString("0.#")</span> } else { <span>–</span> }</td>
+                        <td>@TendanceView.Fleche(j.Tendance)</td>
+                        <td>@j.NbMedias</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@code {
+    private IReadOnlyList<JoueurResume>? _tous;
+    private IReadOnlyList<string> _villes = [];
+    private string _recherche = "", _poste = "", _ville = "", _pied = "";
+    private double? _scoreMin;
+    private int? _ageMin, _ageMax;
+    private bool _hausse, _avecMedias;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _tous = await JoueurSvc.ListerAsync();
+        _villes = _tous.Select(j => j.Ville).Where(v => v != "").Distinct().Order().ToList();
+    }
+
+    private List<JoueurResume> Filtres => (_tous ?? [])
+        .Where(j => string.IsNullOrWhiteSpace(_recherche)
+                    || j.NomComplet.Contains(_recherche, StringComparison.CurrentCultureIgnoreCase)
+                    || j.Club.Contains(_recherche, StringComparison.CurrentCultureIgnoreCase))
+        .Where(j => _poste == "" || j.Poste.ToString() == _poste)
+        .Where(j => _ville == "" || j.Ville == _ville)
+        .Where(j => _pied == "" || j.PiedFort == _pied)
+        .Where(j => _scoreMin is null || (j.Score ?? 0) >= _scoreMin)
+        .Where(j => _ageMin is null || j.Age >= _ageMin)
+        .Where(j => _ageMax is null || j.Age <= _ageMax)
+        .Where(j => !_hausse || j.Tendance == Tendance.Hausse)
+        .Where(j => !_avecMedias || j.NbMedias > 0)
+        .ToList();
+}

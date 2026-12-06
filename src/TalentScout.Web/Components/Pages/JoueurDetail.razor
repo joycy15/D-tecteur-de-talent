@@ -1,0 +1,137 @@
+@page "/joueurs/{Id:int}"
+@rendermode InteractiveServer
+@attribute [Authorize]
+@using Microsoft.AspNetCore.Authorization
+@using TalentScout.Web.Models
+@using TalentScout.Web.Services
+@using TalentScout.Ai.Contracts
+@inject JoueurService JoueurSvc
+@inject MediaService Medias
+@inject JoueurAiService Ia
+
+<PageTitle>@(_fiche?.Resume.NomComplet ?? "Joueur") · Détecteur de talents</PageTitle>
+
+<a class="back-link" href="joueurs">← Retour aux joueurs</a>
+
+@if (_chargement)
+{
+    <p>Chargement…</p>
+}
+else if (_fiche is null)
+{
+    <h1>Joueur introuvable</h1>
+}
+else
+{
+    var r = _fiche.Resume;
+    <section class="intro">
+        <div>
+            <div class="eyebrow"><span class="eyebrow-line"></span> @r.Poste.ToString().ToUpperInvariant() · @r.Club.ToUpperInvariant()</div>
+            <h1>@r.NomComplet</h1>
+            <p class="intro-copy">@r.Age ans · pied @r.PiedFort.ToLowerInvariant() · @r.Ville</p>
+        </div>
+    </section>
+
+    <div class="detail-grid">
+        <div class="stat-card">
+            <div><small>SCORE</small><strong>@(r.Score?.ToString("0.#") ?? "–") <i>/ 100</i></strong></div>
+            <span class="stat-note">notes, buts, passes, résultats, discipline</span>
+        </div>
+        <div class="stat-card">
+            <div><small>TENDANCE</small><strong style="font-size:18px">@TendanceView.Fleche(r.Tendance)</strong></div>
+        </div>
+        <div class="stat-card">
+            <div><small>NIVEAU</small><strong>@(_fiche.Rang is null ? "–" : $"{_fiche.Rang}e sur {_fiche.NbPairs}")</strong></div>
+            <span class="stat-note">@r.Poste @_fiche.TrancheLibelle@(_fiche.ScoreMoyenPairs is null ? "" : $" · moyenne {_fiche.ScoreMoyenPairs:0.#}")</span>
+        </div>
+    </div>
+
+    <section class="ai-card">
+        <h3>Fiche résumé IA
+            @if (_resume is not null)
+            {
+                <span class="ai-badge">@(_resume.IsFallback ? "calculée sur la tendance" : "générée par l'IA")</span>
+            }
+        </h3>
+        @if (_resume is null)
+        {
+            <p class="intro-copy">Points forts, points faibles et points à vérifier lors d'un essai.</p>
+            <button class="button button-primary" @onclick="GenererAsync" disabled="@_iaEnCours">@(_iaEnCours ? "Génération…" : "Générer la fiche")</button>
+        }
+        else
+        {
+            <strong>Points forts</strong>
+            <ul>@foreach (var x in _resume.Strengths) { <li>@x</li> }</ul>
+            <strong>Points faibles</strong>
+            <ul>@foreach (var x in _resume.Weaknesses) { <li>@x</li> }</ul>
+            <strong>À vérifier lors d'un essai</strong>
+            <ul>@foreach (var x in _resume.TrialChecks) { <li>@x</li> }</ul>
+            <strong>Prochains matchs</strong>
+            <p>@_resume.NextMatchesForecast</p>
+        }
+    </section>
+
+    <section class="gallery-section">
+        <div class="gallery-heading"><div><h2>Derniers matchs</h2><p>@_fiche.Matchs.Count match@(_fiche.Matchs.Count > 1 ? "s" : "")</p></div></div>
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead><tr><th>DATE</th><th>ADVERSAIRE</th><th>MINUTES</th><th>BUTS</th><th>PASSES D.</th><th>NOTE /10</th></tr></thead>
+                <tbody>
+                    @foreach (var m in _fiche.Matchs)
+                    {
+                        <tr><td>@m.Date.ToString("dd/MM/yyyy")</td><td>@m.Adversaire</td><td>@m.Minutes</td><td>@m.Buts</td><td>@m.PassesDecisives</td><td>@m.Note.ToString("0.#")</td></tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="gallery-section">
+        <div class="gallery-heading"><div><h2>Médias</h2><p><a href="medias">Ajouter ou gérer dans la galerie</a></p></div></div>
+        @if (_medias.Count == 0)
+        {
+            <p class="intro-copy">Aucun média pour ce joueur.</p>
+        }
+        else
+        {
+            <div class="media-grid">
+                @foreach (var a in _medias)
+                {
+                    <article class="media-card" @key="a.Id">
+                        <div class="media-preview">
+                            @if (a.Kind == MediaKind.Photo) { <a href="@a.Url" target="_blank" rel="noopener noreferrer"><img src="@a.Url" alt="@a.Title" loading="lazy" /></a> }
+                            else if (a.Kind == MediaKind.Video) { <video src="@a.Url" controls preload="metadata"></video> }
+                            else { <div class="media-details"><a href="@a.Url" target="_blank" rel="noopener noreferrer">Voir sur YouTube ↗</a></div> }
+                        </div>
+                        <div class="media-details"><h3>@a.Title</h3></div>
+                    </article>
+                }
+            </div>
+        }
+    </section>
+}
+
+@code {
+    [Parameter] public int Id { get; set; }
+
+    private FicheJoueur? _fiche;
+    private IReadOnlyList<MediaAsset> _medias = [];
+    private PlayerSummaryReport? _resume;
+    private bool _chargement = true, _iaEnCours;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _chargement = true;
+        _resume = null;
+        _fiche = await JoueurSvc.ObtenirAsync(Id);
+        _medias = _fiche is null ? [] : await Medias.GetAllAsync(Id);
+        _chargement = false;
+    }
+
+    private async Task GenererAsync()
+    {
+        _iaEnCours = true;
+        try { _resume = await Ia.FicheResumeAsync(Id); }
+        finally { _iaEnCours = false; }
+    }
+}
