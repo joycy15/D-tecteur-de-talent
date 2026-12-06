@@ -4,6 +4,7 @@
 @using Microsoft.AspNetCore.Authorization
 @using TalentScout.Ai.Contracts
 @using TalentScout.Web.Models
+@using TalentScout.Web.Components.Shared
 @using TalentScout.Web.Services
 @inject JoueurService JoueurSvc
 @inject JoueurAiService Ia
@@ -39,6 +40,14 @@ else
             </tbody></table></div>
     }
 
+    @if (_selection.Count >= 2)
+    {
+        <h2 class="chart-title">Score</h2>
+        <GraphiqueBarres Barres="_barres" Description="Score de chaque joueur sur 100" />
+        <h2 class="chart-title">Évolution des notes</h2>
+        <GraphiqueEvolution Series="_series" Tendance="true" Description="Notes de match de chaque joueur dans le temps" />
+    }
+
     @if (_rapport is not null)
     {
         <section class="ai-card">
@@ -56,12 +65,14 @@ else
     private readonly HashSet<int> _choisis = [];
     private List<JoueurResume> _selection = [];
     private PlayerComparisonReport? _rapport;
+    private List<SerieNotes> _series = [];
+    private List<GraphiqueBarres.Barre> _barres = [];
     private bool _enCours;
     private string _message = "";
 
     protected override async Task OnInitializedAsync() => _joueurs = (await JoueurSvc.ListerAsync()).OrderBy(j => j.NomComplet).ToList();
 
-    private void Basculer(int id, bool coche) { if (coche) _choisis.Add(id); else _choisis.Remove(id); _rapport = null; _selection = []; }
+    private void Basculer(int id, bool coche) { if (coche) _choisis.Add(id); else _choisis.Remove(id); _rapport = null; _selection = []; _series = []; _barres = []; }
 
     private async Task ComparerAsync()
     {
@@ -69,6 +80,9 @@ else
         try
         {
             _selection = _joueurs!.Where(j => _choisis.Contains(j.Id)).ToList();
+            var notes = await JoueurSvc.NotesParJoueurAsync(_selection.Select(j => j.Id));
+            _series = _selection.Select((j, i) => new SerieNotes(j.NomComplet, GraphiqueGeometrie.Palette[i % 3], notes[j.Id])).ToList();
+            _barres = _selection.Select((j, i) => new GraphiqueBarres.Barre(j.NomComplet, j.Score ?? 0, GraphiqueGeometrie.Palette[i % 3])).ToList();
             _rapport = await Ia.ComparerAsync(_selection.Select(j => j.Id).ToList());
             if (_rapport is null) _message = "Impossible de comparer ces joueurs.";
         }

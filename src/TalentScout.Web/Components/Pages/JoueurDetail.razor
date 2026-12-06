@@ -3,6 +3,7 @@
 @attribute [Authorize]
 @using Microsoft.AspNetCore.Authorization
 @using TalentScout.Web.Models
+@using TalentScout.Web.Components.Shared
 @using TalentScout.Web.Services
 @using TalentScout.Ai.Contracts
 @inject JoueurService JoueurSvc
@@ -99,6 +100,14 @@ else
             <p>@_resume.NextMatchesForecast</p>
         }
     </section>
+
+    @if (_fiche.Matchs.Count > 0)
+    {
+        <section class="gallery-section">
+            <div class="gallery-heading"><div><h2>Évolution sur la saison</h2><p>Note de chaque match et moyenne des 3 derniers</p></div></div>
+            <GraphiqueEvolution Series="GraphiqueGeometrie.SerieDe(_fiche)" Tendance="true" Description="@("Notes de match de " + _fiche.Resume.NomComplet + " dans le temps")" />
+        </section>
+    }
 
     <section class="gallery-section">
         <div class="gallery-heading"><div><h2>Derniers matchs</h2><p>@_fiche.Matchs.Count match@(_fiche.Matchs.Count > 1 ? "s" : "")</p></div></div>

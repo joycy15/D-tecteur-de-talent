@@ -45,6 +45,17 @@ public sealed class JoueurService(IDbContextFactory<ApplicationDbContext> factor
         return new FicheJoueur(resume, matchs, rang, pairs.Count, tranche.Libelle, moyenne);
     }
 
+    /// <summary>Notes de match de chaque joueur, par ordre chronologique (pour les graphiques).</summary>
+    public async Task<IReadOnlyDictionary<int, IReadOnlyList<PointNote>>> NotesParJoueurAsync(IEnumerable<int> ids)
+    {
+        var liste = ids.ToList();
+        await using var db = await factory.CreateDbContextAsync();
+        var lignes = await db.Performances.AsNoTracking().Where(p => liste.Contains(p.JoueurId))
+            .Select(p => new { p.JoueurId, p.Match!.Date, p.Match.Adversaire, p.Note }).ToListAsync();
+        return liste.ToDictionary(id => id, id => (IReadOnlyList<PointNote>)lignes.Where(l => l.JoueurId == id)
+            .OrderBy(l => l.Date).Select(l => new PointNote(l.Date, l.Note, l.Adversaire)).ToList());
+    }
+
     private static JoueurResume Resumer(Joueur j)
     {
         var notes = j.Performances.OrderBy(p => p.Match!.Date).Select(p => p.Note).ToList();

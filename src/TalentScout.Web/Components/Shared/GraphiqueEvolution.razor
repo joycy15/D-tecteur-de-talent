@@ -1,0 +1,80 @@
+@using TalentScout.Web.Services
+@* Courbes des notes de match (SVG, sans JavaScript). Une courbe par joueur ; option « tendance » = moyenne des 3 derniers matchs. *@
+@if (_points.Count == 0)
+{
+    <div class="notice">Pas encore de match à afficher.</div>
+}
+else
+{
+    <figure class="chart">
+        <svg viewBox="0 0 @Num(GraphiqueGeometrie.Largeur) @Num(GraphiqueGeometrie.Hauteur)" role="img" aria-label="@Description" class="chart-svg">
+            @foreach (var n in Graduations())
+            {
+                <line x1="@Num(GraphiqueGeometrie.MargeGauche)" x2="@Num(GraphiqueGeometrie.Largeur - GraphiqueGeometrie.MargeDroite)" y1="@Num(GraphiqueGeometrie.Y(n, _min, _max))" y2="@Num(GraphiqueGeometrie.Y(n, _min, _max))" class="chart-grid" />
+                @Etiquette(GraphiqueGeometrie.MargeGauche - 8, GraphiqueGeometrie.Y(n, _min, _max) + 4, "end", n.ToString())
+            }
+            @foreach (var d in Reperes())
+            {
+                @Etiquette(GraphiqueGeometrie.X(d, _debut, _fin), GraphiqueGeometrie.Hauteur - 10, d == _debut && _debut != _fin ? "start" : d == _fin && _debut != _fin ? "end" : "middle", d.ToString("dd/MM"))
+            }
+            @foreach (var s in Series.Where(s => s.Points.Count > 0))
+            {
+                @if (Tendance && s.Points.Count > 2)
+                {
+                    <polyline points="@GraphiqueGeometrie.Trace(GraphiqueGeometrie.MoyenneMobile(s.Points), _debut, _fin, _min, _max)" fill="none" stroke="@s.Couleur" stroke-width="2" stroke-dasharray="6 5" opacity=".7" />
+                }
+                @if (s.Points.Count > 1)
+                {
+                    <polyline points="@GraphiqueGeometrie.Trace(s.Points, _debut, _fin, _min, _max)" fill="none" stroke="@s.Couleur" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+                }
+                @foreach (var p in s.Points)
+                {
+                    <circle cx="@Num(GraphiqueGeometrie.X(p.Date, _debut, _fin))" cy="@Num(GraphiqueGeometrie.Y(p.Note, _min, _max))" r="5" fill="@s.Couleur" stroke="#101013" stroke-width="2">
+                        <title>@s.Nom · @p.Date.ToString("dd/MM/yyyy") contre @p.Adversaire : @p.Note.ToString("0.#")/10</title>
+                    </circle>
+                }
+            }
+        </svg>
+        <figcaption class="chart-legend">
+            @foreach (var s in Series)
+            {
+                <span><i style="background:@s.Couleur"></i>@s.Nom@(s.Points.Count > 0 ? $" ({s.Points.Average(p => p.Note):0.0} de moyenne)" : "")</span>
+            }
+            @if (Tendance) { <span class="chart-note">Pointillés : moyenne des 3 derniers matchs</span> }
+        </figcaption>
+    </figure>
+}
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<SerieNotes> Series { get; set; } = [];
+    [Parameter] public bool Tendance { get; set; }
+    [Parameter] public string Description { get; set; } = "Évolution des notes de match";
+
+    private List<PointNote> _points = [];
+    private DateOnly _debut, _fin;
+    private int _min, _max;
+
+    protected override void OnParametersSet()
+    {
+        _points = Series.SelectMany(s => s.Points).ToList();
+        if (_points.Count == 0) return;
+        _debut = _points.Min(p => p.Date);
+        _fin = _points.Max(p => p.Date);
+        (_min, _max) = GraphiqueGeometrie.Axe(_points.Select(p => p.Note));
+    }
+
+    private IEnumerable<int> Graduations() => Enumerable.Range(_min, _max - _min + 1).Where(n => (n - _min) % (_max - _min > 6 ? 2 : 1) == 0);
+
+    private IEnumerable<DateOnly> Reperes()
+    {
+        var dates = _points.Select(p => p.Date).Distinct().OrderBy(d => d).ToList();
+        if (dates.Count <= 6) return dates;
+        return new[] { 0, 1, 2, 3, 4 }.Select(i => dates[i * (dates.Count - 1) / 4]).Distinct();
+    }
+
+    // <text> est une balise réservée de Razor : on la produit en HTML brut (le texte ne contient que des chiffres et des « / »).
+    private static MarkupString Etiquette(double x, double y, string ancre, string texte) =>
+        new($"<text x=\"{Num(x)}\" y=\"{Num(y)}\" class=\"chart-label\" text-anchor=\"{ancre}\">{texte}</text>");
+
+    private static string Num(double v) => v.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);
+}

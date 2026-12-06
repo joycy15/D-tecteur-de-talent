@@ -4,6 +4,7 @@
 @using System.Security.Claims
 @using Microsoft.AspNetCore.Authorization
 @using TalentScout.Web.Models
+@using TalentScout.Web.Components.Shared
 @using TalentScout.Web.Services
 @inject AuthenticationStateProvider Auth
 @inject SuiviService Suivi
@@ -55,13 +56,13 @@ else
 
     <section class="gallery-section">
         <div class="gallery-heading"><div><h2>Mon évolution</h2><p>Note de chaque match, du plus ancien au plus récent</p></div></div>
+        <GraphiqueEvolution Series="GraphiqueGeometrie.SerieDe(_fiche)" Tendance="true" Description="Mes notes de match dans le temps" />
         <div class="table-wrap"><table class="data-table">
-            <thead><tr><th>DATE</th><th>ADVERSAIRE</th><th>BUTS</th><th>PASSES D.</th><th>NOTE /10</th><th></th></tr></thead>
+            <thead><tr><th>DATE</th><th>ADVERSAIRE</th><th>BUTS</th><th>PASSES D.</th><th>NOTE /10</th></tr></thead>
             <tbody>
             @foreach (var m in _fiche.Matchs.OrderBy(x => x.Date))
             {
-                <tr><td>@m.Date.ToString("dd/MM/yyyy")</td><td>@m.Adversaire</td><td>@m.Buts</td><td>@m.PassesDecisives</td><td>@m.Note.ToString("0.#")</td>
-                    <td style="width:35%"><div style="height:8px;border-radius:4px;background:var(--accent,#c2185b);width:@((int)(m.Note * 10))%"></div></td></tr>
+                <tr><td>@m.Date.ToString("dd/MM/yyyy")</td><td>@m.Adversaire</td><td>@m.Buts</td><td>@m.PassesDecisives</td><td>@m.Note.ToString("0.#")</td></tr>
             }
             </tbody></table></div>
     </section>

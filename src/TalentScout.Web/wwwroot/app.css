@@ -1394,3 +1394,22 @@ textarea.form-control { font-family: inherit; font-size: 14px; }
 .notif-list li { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 14px 16px; background: var(--panel); border: 1px solid var(--border); border-radius: 12px; }
 .notif-list li.non-lue { border-color: var(--pink); background: #1d1519; }
 .notif-list small { display: block; color: var(--muted); font-size: 12px; margin-top: 4px; font-weight: 400; }
+
+/* Graphiques */
+.chart { margin: 14px 0 0; padding: 16px; background: var(--panel); border: 1px solid var(--border); border-radius: 14px; }
+.chart-svg { width: 100%; height: auto; display: block; }
+.chart-grid { stroke: var(--border); stroke-width: 1; }
+.chart-label { fill: var(--muted); font-size: 12px; }
+.chart-legend { display: flex; flex-wrap: wrap; gap: 8px 22px; margin-top: 10px; color: #d7d4d9; font-size: .9rem; }
+.chart-legend i { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 8px; vertical-align: -1px; }
+.chart-legend .chart-note { color: var(--muted); }
+.bars { display: grid; gap: 12px; }
+.bar-row { display: grid; grid-template-columns: minmax(90px, 160px) 1fr 48px; gap: 12px; align-items: center; }
+.bar-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bar-track { height: 14px; border-radius: 7px; background: var(--panel-raised); overflow: hidden; }
+.bar-fill { display: block; height: 100%; border-radius: 7px; }
+.bar-value { text-align: right; }
+@media (max-width: 600px) { .bar-row { grid-template-columns: 90px 1fr 40px; } .chart { padding: 10px; } }
+
+.chart-title { margin: 26px 0 0; font-size: 1.15rem; }
+.chart + .table-wrap { margin-top: 18px; }

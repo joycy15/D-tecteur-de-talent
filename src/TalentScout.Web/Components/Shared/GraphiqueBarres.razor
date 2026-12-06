@@ -1,0 +1,20 @@
+@* Barres horizontales (score sur 100 de chaque joueur). *@
+<figure class="chart">
+    <div class="bars" role="img" aria-label="@Description">
+        @foreach (var b in Barres)
+        {
+            <div class="bar-row">
+                <span class="bar-name">@b.Nom</span>
+                <span class="bar-track"><span class="bar-fill" style="width:@((Math.Clamp(b.Valeur, 0, Max) / Max * 100).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture))%;background:@b.Couleur"></span></span>
+                <strong class="bar-value">@b.Valeur.ToString("0.#")</strong>
+            </div>
+        }
+    </div>
+</figure>
+
+@code {
+    public sealed record Barre(string Nom, double Valeur, string Couleur);
+    [Parameter, EditorRequired] public IReadOnlyList<Barre> Barres { get; set; } = [];
+    [Parameter] public double Max { get; set; } = 100;
+    [Parameter] public string Description { get; set; } = "Comparaison des scores";
+}
