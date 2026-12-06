@@ -20,6 +20,13 @@ public static class DonneesDemo
         await ctx.SaveChangesAsync();
     }
 
+    /// <summary>Admin : efface toute la base et recrée les données de démonstration.</summary>
+    public static async Task ReinitialiserAsync(AppDbContext ctx)
+    {
+        await ctx.Database.EnsureDeletedAsync();
+        await InitialiserAsync(ctx);
+    }
+
     public static void Remplir(AppDbContext ctx)
     {
         var alea = new Random(42);
