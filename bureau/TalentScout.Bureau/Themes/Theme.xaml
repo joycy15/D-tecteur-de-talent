@@ -6,10 +6,10 @@
     <SolidColorBrush x:Key="NuitClair" Color="#16264F"/>
     <SolidColorBrush x:Key="NuitBord" Color="#22356B"/>
     <SolidColorBrush x:Key="Page" Color="#F2F5FB"/>
-    <SolidColorBrush x:Key="Carte" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="FondCarte" Color="#FFFFFF"/>
     <SolidColorBrush x:Key="Bord" Color="#DDE3F0"/>
     <SolidColorBrush x:Key="Texte" Color="#121A33"/>
-    <SolidColorBrush x:Key="Discret" Color="#6B7699"/>
+    <SolidColorBrush x:Key="GrisDiscret" Color="#6B7699"/>
     <SolidColorBrush x:Key="DiscretNuit" Color="#9AA8D1"/>
     <SolidColorBrush x:Key="Rouge" Color="#E63946"/>
     <SolidColorBrush x:Key="RougeClair" Color="#FDE8EA"/>
@@ -33,7 +33,7 @@
         <Setter Property="Foreground" Value="{StaticResource Texte}"/>
     </Style>
     <Style TargetType="TextBlock" x:Key="Discret">
-        <Setter Property="Foreground" Value="{StaticResource Discret}"/>
+        <Setter Property="Foreground" Value="{StaticResource GrisDiscret}"/>
         <Setter Property="TextWrapping" Value="Wrap"/>
     </Style>
     <Style TargetType="TextBlock" x:Key="Chiffre">
@@ -43,7 +43,7 @@
     </Style>
 
     <Style TargetType="Border" x:Key="Carte">
-        <Setter Property="Background" Value="{StaticResource Carte}"/>
+        <Setter Property="Background" Value="{StaticResource FondCarte}"/>
         <Setter Property="BorderBrush" Value="{StaticResource Bord}"/>
         <Setter Property="BorderThickness" Value="1"/>
         <Setter Property="CornerRadius" Value="16"/>
@@ -109,7 +109,7 @@
 
     <!-- Onglets de l'écran de connexion -->
     <Style TargetType="RadioButton" x:Key="OngletConnexion">
-        <Setter Property="Foreground" Value="{StaticResource Discret}"/>
+        <Setter Property="Foreground" Value="{StaticResource GrisDiscret}"/>
         <Setter Property="FontFamily" Value="Segoe UI Semibold"/>
         <Setter Property="Cursor" Value="Hand"/>
         <Setter Property="Template">
@@ -148,7 +148,7 @@
         <Setter Property="Margin" Value="0,0,0,10"/>
     </Style>
     <Style TargetType="Label">
-        <Setter Property="Foreground" Value="{StaticResource Discret}"/>
+        <Setter Property="Foreground" Value="{StaticResource GrisDiscret}"/>
         <Setter Property="Padding" Value="0,0,0,3"/>
     </Style>
 
@@ -169,7 +169,7 @@
     </Style>
     <Style TargetType="DataGridColumnHeader">
         <Setter Property="Background" Value="White"/>
-        <Setter Property="Foreground" Value="{StaticResource Discret}"/>
+        <Setter Property="Foreground" Value="{StaticResource GrisDiscret}"/>
         <Setter Property="FontFamily" Value="Segoe UI Semibold"/>
         <Setter Property="Padding" Value="8,8"/>
         <Setter Property="BorderBrush" Value="{StaticResource Bord}"/>

@@ -135,7 +135,7 @@ public partial class FicheJoueurPage : UserControl
     private static StackPanel Legende()
     {
         var p = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 10) };
-        foreach (var (nom, couleur) in new[] { ("Joueur", "Rouge"), ("Moyenne du club", "Bleu"), ("Moyenne de la base", "Discret") })
+        foreach (var (nom, couleur) in new[] { ("Joueur", "Rouge"), ("Moyenne du club", "Bleu"), ("Moyenne de la base", "GrisDiscret") })
             p.Children.Add(new TextBlock { Text = "■ " + nom, Foreground = Ui.Pinceau(couleur), Margin = new Thickness(0, 0, 18, 0), FontWeight = FontWeights.SemiBold });
         return p;
     }
@@ -145,7 +145,7 @@ public partial class FicheJoueurPage : UserControl
     {
         var bloc = new StackPanel { Margin = new Thickness(0, 0, 0, 12) };
         bloc.Children.Add(new TextBlock { Text = titre, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 4) });
-        foreach (var (valeur, couleur) in new[] { (joueur, "Rouge"), (club, "Bleu"), (toute, "Discret") })
+        foreach (var (valeur, couleur) in new[] { (joueur, "Rouge"), (club, "Bleu"), (toute, "GrisDiscret") })
         {
             var ligne = new DockPanel { Margin = new Thickness(0, 1, 0, 1) };
             var texte = new TextBlock { Text = valeur?.ToString("0.#") ?? "—", Width = 50, TextAlignment = TextAlignment.Right, FontSize = 12 };

@@ -90,7 +90,7 @@ public partial class MatchDetailPage : UserControl
             var bloc = new StackPanel { Margin = new Thickness(0, 0, 0, 12) };
             var titre = new Grid();
             titre.Children.Add(new TextBlock { Text = l.Domicile.ToString("0.#"), FontWeight = FontWeights.SemiBold });
-            titre.Children.Add(new TextBlock { Text = l.Statistique, Foreground = Ui.Pinceau("Discret"), HorizontalAlignment = HorizontalAlignment.Center });
+            titre.Children.Add(new TextBlock { Text = l.Statistique, Foreground = Ui.Pinceau("GrisDiscret"), HorizontalAlignment = HorizontalAlignment.Center });
             titre.Children.Add(new TextBlock { Text = l.Exterieur.ToString("0.#"), FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Right });
             var barres = new Grid { Height = 8, Margin = new Thickness(0, 4, 0, 0) };
             barres.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(Math.Max(l.Domicile / total, 0.001), GridUnitType.Star) });

@@ -36,7 +36,7 @@ public sealed class Courbe : Canvas
         var points = _series.SelectMany(s => s.Points).ToList();
         if (points.Count == 0 || ActualWidth < 50)
         {
-            Children.Add(new TextBlock { Text = "Pas encore de données.", Foreground = Ui.Pinceau("Discret"), Margin = new Thickness(10) });
+            Children.Add(new TextBlock { Text = "Pas encore de données.", Foreground = Ui.Pinceau("GrisDiscret"), Margin = new Thickness(10) });
             return;
         }
         const double gauche = 46, droite = 16, haut = 26, bas = 30;
@@ -56,11 +56,11 @@ public sealed class Courbe : Canvas
         {
             var v = min + (max - min) * i / 4;
             Children.Add(new Line { X1 = gauche, X2 = gauche + l, Y1 = Y(v), Y2 = Y(v), Stroke = Ui.Pinceau("Bord"), StrokeThickness = 1 });
-            Placer(new TextBlock { Text = v.ToString("0.#", CultureInfo.CurrentCulture), FontSize = 11, Foreground = Ui.Pinceau("Discret") }, 4, Y(v) - 8);
+            Placer(new TextBlock { Text = v.ToString("0.#", CultureInfo.CurrentCulture), FontSize = 11, Foreground = Ui.Pinceau("GrisDiscret") }, 4, Y(v) - 8);
         }
         // Dates
         foreach (var d in points.Select(p => p.Date).Distinct().OrderBy(d => d).Where((_, i) => i % Math.Max(1, points.Select(p => p.Date).Distinct().Count() / 6) == 0))
-            Placer(new TextBlock { Text = d.ToString("dd/MM"), FontSize = 11, Foreground = Ui.Pinceau("Discret") }, X(d) - 14, haut + h + 8);
+            Placer(new TextBlock { Text = d.ToString("dd/MM"), FontSize = 11, Foreground = Ui.Pinceau("GrisDiscret") }, X(d) - 14, haut + h + 8);
 
         // Séries
         var xLegende = gauche;
