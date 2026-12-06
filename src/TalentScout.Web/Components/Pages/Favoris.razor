@@ -1,0 +1,35 @@
+@page "/favoris"
+@rendermode InteractiveServer
+@attribute [Authorize(Roles = "Recruteur")]
+@using System.Security.Claims
+@using Microsoft.AspNetCore.Authorization
+@using TalentScout.Web.Services
+@inject AuthenticationStateProvider Auth
+@inject SuiviService Suivi
+
+<PageTitle>Favoris · Détecteur de talents</PageTitle>
+<section class="intro"><div><div class="eyebrow"><span class="eyebrow-line"></span> ESPACE RECRUTEUR</div><h1>Mes favoris</h1></div></section>
+
+@if (_favoris is null) { <p>Chargement…</p> }
+else if (_favoris.Count == 0) { <p class="intro-copy">Aucun favori. Ouvrez la fiche d'un joueur pour l'ajouter.</p> }
+else
+{
+    <div class="table-wrap"><table class="data-table">
+        <thead><tr><th>JOUEUR</th><th>POSTE</th><th>SCORE</th><th>TENDANCE</th><th>MA NOTE</th></tr></thead>
+        <tbody>
+        @foreach (var f in _favoris)
+        {
+            <tr><td><a href="joueurs/@f.Joueur.Id">@f.Joueur.NomComplet</a></td><td>@f.Joueur.Poste</td>
+                <td>@(f.Joueur.Score?.ToString("0.#") ?? "–")</td><td>@TendanceView.Fleche(f.Joueur.Tendance)</td><td>@f.Note</td></tr>
+        }
+        </tbody></table></div>
+}
+
+@code {
+    private IReadOnlyList<LigneFavori>? _favoris;
+    protected override async Task OnInitializedAsync()
+    {
+        var id = (await Auth.GetAuthenticationStateAsync()).User.FindFirstValue(ClaimTypes.NameIdentifier)!;
+        _favoris = await Suivi.FavorisAsync(id);
+    }
+}

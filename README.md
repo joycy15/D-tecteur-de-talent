@@ -8,6 +8,8 @@ C# : ASP.NET Core Blazor Server, Entity Framework Core, PostgreSQL.
 - **Connexion** avec trois rôles : Joueur, Recruteur, Admin (ASP.NET Identity).
 - **Joueurs** : liste avec filtres (poste, âge, ville, pied fort, score, tendance, avec médias) et fiche détaillée.
 - **Score** : formule du membre 4 (note 45 %, contribution 20 %, temps de jeu 10 %, résultats 15 %, discipline 10 %), tendance (3 derniers matchs contre les précédents), rang parmi les joueurs du même poste et de la même tranche d'âge.
+- **Recruteur** : favoris, note privée (visible par lui seul) et demande de contact depuis la fiche joueur ; pages Favoris et Contacts.
+- **Joueur** : page « Mon espace » (score, tendance, niveau comparé, évolution match par match, demandes de contact à accepter ou refuser).
 - **Médias** : photos et vidéos importées depuis l'ordinateur ou le téléphone, capture avec la caméra du navigateur, liens YouTube.
 - **IA** : fiche résumé d'un joueur (points forts, points faibles, points à vérifier, prochains matchs). Gemini si une clé est configurée, sinon repli automatique sur la tendance.
 

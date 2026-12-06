@@ -9,10 +9,17 @@
             <span>éclosion<span class="brand-dot">.</span></span>
         </a>
 
-        <div class="side-label">ESPACE RECRUTEUR</div>
+        <div class="side-label">MENU</div>
         <NavLink class="side-link" href="" Match="NavLinkMatch.All"><span class="side-icon">⌂</span> Accueil</NavLink>
         <NavLink class="side-link" href="joueurs"><span class="side-icon">☺</span> Joueurs</NavLink>
         <NavLink class="side-link" href="medias"><span class="side-icon">▧</span> Galerie médias</NavLink>
+        <AuthorizeView Roles="Recruteur">
+            <NavLink class="side-link" href="favoris"><span class="side-icon">★</span> Favoris</NavLink>
+            <NavLink class="side-link" href="contacts"><span class="side-icon">✉</span> Contacts</NavLink>
+        </AuthorizeView>
+        <AuthorizeView Roles="Joueur">
+            <NavLink class="side-link" href="mon-espace"><span class="side-icon">◉</span> Mon espace</NavLink>
+        </AuthorizeView>
 
         <div class="sidebar-bottom">
             <AuthorizeView>

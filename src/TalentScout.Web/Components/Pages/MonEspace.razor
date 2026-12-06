@@ -1,0 +1,89 @@
+@page "/mon-espace"
+@rendermode InteractiveServer
+@attribute [Authorize(Roles = "Joueur")]
+@using System.Security.Claims
+@using Microsoft.AspNetCore.Authorization
+@using TalentScout.Web.Models
+@using TalentScout.Web.Services
+@inject AuthenticationStateProvider Auth
+@inject SuiviService Suivi
+@inject JoueurService JoueurSvc
+
+<PageTitle>Mon espace · Détecteur de talents</PageTitle>
+
+@if (_chargement) { <p>Chargement…</p> }
+else if (_fiche is null) { <h1>Aucun profil joueur lié à ce compte</h1> }
+else
+{
+    var r = _fiche.Resume;
+    <section class="intro"><div><div class="eyebrow"><span class="eyebrow-line"></span> MON ESPACE JOUEUR</div><h1>@r.NomComplet</h1>
+        <p class="intro-copy">@r.Poste · @r.Club · @r.Age ans</p></div></section>
+
+    <div class="detail-grid">
+        <div class="stat-card"><div><small>MON SCORE</small><strong>@(r.Score?.ToString("0.#") ?? "–") <i>/ 100</i></strong></div></div>
+        <div class="stat-card"><div><small>TENDANCE</small><strong style="font-size:18px">@TendanceView.Fleche(r.Tendance)</strong></div></div>
+        <div class="stat-card"><div><small>MON NIVEAU</small><strong>@(_fiche.Rang is null ? "–" : $"{_fiche.Rang}e sur {_fiche.NbPairs}")</strong></div>
+            <span class="stat-note">comparé aux @r.Poste.ToString().ToLowerInvariant()s @_fiche.TrancheLibelle@(_fiche.ScoreMoyenPairs is null ? "" : $" · moyenne {_fiche.ScoreMoyenPairs:0.#}")</span></div>
+    </div>
+
+    <section class="gallery-section">
+        <div class="gallery-heading"><div><h2>Mon évolution</h2><p>Note de chaque match, du plus ancien au plus récent</p></div></div>
+        <div class="table-wrap"><table class="data-table">
+            <thead><tr><th>DATE</th><th>ADVERSAIRE</th><th>BUTS</th><th>PASSES D.</th><th>NOTE /10</th><th></th></tr></thead>
+            <tbody>
+            @foreach (var m in _fiche.Matchs.OrderBy(x => x.Date))
+            {
+                <tr><td>@m.Date.ToString("dd/MM/yyyy")</td><td>@m.Adversaire</td><td>@m.Buts</td><td>@m.PassesDecisives</td><td>@m.Note.ToString("0.#")</td>
+                    <td style="width:35%"><div style="height:8px;border-radius:4px;background:var(--accent,#c2185b);width:@((int)(m.Note * 10))%"></div></td></tr>
+            }
+            </tbody></table></div>
+    </section>
+
+    <section class="gallery-section">
+        <div class="gallery-heading"><div><h2>Demandes de contact</h2><p>Des recruteurs souhaitent vous contacter</p></div></div>
+        @if (_demandes.Count == 0) { <p class="intro-copy">Aucune demande pour le moment.</p> }
+        else
+        {
+            <div class="table-wrap"><table class="data-table">
+                <thead><tr><th>DATE</th><th>RECRUTEUR</th><th>MESSAGE</th><th>STATUT</th></tr></thead>
+                <tbody>
+                @foreach (var d in _demandes)
+                {
+                    <tr><td>@d.Date.ToLocalTime().ToString("dd/MM/yyyy")</td><td>@d.Recruteur?.NomAffiche</td><td>@d.Message</td>
+                        <td>@if (d.Statut == StatutContact.EnAttente)
+                            {
+                                <button class="button button-primary" @onclick="() => RepondreAsync(d.Id, true)">Accepter</button>
+                                <button class="button button-quiet" @onclick="() => RepondreAsync(d.Id, false)">Refuser</button>
+                            }
+                            else { @(d.Statut == StatutContact.Accepte ? "Accepté" : "Refusé") }</td></tr>
+                }
+                </tbody></table></div>
+        }
+    </section>
+}
+
+@code {
+    private FicheJoueur? _fiche;
+    private int _joueurId;
+    private IReadOnlyList<DemandeContact> _demandes = [];
+    private bool _chargement = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var userId = (await Auth.GetAuthenticationStateAsync()).User.FindFirstValue(ClaimTypes.NameIdentifier)!;
+        var id = await Suivi.JoueurIdDeUtilisateurAsync(userId);
+        if (id is not null)
+        {
+            _joueurId = id.Value;
+            _fiche = await JoueurSvc.ObtenirAsync(_joueurId);
+            _demandes = await Suivi.DemandesDuJoueurAsync(_joueurId);
+        }
+        _chargement = false;
+    }
+
+    private async Task RepondreAsync(int demandeId, bool accepter)
+    {
+        await Suivi.RepondreAsync(demandeId, _joueurId, accepter);
+        _demandes = await Suivi.DemandesDuJoueurAsync(_joueurId);
+    }
+}

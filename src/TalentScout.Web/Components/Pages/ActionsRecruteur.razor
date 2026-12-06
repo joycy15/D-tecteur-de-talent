@@ -1,0 +1,51 @@
+@using System.Security.Claims
+@using TalentScout.Web.Data
+@using TalentScout.Web.Services
+@inject AuthenticationStateProvider Auth
+@inject SuiviService Suivi
+
+@if (_userId is not null)
+{
+    <section class="ai-card">
+        <h3>Suivi recruteur</h3>
+        <button class="button @(_favori ? "button-quiet" : "button-primary")" @onclick="BasculerAsync">@(_favori ? "★ Retirer des favoris" : "☆ Ajouter aux favoris")</button>
+
+        <div class="mb-3" style="margin-top:16px">
+            <label for="note">Note privée (visible par vous seul)</label>
+            <textarea id="note" class="form-control" style="max-width:100%" rows="3" @bind="_note"></textarea>
+            <div><button class="button button-quiet" @onclick="EnregistrerNoteAsync">Enregistrer la note</button></div>
+        </div>
+
+        <div class="mb-3">
+            <label for="msg">Demander un contact</label>
+            <textarea id="msg" class="form-control" style="max-width:100%" rows="2" placeholder="Votre message au joueur" @bind="_message"></textarea>
+            <div><button class="button button-quiet" @onclick="ContacterAsync">Envoyer la demande</button></div>
+        </div>
+        @if (_info != "") { <p class="intro-copy">@_info</p> }
+    </section>
+}
+
+@code {
+    [Parameter, EditorRequired] public int JoueurId { get; set; }
+    private string? _userId;
+    private bool _favori;
+    private string _note = "", _message = "", _info = "";
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var user = (await Auth.GetAuthenticationStateAsync()).User;
+        _userId = user.IsInRole(Roles.Recruteur) ? user.FindFirstValue(ClaimTypes.NameIdentifier) : null;
+        if (_userId is null) return;
+        _favori = await Suivi.EstFavoriAsync(_userId, JoueurId);
+        _note = await Suivi.NoteAsync(_userId, JoueurId);
+    }
+
+    private async Task BasculerAsync() { _favori = await Suivi.BasculerFavoriAsync(_userId!, JoueurId); _info = ""; }
+    private async Task EnregistrerNoteAsync() { await Suivi.EnregistrerNoteAsync(_userId!, JoueurId, _note); _info = "Note enregistrée."; }
+    private async Task ContacterAsync()
+    {
+        var (ok, msg) = await Suivi.DemanderContactAsync(_userId!, JoueurId, _message);
+        _info = msg;
+        if (ok) _message = "";
+    }
+}

@@ -48,6 +48,7 @@ builder.Services.AddSingleton<IEmailSender<ApplicationUser>, IdentityNoOpEmailSe
 builder.Services.AddScoped<JoueurService>();
 builder.Services.AddScoped<MediaService>();
 builder.Services.AddScoped<JoueurAiService>();
+builder.Services.AddScoped<SuiviService>();
 builder.Services.Configure<FormOptions>(options => options.MultipartBodyLengthLimit = 210L * 1024 * 1024);
 
 // IA : Gemini si une clé est configurée (Gemini:ApiKey), sinon repli automatique sur la tendance.

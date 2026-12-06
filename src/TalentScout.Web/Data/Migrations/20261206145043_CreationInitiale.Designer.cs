@@ -12,7 +12,7 @@ using TalentScout.Web.Data;
 namespace TalentScout.Web.Data.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20261206134816_CreationInitiale")]
+    [Migration("20261206145043_CreationInitiale")]
     partial class CreationInitiale
     {
         /// <inheritdoc />
@@ -247,6 +247,68 @@ namespace TalentScout.Web.Data.Migrations
                     b.ToTable("AspNetUsers", (string)null);
                 });
 
+            modelBuilder.Entity("TalentScout.Web.Models.DemandeContact", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("Date")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("JoueurId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Message")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("RecruteurId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("Statut")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("JoueurId");
+
+                    b.HasIndex("RecruteurId");
+
+                    b.ToTable("Demandes");
+                });
+
+            modelBuilder.Entity("TalentScout.Web.Models.Favori", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("Date")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("JoueurId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("RecruteurId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("JoueurId");
+
+                    b.HasIndex("RecruteurId", "JoueurId")
+                        .IsUnique();
+
+                    b.ToTable("Favoris");
+                });
+
             modelBuilder.Entity("TalentScout.Web.Models.Joueur", b =>
                 {
                     b.Property<int>("Id")
@@ -360,6 +422,38 @@ namespace TalentScout.Web.Data.Migrations
                     b.HasIndex("JoueurId");
 
                     b.ToTable("Medias");
+                });
+
+            modelBuilder.Entity("TalentScout.Web.Models.NotePrivee", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("Date")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("JoueurId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("RecruteurId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Texte")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("JoueurId");
+
+                    b.HasIndex("RecruteurId", "JoueurId")
+                        .IsUnique();
+
+                    b.ToTable("Notes");
                 });
 
             modelBuilder.Entity("TalentScout.Web.Models.PerformanceMatch", b =>
@@ -514,10 +608,51 @@ namespace TalentScout.Web.Data.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("TalentScout.Web.Models.DemandeContact", b =>
+                {
+                    b.HasOne("TalentScout.Web.Models.Joueur", "Joueur")
+                        .WithMany()
+                        .HasForeignKey("JoueurId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("TalentScout.Web.Data.ApplicationUser", "Recruteur")
+                        .WithMany()
+                        .HasForeignKey("RecruteurId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Joueur");
+
+                    b.Navigation("Recruteur");
+                });
+
+            modelBuilder.Entity("TalentScout.Web.Models.Favori", b =>
+                {
+                    b.HasOne("TalentScout.Web.Models.Joueur", "Joueur")
+                        .WithMany()
+                        .HasForeignKey("JoueurId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Joueur");
+                });
+
             modelBuilder.Entity("TalentScout.Web.Models.Media", b =>
                 {
                     b.HasOne("TalentScout.Web.Models.Joueur", "Joueur")
                         .WithMany("Medias")
+                        .HasForeignKey("JoueurId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Joueur");
+                });
+
+            modelBuilder.Entity("TalentScout.Web.Models.NotePrivee", b =>
+                {
+                    b.HasOne("TalentScout.Web.Models.Joueur", "Joueur")
+                        .WithMany()
                         .HasForeignKey("JoueurId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();

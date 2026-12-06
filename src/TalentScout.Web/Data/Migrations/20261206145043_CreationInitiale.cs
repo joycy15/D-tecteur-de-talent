@@ -217,6 +217,56 @@ namespace TalentScout.Web.Data.Migrations
                 });
 
             migrationBuilder.CreateTable(
+                name: "Demandes",
+                columns: table => new
+                {
+                    Id = table.Column<int>(type: "integer", nullable: false)
+                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
+                    RecruteurId = table.Column<string>(type: "text", nullable: false),
+                    JoueurId = table.Column<int>(type: "integer", nullable: false),
+                    Message = table.Column<string>(type: "text", nullable: false),
+                    Statut = table.Column<int>(type: "integer", nullable: false),
+                    Date = table.Column<DateTime>(type: "timestamp with time zone", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_Demandes", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_Demandes_AspNetUsers_RecruteurId",
+                        column: x => x.RecruteurId,
+                        principalTable: "AspNetUsers",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
+                    table.ForeignKey(
+                        name: "FK_Demandes_Joueurs_JoueurId",
+                        column: x => x.JoueurId,
+                        principalTable: "Joueurs",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "Favoris",
+                columns: table => new
+                {
+                    Id = table.Column<int>(type: "integer", nullable: false)
+                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
+                    RecruteurId = table.Column<string>(type: "text", nullable: false),
+                    JoueurId = table.Column<int>(type: "integer", nullable: false),
+                    Date = table.Column<DateTime>(type: "timestamp with time zone", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_Favoris", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_Favoris_Joueurs_JoueurId",
+                        column: x => x.JoueurId,
+                        principalTable: "Joueurs",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
                 name: "Medias",
                 columns: table => new
                 {
@@ -234,6 +284,28 @@ namespace TalentScout.Web.Data.Migrations
                     table.PrimaryKey("PK_Medias", x => x.Id);
                     table.ForeignKey(
                         name: "FK_Medias_Joueurs_JoueurId",
+                        column: x => x.JoueurId,
+                        principalTable: "Joueurs",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "Notes",
+                columns: table => new
+                {
+                    Id = table.Column<int>(type: "integer", nullable: false)
+                        .Annotation("Npgsql:ValueGenerationStrategy", NpgsqlValueGenerationStrategy.IdentityByDefaultColumn),
+                    RecruteurId = table.Column<string>(type: "text", nullable: false),
+                    JoueurId = table.Column<int>(type: "integer", nullable: false),
+                    Texte = table.Column<string>(type: "text", nullable: false),
+                    Date = table.Column<DateTime>(type: "timestamp with time zone", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_Notes", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_Notes_Joueurs_JoueurId",
                         column: x => x.JoueurId,
                         principalTable: "Joueurs",
                         principalColumn: "Id",
@@ -318,6 +390,27 @@ namespace TalentScout.Web.Data.Migrations
                 unique: true);
 
             migrationBuilder.CreateIndex(
+                name: "IX_Demandes_JoueurId",
+                table: "Demandes",
+                column: "JoueurId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Demandes_RecruteurId",
+                table: "Demandes",
+                column: "RecruteurId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Favoris_JoueurId",
+                table: "Favoris",
+                column: "JoueurId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Favoris_RecruteurId_JoueurId",
+                table: "Favoris",
+                columns: new[] { "RecruteurId", "JoueurId" },
+                unique: true);
+
+            migrationBuilder.CreateIndex(
                 name: "IX_Joueurs_Poste",
                 table: "Joueurs",
                 column: "Poste");
@@ -326,6 +419,17 @@ namespace TalentScout.Web.Data.Migrations
                 name: "IX_Medias_JoueurId",
                 table: "Medias",
                 column: "JoueurId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Notes_JoueurId",
+                table: "Notes",
+                column: "JoueurId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Notes_RecruteurId_JoueurId",
+                table: "Notes",
+                columns: new[] { "RecruteurId", "JoueurId" },
+                unique: true);
 
             migrationBuilder.CreateIndex(
                 name: "IX_Performances_JoueurId",
@@ -360,7 +464,16 @@ namespace TalentScout.Web.Data.Migrations
                 name: "AspNetUserTokens");
 
             migrationBuilder.DropTable(
+                name: "Demandes");
+
+            migrationBuilder.DropTable(
+                name: "Favoris");
+
+            migrationBuilder.DropTable(
                 name: "Medias");
+
+            migrationBuilder.DropTable(
+                name: "Notes");
 
             migrationBuilder.DropTable(
                 name: "Performances");
