@@ -1,0 +1,84 @@
+@page "/joueurs/{Id:int}/match/nouveau"
+@rendermode InteractiveServer
+@attribute [Authorize]
+@using Microsoft.AspNetCore.Authorization
+@using TalentScout.Web.Services
+@inject AuthenticationStateProvider Auth
+@inject EditionService Edition
+@inject JoueurService JoueurSvc
+@inject NavigationManager Nav
+
+<PageTitle>Ajouter un match · Détecteur de talents</PageTitle>
+
+<a class="back-link" href="@(Droits.EstJoueur(_user) ? "mon-espace" : $"joueurs/{Id}")">← Retour</a>
+
+@if (_interdit)
+{
+    <h1>Accès refusé</h1>
+    <p class="intro-copy">Vous ne pouvez pas ajouter de match à ce joueur.</p>
+}
+else if (_nom is null)
+{
+    <p>Chargement…</p>
+}
+else
+{
+    <section class="intro"><div><div class="eyebrow"><span class="eyebrow-line"></span> NOUVEAU MATCH</div>
+        <h1>Ajouter un match</h1><p class="intro-copy">@_nom</p></div></section>
+
+    @if (_message != "") { <div class="notice @(_ok ? "notice-ok" : "notice-error")" role="alert">@_message</div> }
+
+    <EditForm Model="_form" OnSubmit="EnregistrerAsync" class="edit-form">
+        <h3>Le match</h3>
+        <div class="form-grid cols-3">
+            <div class="field"><label for="date">Date</label><InputDate @bind-Value="_form.Date" id="date" /></div>
+            <div class="field"><label for="adv">Adversaire</label><InputText @bind-Value="_form.Adversaire" id="adv" maxlength="80" /></div>
+            <div class="field"><label for="comp">Compétition</label><InputText @bind-Value="_form.Competition" id="comp" maxlength="80" /></div>
+            <div class="field"><label for="be">Buts de l'équipe</label><InputNumber @bind-Value="_form.ButsEquipe" id="be" min="0" max="30" /></div>
+            <div class="field"><label for="ba">Buts de l'adversaire</label><InputNumber @bind-Value="_form.ButsAdversaire" id="ba" min="0" max="30" /></div>
+            <div class="field"><label class="check"><InputCheckbox @bind-Value="_form.Domicile" /> Match à domicile</label></div>
+        </div>
+
+        <h3>La performance du joueur</h3>
+        <div class="form-grid cols-3">
+            <div class="field"><label for="min">Minutes jouées</label><InputNumber @bind-Value="_form.Minutes" id="min" min="0" max="130" /></div>
+            <div class="field"><label for="buts">Buts</label><InputNumber @bind-Value="_form.Buts" id="buts" min="0" max="15" /></div>
+            <div class="field"><label for="pd">Passes décisives</label><InputNumber @bind-Value="_form.PassesDecisives" id="pd" min="0" max="15" /></div>
+            <div class="field"><label for="pc">Passes clés</label><InputNumber @bind-Value="_form.PassesCles" id="pc" min="0" max="30" /></div>
+            <div class="field"><label for="tg">Tacles gagnés</label><InputNumber @bind-Value="_form.TaclesGagnes" id="tg" min="0" max="30" /></div>
+            <div class="field"><label for="int">Interceptions</label><InputNumber @bind-Value="_form.Interceptions" id="int" min="0" max="30" /></div>
+            <div class="field"><label for="cj">Cartons jaunes</label><InputNumber @bind-Value="_form.CartonsJaunes" id="cj" min="0" max="2" /></div>
+            <div class="field"><label for="cr">Carton rouge</label><InputNumber @bind-Value="_form.CartonsRouges" id="cr" min="0" max="1" /></div>
+            <div class="field"><label for="note">Note sur 10</label><InputNumber @bind-Value="_form.Note" id="note" min="0" max="10" step="0.5" /></div>
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="button button-primary">Enregistrer le match</button>
+            <a class="button button-quiet" href="@(Droits.EstJoueur(_user) ? "mon-espace" : $"joueurs/{Id}")">Terminer</a>
+        </div>
+    </EditForm>
+}
+
+@code {
+    [Parameter] public int Id { get; set; }
+
+    private MatchForm _form = new();
+    private string? _nom;
+    private string _message = "";
+    private bool _ok, _interdit;
+    private System.Security.Claims.ClaimsPrincipal _user = default!;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _user = (await Auth.GetAuthenticationStateAsync()).User;
+        _interdit = !await Edition.PeutModifierAsync(_user, Id);
+        if (_interdit) return;
+        _nom = (await JoueurSvc.ObtenirAsync(Id))?.Resume.NomComplet;
+    }
+
+    private async Task EnregistrerAsync()
+    {
+        (_ok, _message) = await Edition.AjouterMatchAsync(Id, _form, _user);
+        if (_ok) _form = new MatchForm { Date = _form.Date, Competition = _form.Competition };
+    }
+}

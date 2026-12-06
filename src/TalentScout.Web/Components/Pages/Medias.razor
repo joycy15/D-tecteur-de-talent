@@ -7,6 +7,7 @@
 @using TalentScout.Web.Services
 @inject MediaService MediaLibrary
 @inject IJSRuntime JS
+@inject AuthenticationStateProvider Auth
 
 <PageTitle>Galerie médias · Détecteur de talents</PageTitle>
 
@@ -17,9 +18,12 @@
                     <h1>Les talents, <span>en mouvement.</span></h1>
                     <p class="intro-copy">Retrouvez les photos et les vidéos de vos joueurs au même endroit.</p>
                 </div>
-                <button class="button button-primary add-button" @onclick="OpenForm">
-                    <span class="plus">+</span> Ajouter un média
-                </button>
+                @if (Players.Count > 0)
+                {
+                    <button class="button button-primary add-button" @onclick="OpenForm">
+                        <span class="plus">+</span> Ajouter un média
+                    </button>
+                }
             </section>
 
             @if (_showForm)
@@ -251,7 +255,8 @@
                                             <h3 title="@asset.Title">@asset.Title</h3>
                                             <p>@asset.PlayerName</p>
                                         </div>
-                                        @if (_pendingDeleteId == asset.Id)
+                                        @if (!Players.Contains(asset.PlayerName)) { }
+                                        else if (_pendingDeleteId == asset.Id)
                                         {
                                             <div class="delete-confirm">
                                                 <button class="confirm-delete" @onclick="() => DeleteAsync(asset)">Confirmer</button>
@@ -298,6 +303,7 @@
     private bool _recording;
 
     private IReadOnlyList<string> Players = [];
+    private System.Security.Claims.ClaimsPrincipal _user = default!;
 
     private List<MediaAsset> FilteredAssets => _assets
         .Where(asset => string.IsNullOrWhiteSpace(_playerFilter) ||
@@ -313,8 +319,9 @@
 
     private async Task LoadAsync()
     {
-        _assets = await MediaLibrary.GetAllAsync();
-        Players = await MediaLibrary.NomsJoueursAsync();
+        _user = (await Auth.GetAuthenticationStateAsync()).User;
+        _assets = await MediaLibrary.GetVisiblesAsync(_user);
+        Players = await MediaLibrary.NomsModifiablesAsync(_user);
     }
 
     private int Count(MediaKind kind) => _assets.Count(asset => asset.Kind == kind);
@@ -496,13 +503,13 @@
             _saving = true;
             if (_sourceMode == "youtube")
             {
-                await MediaLibrary.AddYouTubeLinkAsync(_playerName, _title, _youtubeUrl);
+                await MediaLibrary.AddYouTubeLinkAsync(_playerName, _title, _youtubeUrl, _user);
             }
             else if (_selectedFile is not null)
             {
                 var (_, _, maxBytes) = MediaService.ValidateUpload(_selectedFile.Name, _selectedFile.Size);
                 await using var stream = _selectedFile.OpenReadStream(maxBytes);
-                await MediaLibrary.AddUploadAsync(_playerName, _title, _selectedFile.Name, _selectedFile.Size, stream);
+                await MediaLibrary.AddUploadAsync(_playerName, _title, _selectedFile.Name, _selectedFile.Size, stream, _user);
             }
             else
             {
@@ -542,7 +549,7 @@
 
     private async Task DeleteAsync(MediaAsset asset)
     {
-        await MediaLibrary.DeleteAsync(asset.Id);
+        await MediaLibrary.DeleteAsync(asset.Id, _user);
         _pendingDeleteId = null;
         await LoadAsync();
         _notice = "Le média a été supprimé.";

@@ -73,6 +73,7 @@ builder.Services.AddScoped<MediaService>();
 builder.Services.AddScoped<JoueurAiService>();
 builder.Services.AddScoped<SuiviService>();
 builder.Services.AddScoped<AdminService>();
+builder.Services.AddScoped<EditionService>();
 builder.Services.Configure<FormOptions>(options => options.MultipartBodyLengthLimit = 210L * 1024 * 1024);
 
 // IA : Gemini si une clé est configurée (Gemini:ApiKey), sinon repli automatique sur la tendance.
@@ -120,7 +121,7 @@ app.MapPost("/api/media/capture", async (HttpRequest request, MediaService media
     try
     {
         await using var stream = file.OpenReadStream();
-        await media.AddUploadAsync(form["playerName"].ToString(), form["title"].ToString(), file.FileName, file.Length, stream);
+        await media.AddUploadAsync(form["playerName"].ToString(), form["title"].ToString(), file.FileName, file.Length, stream, request.HttpContext.User);
         return Results.Ok();
     }
     catch (ArgumentException exception)

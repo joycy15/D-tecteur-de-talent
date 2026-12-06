@@ -324,6 +324,9 @@ namespace TalentScout.Web.Data.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<string>("CreeParId")
+                        .HasColumnType("text");
+
                     b.Property<DateOnly>("DateNaissance")
                         .HasColumnType("date");
 
@@ -347,6 +350,9 @@ namespace TalentScout.Web.Data.Migrations
 
                     b.Property<string>("UserId")
                         .HasColumnType("text");
+
+                    b.Property<bool>("Verifie")
+                        .HasColumnType("boolean");
 
                     b.Property<string>("Ville")
                         .IsRequired()

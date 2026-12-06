@@ -23,7 +23,7 @@ public static class DonneesDemo
 
         var userManager = services.GetRequiredService<UserManager<ApplicationUser>>();
         await CreerUtilisateurAsync(userManager, "admin@demo.com", "Administrateur", Roles.Admin);
-        await CreerUtilisateurAsync(userManager, "recruteur@demo.com", "Recruteur Démo", Roles.Recruteur);
+        var compteRecruteur = await CreerUtilisateurAsync(userManager, "recruteur@demo.com", "Recruteur Démo", Roles.Recruteur);
         var compteJoueur = await CreerUtilisateurAsync(userManager, "joueur@demo.com", "Joueur Démo", Roles.Joueur);
 
         // Deux comptes pour montrer le rôle de l'administrateur : un recruteur à valider et un compte désactivé.
@@ -52,6 +52,8 @@ public static class DonneesDemo
                 Ville = villes[rng.Next(villes.Length)],
                 Club = clubs[rng.Next(clubs.Length)],
                 UserId = i == 0 ? compteJoueur.Id : null,
+                CreeParId = i >= 5 && i < 9 ? compteRecruteur.Id : null, // quelques fiches créées par le recruteur de démo
+                Verifie = i < 3,
             });
         }
         db.Joueurs.AddRange(joueurs);

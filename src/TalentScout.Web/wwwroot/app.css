@@ -1343,3 +1343,17 @@ h1 span {
 .role-switch a { flex: 1; text-align: center; padding: 9px 12px; border: 1px solid var(--border); border-radius: 10px; color: var(--muted); text-decoration: none; font-size: 13px; }
 .role-switch a.active { border-color: var(--pink); color: var(--pink-light); background: #2a1620; }
 h1:focus { outline: none; }
+
+/* ===== Formulaires de saisie ===== */
+.edit-form { max-width: 860px; }
+.edit-form h3 { margin: 22px 0 12px; font-size: 16px; }
+.edit-form .field { font-size: 13px; margin-bottom: 4px; }
+.edit-form .field input, .edit-form .field select { min-height: 40px; font-size: 14px; }
+.edit-form .form-grid .full { grid-column: 1 / -1; }
+.edit-form .form-grid.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.form-actions { display: flex; gap: 10px; margin-top: 22px; }
+.row-actions { display: flex; gap: 8px; justify-content: flex-end; }
+.badge-verifie { letter-spacing: normal; line-height: 1.5; font-family: inherit; display: inline-block; margin-left: 8px; padding: 2px 9px; border-radius: 999px; background: #10231b; border: 1px solid #1f6b4b; color: #8fe0b8; font-size: 11px; font-weight: 600; vertical-align: middle; }
+.button-danger { background: #3a1820; border-color: #7a2e3b; color: #f2a0ad; }
+.page-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 6px 0 4px; }
+@media (max-width: 800px) { .edit-form .form-grid.cols-3 { grid-template-columns: 1fr 1fr; } }

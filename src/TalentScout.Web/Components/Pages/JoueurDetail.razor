@@ -8,6 +8,10 @@
 @inject JoueurService JoueurSvc
 @inject MediaService Medias
 @inject JoueurAiService Ia
+@inject AuthenticationStateProvider Auth
+@inject EditionService Edition
+@inject SuiviService Suivi
+@inject NavigationManager Nav
 
 <PageTitle>@(_fiche?.Resume.NomComplet ?? "Joueur") · Détecteur de talents</PageTitle>
 
@@ -27,10 +31,34 @@ else
     <section class="intro">
         <div>
             <div class="eyebrow"><span class="eyebrow-line"></span> @r.Poste.ToString().ToUpperInvariant() · @r.Club.ToUpperInvariant()</div>
-            <h1>@r.NomComplet</h1>
+            <h1>@r.NomComplet@if (r.Verifie) { <span class="badge-verifie">✓ Profil vérifié</span> }</h1>
             <p class="intro-copy">@r.Age ans · pied @r.PiedFort.ToLowerInvariant() · @r.Ville</p>
         </div>
     </section>
+
+    @if (_peutModifier || _admin)
+    {
+        <div class="page-actions">
+            @if (_peutModifier)
+            {
+                <a class="button button-primary" href="joueurs/@Id/match/nouveau">+ Ajouter un match</a>
+                <a class="button button-quiet" href="joueurs/@Id/modifier">Modifier la fiche</a>
+            }
+            @if (_admin)
+            {
+                <button class="button button-quiet" @onclick="BasculerVerifieAsync">@(r.Verifie ? "Retirer le badge vérifié" : "Marquer comme vérifié")</button>
+                @if (!_confirmerSuppression)
+                {
+                    <button class="button button-danger" @onclick="() => _confirmerSuppression = true">Supprimer le joueur</button>
+                }
+                else
+                {
+                    <button class="button button-danger" @onclick="SupprimerAsync">Confirmer la suppression</button>
+                    <button class="button button-quiet" @onclick="() => _confirmerSuppression = false">Annuler</button>
+                }
+            }
+        </div>
+    }
 
     <div class="detail-grid">
         <div class="stat-card">
@@ -77,11 +105,23 @@ else
         <div class="gallery-heading"><div><h2>Derniers matchs</h2><p>@_fiche.Matchs.Count match@(_fiche.Matchs.Count > 1 ? "s" : "")</p></div></div>
         <div class="table-wrap">
             <table class="data-table">
-                <thead><tr><th>DATE</th><th>ADVERSAIRE</th><th>MINUTES</th><th>BUTS</th><th>PASSES D.</th><th>NOTE /10</th></tr></thead>
+                <thead><tr><th>DATE</th><th>ADVERSAIRE</th><th>MINUTES</th><th>BUTS</th><th>PASSES D.</th><th>NOTE /10</th>@if (_peutModifier) { <th></th> }</tr></thead>
                 <tbody>
                     @foreach (var m in _fiche.Matchs)
                     {
-                        <tr><td>@m.Date.ToString("dd/MM/yyyy")</td><td>@m.Adversaire</td><td>@m.Minutes</td><td>@m.Buts</td><td>@m.PassesDecisives</td><td>@m.Note.ToString("0.#")</td></tr>
+                        <tr><td>@m.Date.ToString("dd/MM/yyyy")</td><td>@m.Adversaire</td><td>@m.Minutes</td><td>@m.Buts</td><td>@m.PassesDecisives</td><td>@m.Note.ToString("0.#")</td>
+                            @if (_peutModifier)
+                            {
+                                <td class="row-actions">
+                                    @if (_matchASupprimer == m.Id)
+                                    {
+                                        <button class="button button-danger" @onclick="() => SupprimerMatchAsync(m.Id)">Confirmer</button>
+                                        <button class="button button-quiet" @onclick="() => _matchASupprimer = null">Annuler</button>
+                                    }
+                                    else { <button class="button button-quiet" @onclick="() => _matchASupprimer = m.Id">Supprimer</button> }
+                                </td>
+                            }
+                        </tr>
                     }
                 </tbody>
             </table>
@@ -121,10 +161,24 @@ else
     private PlayerSummaryReport? _resume;
     private bool _chargement = true, _iaEnCours;
 
+    private bool _peutModifier, _admin, _confirmerSuppression;
+    private int? _matchASupprimer;
+    private System.Security.Claims.ClaimsPrincipal _user = default!;
+
     protected override async Task OnParametersSetAsync()
     {
         _chargement = true;
         _resume = null;
+        _user = (await Auth.GetAuthenticationStateAsync()).User;
+
+        // Un joueur ne voit que sa propre fiche.
+        if (Droits.EstJoueur(_user) && await Suivi.JoueurIdDeUtilisateurAsync(Droits.Id(_user) ?? "") != Id)
+        {
+            Nav.NavigateTo("Account/AccessDenied", forceLoad: true);
+            return;
+        }
+        _admin = Droits.EstAdmin(_user);
+        _peutModifier = await Edition.PeutModifierAsync(_user, Id);
         _fiche = await JoueurSvc.ObtenirAsync(Id);
         _medias = _fiche is null ? [] : await Medias.GetAllAsync(Id);
         _chargement = false;
@@ -135,5 +189,23 @@ else
         _iaEnCours = true;
         try { _resume = await Ia.FicheResumeAsync(Id); }
         finally { _iaEnCours = false; }
+    }
+
+    private async Task BasculerVerifieAsync()
+    {
+        await Edition.DefinirVerifieAsync(Id, !_fiche!.Resume.Verifie, _user);
+        _fiche = await JoueurSvc.ObtenirAsync(Id);
+    }
+
+    private async Task SupprimerAsync()
+    {
+        if (await Edition.SupprimerJoueurAsync(Id, _user)) Nav.NavigateTo("joueurs");
+    }
+
+    private async Task SupprimerMatchAsync(int id)
+    {
+        await Edition.SupprimerMatchAsync(id, _user);
+        _matchASupprimer = null;
+        _fiche = await JoueurSvc.ObtenirAsync(Id);
     }
 }

@@ -17,6 +17,12 @@ public class Joueur
     // Compte utilisateur du joueur (pour l'espace joueur), facultatif.
     public string? UserId { get; set; }
 
+    // Recruteur qui a créé la fiche (il peut alors la modifier), facultatif.
+    public string? CreeParId { get; set; }
+
+    // Badge « profil vérifié » donné par un administrateur.
+    public bool Verifie { get; set; }
+
     public List<PerformanceMatch> Performances { get; set; } = [];
     public List<Media> Medias { get; set; } = [];
 }

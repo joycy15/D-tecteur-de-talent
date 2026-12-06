@@ -18,11 +18,16 @@ else
     var r = _fiche.Resume;
     <section class="intro"><div><div class="eyebrow"><span class="eyebrow-line"></span> MON ESPACE JOUEUR</div><h1>@r.NomComplet</h1>
         <p class="intro-copy">@r.Poste · @r.Club · @r.Age ans</p></div></section>
+    <div class="page-actions">
+        <a class="button button-primary" href="joueurs/@_joueurId/match/nouveau">+ Ajouter un match</a>
+        <a class="button button-quiet" href="joueurs/@_joueurId/modifier">Modifier mon profil</a>
+        <a class="button button-quiet" href="medias">Mes photos et vidéos</a>
+    </div>
 
     <div class="detail-grid">
         <div class="stat-card"><div><small>MON SCORE</small><strong>@(r.Score?.ToString("0.#") ?? "–") <i>/ 100</i></strong></div></div>
         <div class="stat-card"><div><small>TENDANCE</small><strong style="font-size:18px">@TendanceView.Fleche(r.Tendance)</strong></div></div>
-        <div class="stat-card"><div><small>MON NIVEAU</small><strong>@(_fiche.Rang is null ? "–" : $"{_fiche.Rang}e sur {_fiche.NbPairs}")</strong></div>
+        <div class="stat-card"><div><small>NIVEAU</small><strong>@(_fiche.Rang is null ? "–" : $"{_fiche.Rang}e sur {_fiche.NbPairs}")</strong></div>
             <span class="stat-note">comparé aux @r.Poste.ToString().ToLowerInvariant()s @_fiche.TrancheLibelle@(_fiche.ScoreMoyenPairs is null ? "" : $" · moyenne {_fiche.ScoreMoyenPairs:0.#}")</span></div>
     </div>
 

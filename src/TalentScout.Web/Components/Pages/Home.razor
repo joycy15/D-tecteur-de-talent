@@ -4,6 +4,8 @@
 @using Microsoft.AspNetCore.Authorization
 @using TalentScout.Web.Services
 @inject JoueurService JoueurSvc
+@inject AuthenticationStateProvider Auth
+@inject NavigationManager Nav
 
 <PageTitle>Accueil · Détecteur de talents</PageTitle>
 
@@ -70,6 +72,8 @@ else
 
     protected override async Task OnInitializedAsync()
     {
+        // Un joueur n'a pas de tableau de bord global : il arrive directement sur son espace.
+        if (Droits.EstJoueur((await Auth.GetAuthenticationStateAsync()).User)) { Nav.NavigateTo("mon-espace"); return; }
         _joueurs = await JoueurSvc.ListerAsync();
         _top = _joueurs.Where(j => j.Score is not null).Take(5).ToList();
     }

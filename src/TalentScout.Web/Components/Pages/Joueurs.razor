@@ -1,6 +1,6 @@
 @page "/joueurs"
 @rendermode InteractiveServer
-@attribute [Authorize]
+@attribute [Authorize(Roles = "Recruteur,Admin")]
 @using Microsoft.AspNetCore.Authorization
 @using TalentScout.Web.Models
 @using TalentScout.Web.Services
@@ -14,6 +14,7 @@
         <h1>Les <span>joueurs.</span></h1>
         <p class="intro-copy">Filtrez par poste, âge, ville ou score pour trouver le bon profil.</p>
     </div>
+    <a class="button button-primary add-button" href="joueurs/nouveau">+ Nouveau joueur</a>
 </section>
 
 <div class="filter-bar">
@@ -58,7 +59,7 @@ else
                 @foreach (var j in Filtres)
                 {
                     <tr>
-                        <td><a href="joueurs/@j.Id">@j.NomComplet</a></td>
+                        <td><a href="joueurs/@j.Id">@j.NomComplet</a>@if (j.Verifie) { <span class="badge-verifie">✓</span> }</td>
                         <td>@j.Age</td>
                         <td>@j.Poste</td>
                         <td>@j.Ville</td>

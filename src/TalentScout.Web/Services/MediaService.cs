@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using TalentScout.Web.Data;
@@ -18,6 +19,25 @@ public sealed class MediaService(IDbContextFactory<ApplicationDbContext> factory
 
     private string UploadsDirectory => Path.Combine(environment.WebRootPath, "uploads");
 
+    /// <summary>Joueurs auxquels l'utilisateur peut ajouter ou retirer des médias (admin : tous ; joueur : lui-même ; recruteur : ceux qu'il a créés).</summary>
+    public async Task<IReadOnlyList<string>> NomsModifiablesAsync(ClaimsPrincipal user)
+    {
+        await using var db = await factory.CreateDbContextAsync();
+        var joueurs = await db.Joueurs.AsNoTracking().ToListAsync();
+        return joueurs.Where(j => Droits.PeutModifier(user, j)).Select(j => $"{j.Prenom} {j.Nom}")
+            .OrderBy(n => n, StringComparer.CurrentCultureIgnoreCase).ToList();
+    }
+
+    /// <summary>Médias visibles : tous pour un recruteur ou un admin, seulement les siens pour un joueur.</summary>
+    public async Task<IReadOnlyList<MediaAsset>> GetVisiblesAsync(ClaimsPrincipal user)
+    {
+        if (!Droits.EstJoueur(user)) return await GetAllAsync();
+        await using var db = await factory.CreateDbContextAsync();
+        var id = Droits.Id(user);
+        var moi = await db.Joueurs.AsNoTracking().Where(j => j.UserId == id).Select(j => (int?)j.Id).FirstOrDefaultAsync();
+        return moi is null ? [] : await GetAllAsync(moi);
+    }
+
     public async Task<IReadOnlyList<string>> NomsJoueursAsync()
     {
         await using var db = await factory.CreateDbContextAsync();
@@ -34,11 +54,12 @@ public sealed class MediaService(IDbContextFactory<ApplicationDbContext> factory
         return medias.Select(ToAsset).ToList();
     }
 
-    public async Task<MediaAsset> AddUploadAsync(string playerName, string? title, string fileName, long fileSize, Stream content)
+    public async Task<MediaAsset> AddUploadAsync(string playerName, string? title, string fileName, long fileSize, Stream content, ClaimsPrincipal? user = null)
     {
         ArgumentNullException.ThrowIfNull(content);
         var (kind, extension, _) = ValidateUpload(fileName, fileSize);
         var joueur = await TrouverJoueurAsync(playerName);
+        VerifierDroit(user, joueur);
 
         Directory.CreateDirectory(UploadsDirectory);
         var storedName = $"{Guid.NewGuid():N}{extension.ToLowerInvariant()}";
@@ -61,20 +82,28 @@ public sealed class MediaService(IDbContextFactory<ApplicationDbContext> factory
         }
     }
 
-    public async Task<MediaAsset> AddYouTubeLinkAsync(string playerName, string? title, string? url)
+    public async Task<MediaAsset> AddYouTubeLinkAsync(string playerName, string? title, string? url, ClaimsPrincipal? user = null)
     {
         var joueur = await TrouverJoueurAsync(playerName);
+        VerifierDroit(user, joueur);
         if (!TryNormalizeYouTubeUrl(url, out var normalizedUrl))
             throw new ArgumentException("Saisissez un lien YouTube valide (vidéo, Short ou lien youtu.be).");
         return await InsertAsync(joueur, MediaKind.YouTube, NormalizeTitle(title, "Vidéo YouTube"), normalizedUrl);
     }
 
-    public async Task DeleteAsync(string id)
+    private static void VerifierDroit(ClaimsPrincipal? user, Joueur joueur)
+    {
+        if (user is not null && !Droits.PeutModifier(user, joueur))
+            throw new ArgumentException("Vous ne pouvez pas ajouter de média à ce joueur.");
+    }
+
+    public async Task DeleteAsync(string id, ClaimsPrincipal? user = null)
     {
         if (!int.TryParse(id, out var mediaId)) return;
         await using var db = await factory.CreateDbContextAsync();
-        var media = await db.Medias.FindAsync(mediaId);
+        var media = await db.Medias.Include(m => m.Joueur).FirstOrDefaultAsync(m => m.Id == mediaId);
         if (media is null) return;
+        if (user is not null && (media.Joueur is null || !Droits.PeutModifier(user, media.Joueur))) return;
 
         db.Medias.Remove(media);
         await db.SaveChangesAsync();

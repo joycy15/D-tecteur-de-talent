@@ -6,9 +6,9 @@ namespace TalentScout.Web.Services;
 
 public sealed record JoueurResume(
     int Id, string NomComplet, int Age, Poste Poste, string PiedFort, string Ville, string Club,
-    double? Score, Tendance Tendance, int NbMatchs, int NbMedias);
+    double? Score, Tendance Tendance, int NbMatchs, int NbMedias, bool Verifie = false);
 
-public sealed record LigneMatch(DateOnly Date, string Adversaire, int Minutes, int Buts, int PassesDecisives, double Note);
+public sealed record LigneMatch(int Id, DateOnly Date, string Adversaire, int Minutes, int Buts, int PassesDecisives, double Note);
 
 public sealed record FicheJoueur(
     JoueurResume Resume, IReadOnlyList<LigneMatch> Matchs, int? Rang, int NbPairs, string TrancheLibelle, double? ScoreMoyenPairs);
@@ -34,7 +34,7 @@ public sealed class JoueurService(IDbContextFactory<ApplicationDbContext> factor
         await using var db = await factory.CreateDbContextAsync();
         var matchs = await db.Performances.AsNoTracking().Where(p => p.JoueurId == id)
             .OrderByDescending(p => p.Match!.Date)
-            .Select(p => new LigneMatch(p.Match!.Date, p.Match.Adversaire, p.Minutes, p.Buts, p.PassesDecisives, p.Note))
+            .Select(p => new LigneMatch(p.Id, p.Match!.Date, p.Match.Adversaire, p.Minutes, p.Buts, p.PassesDecisives, p.Note))
             .ToListAsync();
 
         // Comparaison avec les joueurs du même poste et de la même tranche d'âge.
@@ -51,6 +51,6 @@ public sealed class JoueurService(IDbContextFactory<ApplicationDbContext> factor
         return new JoueurResume(
             j.Id, $"{j.Prenom} {j.Nom}", ScoreCalculator.Age(j.DateNaissance, DateOnly.FromDateTime(DateTime.Today)),
             j.Poste, j.PiedFort, j.Ville, j.Club,
-            ScoreCalculator.Score(j.Performances), ScoreCalculator.TendanceDe(notes), j.Performances.Count, j.Medias.Count);
+            ScoreCalculator.Score(j.Performances), ScoreCalculator.TendanceDe(notes), j.Performances.Count, j.Medias.Count, j.Verifie);
     }
 }

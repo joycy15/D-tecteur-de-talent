@@ -1,0 +1,82 @@
+@page "/joueurs/nouveau"
+@page "/joueurs/{Id:int}/modifier"
+@rendermode InteractiveServer
+@attribute [Authorize]
+@using Microsoft.AspNetCore.Authorization
+@using TalentScout.Web.Models
+@using TalentScout.Web.Services
+@inject AuthenticationStateProvider Auth
+@inject EditionService Edition
+@inject NavigationManager Nav
+
+<PageTitle>@(Id is null ? "Nouveau joueur" : "Modifier le joueur") · Détecteur de talents</PageTitle>
+
+<a class="back-link" href="@(Id is null ? "joueurs" : $"joueurs/{Id}")">← Retour</a>
+
+@if (_interdit)
+{
+    <h1>Accès refusé</h1>
+    <p class="intro-copy">Vous ne pouvez pas modifier cette fiche.</p>
+}
+else if (_form is null)
+{
+    <p>Chargement…</p>
+}
+else
+{
+    <section class="intro"><div><div class="eyebrow"><span class="eyebrow-line"></span> FICHE JOUEUR</div>
+        <h1>@(Id is null ? "Nouveau joueur" : "Modifier la fiche")</h1></div></section>
+
+    @if (_erreur != "") { <div class="notice notice-error" role="alert">@_erreur</div> }
+
+    <EditForm Model="_form" OnSubmit="EnregistrerAsync" class="edit-form">
+        <div class="form-grid">
+            <div class="field"><label for="prenom">Prénom</label><InputText @bind-Value="_form.Prenom" id="prenom" maxlength="60" /></div>
+            <div class="field"><label for="nom">Nom</label><InputText @bind-Value="_form.Nom" id="nom" maxlength="60" /></div>
+            <div class="field"><label for="naissance">Date de naissance</label><InputDate @bind-Value="_form.DateNaissance" id="naissance" /></div>
+            <div class="field"><label for="poste">Poste</label>
+                <InputSelect @bind-Value="_form.Poste" id="poste">
+                    @foreach (var p in Enum.GetValues<Poste>()) { <option value="@p">@p</option> }
+                </InputSelect></div>
+            <div class="field"><label for="pied">Pied fort</label>
+                <InputSelect @bind-Value="_form.PiedFort" id="pied">
+                    @foreach (var p in EditionService.Pieds) { <option value="@p">@p</option> }
+                </InputSelect></div>
+            <div class="field"><label for="ville">Ville</label><InputText @bind-Value="_form.Ville" id="ville" maxlength="60" /></div>
+            <div class="field full"><label for="club">Club</label><InputText @bind-Value="_form.Club" id="club" maxlength="60" /></div>
+        </div>
+        <div class="form-actions">
+            <button type="submit" class="button button-primary">Enregistrer</button>
+            <a class="button button-quiet" href="@(Id is null ? "joueurs" : $"joueurs/{Id}")">Annuler</a>
+        </div>
+    </EditForm>
+}
+
+@code {
+    [Parameter] public int? Id { get; set; }
+
+    private JoueurForm? _form;
+    private string _erreur = "";
+    private bool _interdit;
+    private System.Security.Claims.ClaimsPrincipal _user = default!;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _user = (await Auth.GetAuthenticationStateAsync()).User;
+        _interdit = false;
+        if (Id is null)
+        {
+            if (!Droits.PeutSuivre(_user)) _interdit = true; else _form = new JoueurForm();
+            return;
+        }
+        _form = await Edition.FormulaireAsync(Id.Value, _user);
+        _interdit = _form is null;
+    }
+
+    private async Task EnregistrerAsync()
+    {
+        var (id, erreur) = await Edition.EnregistrerAsync(Id, _form!, _user);
+        if (erreur is not null) { _erreur = erreur; return; }
+        Nav.NavigateTo($"joueurs/{id}");
+    }
+}
