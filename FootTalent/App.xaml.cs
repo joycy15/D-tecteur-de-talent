@@ -15,7 +15,7 @@ public partial class App : Application
 
         try
         {
-            AppServices.Initialize();   // crée la base SQLite + données de test
+            AppServices.Initialize();   // crée les tables PostgreSQL + données de test
         }
         catch (Exception ex)
         {

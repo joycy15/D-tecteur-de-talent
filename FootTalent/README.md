@@ -5,12 +5,14 @@ Interface de type « application de scouting » : menu latéral sombre, cartes j
 courbe d'évolution dessinée en C#, tableaux stylés, boutons et pastilles colorées.
 
 ## Lancer
-1. Windows + SDK .NET 8 (`dotnet --version`).
-2. Dans le dossier : `dotnet restore` puis `dotnet run` (ou F5 dans Visual Studio).
-3. La base SQLite et les photos sont créées dans `%LocalAppData%\FootTalent\` (données de test automatiques).
-   Pour repartir de zéro : supprimer ce dossier.
-
-.NET 9/10 : changer `TargetFramework` dans `FootTalent.csproj` (`net9.0-windows`…) et la version du paquet EF Core Sqlite.
+1. Windows + SDK .NET 10 (`dotnet --version`) et PostgreSQL démarré (le même que pour le site).
+2. Créer la base une fois (pgAdmin ou psql) : `CREATE DATABASE foottalent OWNER talentscout;`
+   (l'utilisateur `talentscout` / mot de passe `talentscout` est celui du site).
+   Autre connexion : variable d'environnement `FOOTTALENT_DB`
+   (ex. `Host=localhost;Port=5432;Database=foottalent;Username=...;Password=...`).
+3. Dans le dossier : `dotnet run` (ou F5 dans Visual Studio). Les tables et les données de test sont créées au premier lancement.
+   Pour repartir de zéro : `DROP DATABASE foottalent;` puis la recréer.
+   Les photos de profil sont dans `%LocalAppData%\FootTalent\uploads`.
 
 ## Comptes de test (écran de connexion = cartes cliquables)
 Karim Diallo (joueur complet), Jules Mbarga / Ibrahim Sow (comparaison de rang), Lucas Ndiaye (3 matchs),
@@ -21,7 +23,7 @@ Coach Moussa (recruteur), Recruteuse Awa (isolation des notes/favoris), Recruteu
 App.xaml(.cs)            démarrage, thème, gestion des erreurs
 MainWindow.xaml(.cs)     menu latéral selon le rôle, barre du haut, navigation (Retour)
 Themes/Theme.xaml        palette, icônes vectorielles, styles (boutons, champs, tableaux, cartes)
-Infrastructure/          AppServices (remplace l'injection Blazor), chemins, fabrique SQLite
+Infrastructure/          AppServices (remplace l'injection Blazor), chemins, fabrique PostgreSQL
 UI/                      UiKit (outils), PageBase, ScoreChart, ScoreGauge, lignes d'affichage, contrôles réutilisables
 Views/Joueurs/           ListeView (cartes/tableau + filtres), FicheView, EditionView
 Views/Espace/            Profil, Stats, Évolution, Niveau, Conseils, Demandes

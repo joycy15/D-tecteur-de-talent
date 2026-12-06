@@ -5,27 +5,30 @@ using Microsoft.EntityFrameworkCore;
 
 namespace FootTalent.Infrastructure;
 
-/// <summary>Dossiers de données de l'application (base SQLite + photos), dans %LocalAppData%\FootTalent.</summary>
+/// <summary>Dossier des photos de profil et connexion PostgreSQL.</summary>
 public static class AppPaths
 {
     public static string DataDir { get; } = System.IO.Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "FootTalent");
 
-    public static string DbFile => System.IO.Path.Combine(DataDir, "foottalent.db");
-
     /// <summary>Photos de profil (chemin relatif stocké en base : uploads/profils/xxx.jpg).</summary>
     public static string UploadsDir => System.IO.Path.Combine(DataDir, "uploads", "profils");
+
+    /// <summary>Base PostgreSQL « foottalent ». Peut être remplacée par la variable d'environnement FOOTTALENT_DB.</summary>
+    public static string ConnectionString =>
+        Environment.GetEnvironmentVariable("FOOTTALENT_DB")
+        ?? "Host=localhost;Port=5432;Database=foottalent;Username=talentscout;Password=talentscout";
 }
 
 /// <summary>Remplace l'injection de dépendances de Blazor : une fabrique de DbContext créée à la main.</summary>
-public sealed class SqliteContextFactory : IDbContextFactory<AppDbContext>
+public sealed class PostgresContextFactory : IDbContextFactory<AppDbContext>
 {
     private readonly DbContextOptions<AppDbContext> _options;
 
-    public SqliteContextFactory(string dbFile)
+    public PostgresContextFactory(string connectionString)
     {
         _options = new DbContextOptionsBuilder<AppDbContext>()
-            .UseSqlite($"Data Source={dbFile}")
+            .UseNpgsql(connectionString)
             .Options;
     }
 
@@ -48,8 +51,10 @@ public static class AppServices
 
     public static void Initialize()
     {
+        // Npgsql : accepte les dates locales (DateTime.Today) sans exiger l'UTC.
+        AppContext.SetSwitch("Npgsql.EnableLegacyTimestampBehavior", true);
         Directory.CreateDirectory(AppPaths.DataDir);
-        Factory = new SqliteContextFactory(AppPaths.DbFile);
+        Factory = new PostgresContextFactory(AppPaths.ConnectionString);
 
         using (var db = Factory.CreateDbContext())
         {
