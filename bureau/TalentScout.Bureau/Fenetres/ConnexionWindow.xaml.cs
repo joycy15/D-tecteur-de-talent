@@ -1,0 +1,83 @@
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using TalentScout.Bureau.Core.Models;
+using TalentScout.Bureau.Core.Services;
+
+namespace TalentScout.Bureau.Fenetres;
+
+public partial class ConnexionWindow : Window
+{
+    public ConnexionWindow()
+    {
+        InitializeComponent();
+        Loaded += async (_, _) =>
+        {
+            var clubs = await Services.Auth.ClubsValidesAsync();
+            clubs.Insert(0, new Club { Id = 0, Nom = "Indépendant" });
+            ClubRecruteur.ItemsSource = clubs;
+            ClubRecruteur.SelectedIndex = 0;
+            Email.Focus();
+        };
+        // Fermer l'écran de connexion sans se connecter quitte l'application.
+        Closed += (_, _) => { if (Services.Moi is null) Application.Current.Shutdown(); };
+    }
+
+    private void ChangerOnglet(object sender, RoutedEventArgs e)
+    {
+        if (PanneauConnexion is null) return;
+        var connexion = OngletConnexion.IsChecked == true;
+        PanneauConnexion.Visibility = connexion ? Visibility.Visible : Visibility.Collapsed;
+        PanneauInscription.Visibility = connexion ? Visibility.Collapsed : Visibility.Visible;
+        Message.Text = "";
+        RoleInscription_SelectionChanged(this, null!);
+    }
+
+    private Role RoleChoisi => Enum.Parse<Role>((string)((ComboBoxItem)RoleInscription.SelectedItem).Tag);
+
+    private void RoleInscription_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (ChampsClub is null) return;
+        var role = RoleChoisi;
+        ChampsClub.Visibility = role == Role.Club ? Visibility.Visible : Visibility.Collapsed;
+        ChampsRecruteur.Visibility = role == Role.Recruteur ? Visibility.Visible : Visibility.Collapsed;
+        AideRole.Text = role switch
+        {
+            Role.Joueur => "Utilise l'e-mail que ton club a saisi sur ta fiche joueur.",
+            Role.Club => "Ton club sera visible après validation par l'administrateur.",
+            _ => "Ton compte recruteur sera actif après validation par l'administrateur.",
+        };
+    }
+
+    private void MotDePasse_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter) Connexion_Click(sender, e);
+    }
+
+    private async void Connexion_Click(object sender, RoutedEventArgs e)
+    {
+        BoutonConnexion.IsEnabled = false;
+        Message.Foreground = (System.Windows.Media.Brush)FindResource("Rouge");
+        var r = await Services.Auth.ConnexionAsync(Email.Text, MotDePasse.Password);
+        BoutonConnexion.IsEnabled = true;
+        if (!r.Ok) { Message.Text = r.Erreur; return; }
+        Services.Moi = r.Valeur;
+        new MainWindow().Show();
+        Close();
+    }
+
+    private async void Inscription_Click(object sender, RoutedEventArgs e)
+    {
+        var clubRecruteur = ClubRecruteur.SelectedItem as Club;
+        var r = await Services.Auth.InscriptionAsync(new DemandeInscription(
+            RoleChoisi, NomInscription.Text, EmailInscription.Text, MotDePasseInscription.Password,
+            NomClub.Text, VilleClub.Text, Championnat.Text,
+            clubRecruteur is { Id: > 0 } ? clubRecruteur.Id : null, Organisation.Text));
+        if (!r.Ok) { Message.Text = r.Erreur; return; }
+
+        Email.Text = r.Valeur!.Email;
+        OngletConnexion.IsChecked = true;
+        Message.Foreground = (System.Windows.Media.Brush)FindResource("Vert");
+        Message.Text = r.Valeur.Valide ? "Compte créé ! Tu peux te connecter." : "Compte créé. Il sera actif dès que l'administrateur l'aura validé.";
+    }
+}

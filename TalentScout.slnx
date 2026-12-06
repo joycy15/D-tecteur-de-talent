@@ -1,4 +1,8 @@
 <Solution>
+  <Folder Name="/bureau/">
+    <Project Path="bureau/TalentScout.Bureau.Core/TalentScout.Bureau.Core.csproj" />
+    <Project Path="bureau/TalentScout.Bureau/TalentScout.Bureau.csproj" />
+  </Folder>
   <Folder Name="/src/">
     <Project Path="src/TalentScout.Ai/TalentScout.Ai.csproj" />
     <Project Path="src/TalentScout.Matches/TalentScout.Matches.csproj" />
@@ -6,6 +10,7 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/TalentScout.Ai.Tests/TalentScout.Ai.Tests.csproj" />
+    <Project Path="tests/TalentScout.Bureau.Tests/TalentScout.Bureau.Tests.csproj" />
     <Project Path="tests/TalentScout.Web.Tests/TalentScout.Web.Tests.csproj" />
   </Folder>
 </Solution>

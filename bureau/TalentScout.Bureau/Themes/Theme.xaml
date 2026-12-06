@@ -1,0 +1,203 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Thème « éclosion » rouge et bleu : menu latéral bleu nuit, cartes arrondies, accents rouge et bleu. -->
+    <Color x:Key="CNuit">#0B1736</Color>
+    <SolidColorBrush x:Key="Nuit" Color="#0B1736"/>
+    <SolidColorBrush x:Key="NuitClair" Color="#16264F"/>
+    <SolidColorBrush x:Key="NuitBord" Color="#22356B"/>
+    <SolidColorBrush x:Key="Page" Color="#F2F5FB"/>
+    <SolidColorBrush x:Key="Carte" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="Bord" Color="#DDE3F0"/>
+    <SolidColorBrush x:Key="Texte" Color="#121A33"/>
+    <SolidColorBrush x:Key="Discret" Color="#6B7699"/>
+    <SolidColorBrush x:Key="DiscretNuit" Color="#9AA8D1"/>
+    <SolidColorBrush x:Key="Rouge" Color="#E63946"/>
+    <SolidColorBrush x:Key="RougeClair" Color="#FDE8EA"/>
+    <SolidColorBrush x:Key="Bleu" Color="#2563EB"/>
+    <SolidColorBrush x:Key="BleuClair" Color="#E5EDFE"/>
+    <SolidColorBrush x:Key="Vert" Color="#16A34A"/>
+    <LinearGradientBrush x:Key="Eclosion" StartPoint="0,0" EndPoint="1,1">
+        <GradientStop Color="#E63946" Offset="0"/>
+        <GradientStop Color="#2563EB" Offset="1"/>
+    </LinearGradientBrush>
+
+    <Style TargetType="TextBlock" x:Key="Titre">
+        <Setter Property="FontFamily" Value="Segoe UI Semibold"/>
+        <Setter Property="FontSize" Value="24"/>
+        <Setter Property="Foreground" Value="{StaticResource Texte}"/>
+    </Style>
+    <Style TargetType="TextBlock" x:Key="SousTitre">
+        <Setter Property="FontFamily" Value="Segoe UI Semibold"/>
+        <Setter Property="FontSize" Value="16"/>
+        <Setter Property="Margin" Value="0,0,0,10"/>
+        <Setter Property="Foreground" Value="{StaticResource Texte}"/>
+    </Style>
+    <Style TargetType="TextBlock" x:Key="Discret">
+        <Setter Property="Foreground" Value="{StaticResource Discret}"/>
+        <Setter Property="TextWrapping" Value="Wrap"/>
+    </Style>
+    <Style TargetType="TextBlock" x:Key="Chiffre">
+        <Setter Property="FontFamily" Value="Segoe UI Semibold"/>
+        <Setter Property="FontSize" Value="28"/>
+        <Setter Property="Foreground" Value="{StaticResource Texte}"/>
+    </Style>
+
+    <Style TargetType="Border" x:Key="Carte">
+        <Setter Property="Background" Value="{StaticResource Carte}"/>
+        <Setter Property="BorderBrush" Value="{StaticResource Bord}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="CornerRadius" Value="16"/>
+        <Setter Property="Padding" Value="18"/>
+        <Setter Property="Margin" Value="0,0,14,14"/>
+    </Style>
+
+    <!-- Boutons -->
+    <Style TargetType="Button">
+        <Setter Property="Background" Value="{StaticResource Bleu}"/>
+        <Setter Property="Foreground" Value="White"/>
+        <Setter Property="FontFamily" Value="Segoe UI Semibold"/>
+        <Setter Property="Padding" Value="16,8"/>
+        <Setter Property="Margin" Value="0,0,8,0"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border x:Name="Fond" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="10" Padding="{TemplateBinding Padding}">
+                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Fond" Property="Opacity" Value="0.88"/></Trigger>
+                        <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Fond" Property="Opacity" Value="0.45"/></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style TargetType="Button" x:Key="BoutonRouge" BasedOn="{StaticResource {x:Type Button}}">
+        <Setter Property="Background" Value="{StaticResource Rouge}"/>
+    </Style>
+    <Style TargetType="Button" x:Key="BoutonClair" BasedOn="{StaticResource {x:Type Button}}">
+        <Setter Property="Background" Value="{StaticResource BleuClair}"/>
+        <Setter Property="Foreground" Value="{StaticResource Bleu}"/>
+    </Style>
+
+    <!-- Entrée du menu latéral -->
+    <Style TargetType="RadioButton" x:Key="Nav">
+        <Setter Property="Foreground" Value="{StaticResource DiscretNuit}"/>
+        <Setter Property="FontSize" Value="14"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Margin" Value="0,2"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="RadioButton">
+                    <Border x:Name="Fond" Background="Transparent" CornerRadius="12" Padding="12,9">
+                        <ContentPresenter/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Fond" Property="Background" Value="{StaticResource NuitClair}"/></Trigger>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Fond" Property="Background" Value="{StaticResource NuitBord}"/>
+                            <Setter Property="Foreground" Value="White"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Onglets de l'écran de connexion -->
+    <Style TargetType="RadioButton" x:Key="OngletConnexion">
+        <Setter Property="Foreground" Value="{StaticResource Discret}"/>
+        <Setter Property="FontFamily" Value="Segoe UI Semibold"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="RadioButton">
+                    <Border x:Name="Fond" Padding="14,8" Margin="0,0,8,0" CornerRadius="10" Background="Transparent">
+                        <ContentPresenter/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Fond" Property="Background" Value="{StaticResource BleuClair}"/>
+                            <Setter Property="Foreground" Value="{StaticResource Bleu}"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Champs -->
+    <Style TargetType="TextBox">
+        <Setter Property="Padding" Value="8,6"/>
+        <Setter Property="BorderBrush" Value="{StaticResource Bord}"/>
+        <Setter Property="Margin" Value="0,0,0,10"/>
+    </Style>
+    <Style TargetType="PasswordBox">
+        <Setter Property="Padding" Value="8,6"/>
+        <Setter Property="BorderBrush" Value="{StaticResource Bord}"/>
+        <Setter Property="Margin" Value="0,0,0,10"/>
+    </Style>
+    <Style TargetType="ComboBox">
+        <Setter Property="Padding" Value="8,5"/>
+        <Setter Property="Margin" Value="0,0,0,10"/>
+    </Style>
+    <Style TargetType="DatePicker">
+        <Setter Property="Margin" Value="0,0,0,10"/>
+    </Style>
+    <Style TargetType="Label">
+        <Setter Property="Foreground" Value="{StaticResource Discret}"/>
+        <Setter Property="Padding" Value="0,0,0,3"/>
+    </Style>
+
+    <!-- Tableaux -->
+    <Style TargetType="DataGrid">
+        <Setter Property="AutoGenerateColumns" Value="False"/>
+        <Setter Property="IsReadOnly" Value="True"/>
+        <Setter Property="CanUserAddRows" Value="False"/>
+        <Setter Property="HeadersVisibility" Value="Column"/>
+        <Setter Property="GridLinesVisibility" Value="Horizontal"/>
+        <Setter Property="HorizontalGridLinesBrush" Value="{StaticResource Bord}"/>
+        <Setter Property="Background" Value="White"/>
+        <Setter Property="RowBackground" Value="White"/>
+        <Setter Property="AlternatingRowBackground" Value="#F7F9FD"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="RowHeight" Value="36"/>
+        <Setter Property="SelectionMode" Value="Single"/>
+    </Style>
+    <Style TargetType="DataGridColumnHeader">
+        <Setter Property="Background" Value="White"/>
+        <Setter Property="Foreground" Value="{StaticResource Discret}"/>
+        <Setter Property="FontFamily" Value="Segoe UI Semibold"/>
+        <Setter Property="Padding" Value="8,8"/>
+        <Setter Property="BorderBrush" Value="{StaticResource Bord}"/>
+        <Setter Property="BorderThickness" Value="0,0,0,1"/>
+    </Style>
+    <Style TargetType="DataGridCell">
+        <Setter Property="Padding" Value="8,0"/>
+        <Setter Property="BorderThickness" Value="0"/>
+        <Setter Property="VerticalContentAlignment" Value="Center"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="DataGridCell">
+                    <Border Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
+                        <ContentPresenter VerticalAlignment="Center"/>
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+        <Style.Triggers>
+            <Trigger Property="IsSelected" Value="True">
+                <Setter Property="Background" Value="{StaticResource BleuClair}"/>
+                <Setter Property="Foreground" Value="{StaticResource Texte}"/>
+            </Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <Style TargetType="TabItem">
+        <Setter Property="Padding" Value="14,6"/>
+        <Setter Property="FontFamily" Value="Segoe UI Semibold"/>
+    </Style>
+</ResourceDictionary>

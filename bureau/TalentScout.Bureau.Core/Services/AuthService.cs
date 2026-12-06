@@ -1,0 +1,97 @@
+using Microsoft.EntityFrameworkCore;
+using TalentScout.Bureau.Core.Data;
+using TalentScout.Bureau.Core.Models;
+
+namespace TalentScout.Bureau.Core.Services;
+
+public sealed record DemandeInscription(
+    Role Role, string Nom, string Email, string MotDePasse,
+    string? NomClub = null, string? VilleClub = null, string? Championnat = null,
+    int? ClubRecruteurId = null, string? Organisation = null);
+
+public sealed record Resultat<T>(T? Valeur, string? Erreur)
+{
+    public bool Ok => Erreur is null;
+    public static Resultat<T> Reussite(T valeur) => new(valeur, null);
+    public static Resultat<T> Echec(string erreur) => new(default, erreur);
+}
+
+public sealed class AuthService(Func<AppDbContext> db)
+{
+    public async Task<Resultat<Utilisateur>> ConnexionAsync(string email, string motDePasse)
+    {
+        await using var ctx = db();
+        var cle = Normaliser(email);
+        var u = await ctx.Utilisateurs.Include(x => x.Club).Include(x => x.Joueur)
+            .FirstOrDefaultAsync(x => x.Email == cle);
+        if (u is null || !MotDePasse.Verifier(motDePasse, u.HashMotDePasse))
+            return Resultat<Utilisateur>.Echec("E-mail ou mot de passe incorrect.");
+        if (!u.Actif)
+            return Resultat<Utilisateur>.Echec("Ce compte a été désactivé par l'administrateur.");
+        if (!u.Valide)
+            return Resultat<Utilisateur>.Echec("Compte en attente de validation par l'administrateur.");
+        return Resultat<Utilisateur>.Reussite(u);
+    }
+
+    public async Task<Resultat<Utilisateur>> InscriptionAsync(DemandeInscription d)
+    {
+        if (d.Role == Role.Admin) return Resultat<Utilisateur>.Echec("Un compte admin ne peut pas être créé ici.");
+        if (string.IsNullOrWhiteSpace(d.Nom)) return Resultat<Utilisateur>.Echec("Le nom est obligatoire.");
+        var email = Normaliser(d.Email);
+        if (!email.Contains('@') || !email.Contains('.')) return Resultat<Utilisateur>.Echec("Adresse e-mail invalide.");
+        if (MotDePasse.ErreurRobustesse(d.MotDePasse) is { } err) return Resultat<Utilisateur>.Echec(err);
+
+        await using var ctx = db();
+        if (await ctx.Utilisateurs.AnyAsync(u => u.Email == email))
+            return Resultat<Utilisateur>.Echec("Un compte existe déjà avec cet e-mail.");
+
+        var u = new Utilisateur { Email = email, Nom = d.Nom.Trim(), Role = d.Role, HashMotDePasse = MotDePasse.Hacher(d.MotDePasse) };
+        switch (d.Role)
+        {
+            case Role.Joueur:
+                // Le club inscrit d'abord le joueur (avec sa photo) ; le joueur crée ensuite son accès avec le même e-mail.
+                var fiche = await ctx.Joueurs.FirstOrDefaultAsync(j => j.Email != null && j.Email.ToLower() == email);
+                if (fiche is null)
+                    return Resultat<Utilisateur>.Echec("Aucune fiche joueur avec cet e-mail : demande à ton club de t'inscrire d'abord.");
+                if (await ctx.Utilisateurs.AnyAsync(x => x.JoueurId == fiche.Id))
+                    return Resultat<Utilisateur>.Echec("Cette fiche joueur a déjà un compte.");
+                u.JoueurId = fiche.Id;
+                u.ClubId = fiche.ClubId;
+                u.Valide = true;
+                break;
+            case Role.Club:
+                if (string.IsNullOrWhiteSpace(d.NomClub)) return Resultat<Utilisateur>.Echec("Le nom du club est obligatoire.");
+                var nomClub = d.NomClub.Trim();
+                if (await ctx.Clubs.AnyAsync(c => c.Nom.ToLower() == nomClub.ToLower()))
+                    return Resultat<Utilisateur>.Echec("Ce club existe déjà : demande à son responsable de te créer un accès.");
+                u.Club = new Club { Nom = nomClub, Ville = d.VilleClub?.Trim() ?? "", Championnat = d.Championnat?.Trim() ?? "" };
+                break;
+            case Role.Recruteur:
+                u.ClubId = d.ClubRecruteurId;
+                u.Organisation = string.IsNullOrWhiteSpace(d.Organisation) ? null : d.Organisation.Trim();
+                break;
+        }
+        ctx.Utilisateurs.Add(u);
+        await ctx.SaveChangesAsync();
+        return Resultat<Utilisateur>.Reussite(u);
+    }
+
+    public async Task<string?> ChangerMotDePasseAsync(int utilisateurId, string ancien, string nouveau)
+    {
+        if (MotDePasse.ErreurRobustesse(nouveau) is { } err) return err;
+        await using var ctx = db();
+        var u = await ctx.Utilisateurs.FindAsync(utilisateurId);
+        if (u is null || !MotDePasse.Verifier(ancien, u.HashMotDePasse)) return "Ancien mot de passe incorrect.";
+        u.HashMotDePasse = MotDePasse.Hacher(nouveau);
+        await ctx.SaveChangesAsync();
+        return null;
+    }
+
+    public async Task<List<Club>> ClubsValidesAsync()
+    {
+        await using var ctx = db();
+        return await ctx.Clubs.Where(c => c.Valide).OrderBy(c => c.Nom).ToListAsync();
+    }
+
+    public static string Normaliser(string email) => email.Trim().ToLowerInvariant();
+}

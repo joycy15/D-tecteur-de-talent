@@ -1,0 +1,29 @@
+using Microsoft.EntityFrameworkCore;
+using TalentScout.Bureau.Core;
+using TalentScout.Bureau.Core.Data;
+using TalentScout.Bureau.Core.Models;
+using TalentScout.Bureau.Core.Services;
+
+namespace TalentScout.Bureau;
+
+/// <summary>Point d'accès unique aux services (créés une fois au démarrage).</summary>
+public static class Services
+{
+    public static Configuration Config { get; private set; } = new();
+    public static Func<AppDbContext> Db { get; private set; } = null!;
+    public static AuthService Auth { get; private set; } = null!;
+    public static AdminService Admin { get; private set; } = null!;
+
+    /// <summary>Utilisateur connecté (null avant la connexion).</summary>
+    public static Utilisateur? Moi { get; set; }
+
+    public static async Task InitialiserAsync()
+    {
+        Config = Configuration.Charger();
+        var options = new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(Config.ChaineConnexion).Options;
+        Db = () => new AppDbContext(options);
+        await using (var ctx = Db()) await DonneesDemo.InitialiserAsync(ctx);
+        Auth = new AuthService(Db);
+        Admin = new AdminService(Db);
+    }
+}

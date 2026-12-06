@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Application de bureau Windows (WPF). Se compile aussi sous Linux grâce à EnableWindowsTargeting,
+       mais les fenêtres ne s'ouvrent que sous Windows. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <OutputType>WinExe</OutputType>
+    <UseWPF>true</UseWPF>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>TalentScout.Bureau</RootNamespace>
+    <AssemblyName>TalentScout</AssemblyName>
+    <Product>TalentScout - Détecteur de talents</Product>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\TalentScout.Bureau.Core\TalentScout.Bureau.Core.csproj" />
+    <None Update="appsettings.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>
