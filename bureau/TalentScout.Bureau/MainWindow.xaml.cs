@@ -23,8 +23,14 @@ public partial class MainWindow : Window
             Role.Recruteur => "ESPACE RECRUTEUR",
             _ => "ADMINISTRATION",
         };
+        string? section = null;
         foreach (var entree in Navigation.MenuPour(moi.Role))
         {
+            if (entree.Section != section)
+            {
+                section = entree.Section;
+                Menu.Children.Add(new TextBlock { Text = section, Style = (Style)FindResource("SectionMenu") });
+            }
             var bouton = new RadioButton { Style = (Style)FindResource("Nav"), GroupName = "menu", Tag = entree };
             var ligne = new StackPanel { Orientation = Orientation.Horizontal };
             ligne.Children.Add(new TextBlock { Text = entree.Glyphe, FontFamily = new FontFamily("Segoe MDL2 Assets"), Width = 28, VerticalAlignment = VerticalAlignment.Center });
@@ -33,7 +39,7 @@ public partial class MainWindow : Window
             bouton.Checked += (_, _) => Afficher(entree.Libelle, entree.SousTitre, entree.Creer());
             Menu.Children.Add(bouton);
         }
-        if (Menu.Children.Count > 0) ((RadioButton)Menu.Children[0]).IsChecked = true;
+        if (Menu.Children.OfType<RadioButton>().FirstOrDefault() is { } premier) premier.IsChecked = true;
     }
 
     /// <summary>Affiche une page dans la zone de contenu (utilisé aussi pour ouvrir une fiche).</summary>

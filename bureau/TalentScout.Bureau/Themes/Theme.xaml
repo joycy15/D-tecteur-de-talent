@@ -1,29 +1,30 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <!-- Thème « éclosion » rouge et bleu : menu latéral bleu nuit, cartes arrondies, accents rouge et bleu. -->
-    <!-- Thème sombre « éclosion » couleurs foot : terrain de nuit, vert pelouse, lignes blanches, cartons jaune et rouge.
-         (Les noms Bleu/Rouge sont gardés pour le code : Bleu = accent principal vert, Rouge = accent rouge carton.) -->
-    <SolidColorBrush x:Key="Nuit" Color="#08110C"/>
-    <SolidColorBrush x:Key="NuitClair" Color="#12201A"/>
-    <SolidColorBrush x:Key="NuitBord" Color="#1B3A29"/>
-    <SolidColorBrush x:Key="Page" Color="#0D1612"/>
-    <SolidColorBrush x:Key="FondCarte" Color="#15211B"/>
-    <SolidColorBrush x:Key="FondChamp" Color="#0F1915"/>
-    <SolidColorBrush x:Key="Bord" Color="#26382E"/>
-    <SolidColorBrush x:Key="Texte" Color="#E9F1EC"/>
-    <SolidColorBrush x:Key="TexteSurAccent" Color="#04120A"/>
-    <SolidColorBrush x:Key="GrisDiscret" Color="#8FA59A"/>
-    <SolidColorBrush x:Key="DiscretNuit" Color="#8FA59A"/>
-    <SolidColorBrush x:Key="Rouge" Color="#EF4444"/>
-    <SolidColorBrush x:Key="RougeClair" Color="#3A1719"/>
-    <SolidColorBrush x:Key="Bleu" Color="#22C55E"/>
-    <SolidColorBrush x:Key="BleuClair" Color="#173826"/>
+    <!-- Thème sombre « éclosion » : noir / anthracite, accent bordeaux.
+         (Les noms Bleu/Rouge sont gardés pour le code : Bleu = accent bordeaux, Rouge = accent secondaire doré.) -->
+    <SolidColorBrush x:Key="Nuit" Color="#0E0E11"/>
+    <SolidColorBrush x:Key="NuitClair" Color="#1A1A1F"/>
+    <SolidColorBrush x:Key="NuitBord" Color="#202026"/>
+    <SolidColorBrush x:Key="Page" Color="#0A0A0C"/>
+    <SolidColorBrush x:Key="FondCarte" Color="#16161A"/>
+    <SolidColorBrush x:Key="FondChamp" Color="#1F1F24"/>
+    <SolidColorBrush x:Key="Bord" Color="#2A2A31"/>
+    <SolidColorBrush x:Key="Texte" Color="#F2F2F4"/>
+    <SolidColorBrush x:Key="TexteSurAccent" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="GrisDiscret" Color="#9A9AA5"/>
+    <SolidColorBrush x:Key="DiscretNuit" Color="#9A9AA5"/>
+    <SolidColorBrush x:Key="Bleu" Color="#A3243B"/>
+    <SolidColorBrush x:Key="BleuVif" Color="#E0566E"/>
+    <SolidColorBrush x:Key="BleuClair" Color="#35131B"/>
+    <SolidColorBrush x:Key="Rouge" Color="#D9A441"/>
+    <SolidColorBrush x:Key="RougeClair" Color="#352812"/>
     <SolidColorBrush x:Key="Jaune" Color="#FACC15"/>
     <SolidColorBrush x:Key="Vert" Color="#4ADE80"/>
-    <SolidColorBrush x:Key="Survol" Color="#1C2B23"/>
+    <SolidColorBrush x:Key="Survol" Color="#1E1E24"/>
     <LinearGradientBrush x:Key="Eclosion" StartPoint="0,0" EndPoint="1,1">
-        <GradientStop Color="#16A34A" Offset="0"/>
-        <GradientStop Color="#0B3D2A" Offset="1"/>
+        <GradientStop Color="#A3243B" Offset="0"/>
+        <GradientStop Color="#2A0A11" Offset="1"/>
     </LinearGradientBrush>
 
     <Style TargetType="TextBlock" x:Key="Titre">
@@ -51,7 +52,7 @@
         <Setter Property="Background" Value="{StaticResource FondCarte}"/>
         <Setter Property="BorderBrush" Value="{StaticResource Bord}"/>
         <Setter Property="BorderThickness" Value="1"/>
-        <Setter Property="CornerRadius" Value="16"/>
+        <Setter Property="CornerRadius" Value="12"/>
         <Setter Property="Padding" Value="18"/>
         <Setter Property="Margin" Value="0,0,14,14"/>
     </Style>
@@ -81,36 +82,48 @@
         </Setter>
     </Style>
     <Style TargetType="Button" x:Key="BoutonRouge" BasedOn="{StaticResource {x:Type Button}}">
-        <Setter Property="Background" Value="{StaticResource Rouge}"/>
+        <Setter Property="Background" Value="#7A1A2C"/>
         <Setter Property="Foreground" Value="White"/>
     </Style>
     <Style TargetType="Button" x:Key="BoutonClair" BasedOn="{StaticResource {x:Type Button}}">
-        <Setter Property="Background" Value="{StaticResource BleuClair}"/>
-        <Setter Property="Foreground" Value="{StaticResource Bleu}"/>
+        <Setter Property="Background" Value="{StaticResource FondChamp}"/>
+        <Setter Property="Foreground" Value="{StaticResource Texte}"/>
+        <Setter Property="BorderBrush" Value="{StaticResource Bord}"/>
+        <Setter Property="BorderThickness" Value="1"/>
     </Style>
 
-    <!-- Entrée du menu latéral -->
+    <!-- Entrée du menu latéral : élément actif surligné avec une barre bordeaux -->
     <Style TargetType="RadioButton" x:Key="Nav">
         <Setter Property="Foreground" Value="{StaticResource DiscretNuit}"/>
         <Setter Property="FontSize" Value="14"/>
         <Setter Property="Cursor" Value="Hand"/>
-        <Setter Property="Margin" Value="0,2"/>
+        <Setter Property="Margin" Value="0,1"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="RadioButton">
-                    <Border x:Name="Fond" Background="Transparent" CornerRadius="12" Padding="12,9">
-                        <ContentPresenter/>
-                    </Border>
+                    <Grid>
+                        <Border x:Name="Fond" Background="Transparent" CornerRadius="8" Padding="14,9">
+                            <ContentPresenter/>
+                        </Border>
+                        <Border x:Name="Barre" Width="3" CornerRadius="2" Margin="0,8" HorizontalAlignment="Left" Background="Transparent"/>
+                    </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Fond" Property="Background" Value="{StaticResource NuitClair}"/></Trigger>
                         <Trigger Property="IsChecked" Value="True">
                             <Setter TargetName="Fond" Property="Background" Value="{StaticResource NuitBord}"/>
+                            <Setter TargetName="Barre" Property="Background" Value="{StaticResource BleuVif}"/>
                             <Setter Property="Foreground" Value="White"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
+    </Style>
+    <Style TargetType="TextBlock" x:Key="SectionMenu">
+        <Setter Property="Foreground" Value="{StaticResource GrisDiscret}"/>
+        <Setter Property="FontSize" Value="11"/>
+        <Setter Property="FontFamily" Value="Segoe UI Semibold"/>
+        <Setter Property="Margin" Value="14,16,0,6"/>
     </Style>
 
     <!-- Onglets de l'écran de connexion -->
@@ -127,7 +140,7 @@
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsChecked" Value="True">
                             <Setter TargetName="Fond" Property="Background" Value="{StaticResource BleuClair}"/>
-                            <Setter Property="Foreground" Value="{StaticResource Bleu}"/>
+                            <Setter Property="Foreground" Value="{StaticResource Texte}"/>
                         </Trigger>
                     </ControlTemplate.Triggers>
                 </ControlTemplate>
@@ -152,8 +165,43 @@
         <Setter Property="BorderBrush" Value="{StaticResource Bord}"/>
         <Setter Property="Margin" Value="0,0,0,10"/>
     </Style>
+    <!-- Interrupteur (remplace la case à cocher) -->
     <Style TargetType="CheckBox">
         <Setter Property="Foreground" Value="{StaticResource Texte}"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="CheckBox">
+                    <StackPanel Orientation="Horizontal" Background="Transparent">
+                        <Border x:Name="Rail" Width="38" Height="20" CornerRadius="10" Background="{StaticResource FondChamp}"
+                                BorderBrush="{StaticResource Bord}" BorderThickness="1" VerticalAlignment="Center">
+                            <Ellipse x:Name="Bouton" Width="14" Height="14" Fill="{StaticResource GrisDiscret}" HorizontalAlignment="Left" Margin="3,0,0,0"/>
+                        </Border>
+                        <ContentPresenter Margin="10,0,0,0" VerticalAlignment="Center"/>
+                    </StackPanel>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Rail" Property="Background" Value="{StaticResource Bleu}"/>
+                            <Setter TargetName="Rail" Property="BorderBrush" Value="{StaticResource Bleu}"/>
+                            <Setter TargetName="Bouton" Property="Fill" Value="White"/>
+                            <Setter TargetName="Bouton" Property="HorizontalAlignment" Value="Right"/>
+                            <Setter TargetName="Bouton" Property="Margin" Value="0,0,3,0"/>
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.5"/></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Pastille d'état (Terminé, Programmé, Validé…) -->
+    <Style TargetType="Border" x:Key="Pastille">
+        <Setter Property="BorderBrush" Value="{StaticResource BleuVif}"/>
+        <Setter Property="BorderThickness" Value="1"/>
+        <Setter Property="CornerRadius" Value="11"/>
+        <Setter Property="Padding" Value="10,2"/>
+        <Setter Property="HorizontalAlignment" Value="Right"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
     </Style>
     <Style TargetType="Label">
         <Setter Property="Foreground" Value="{StaticResource GrisDiscret}"/>
@@ -237,7 +285,7 @@
         <Setter Property="Background" Value="{StaticResource FondCarte}"/>
         <Setter Property="Foreground" Value="{StaticResource Texte}"/>
         <Setter Property="RowBackground" Value="{StaticResource FondCarte}"/>
-        <Setter Property="AlternatingRowBackground" Value="#192720"/>
+        <Setter Property="AlternatingRowBackground" Value="#19191E"/>
         <Setter Property="BorderThickness" Value="0"/>
         <Setter Property="RowHeight" Value="36"/>
         <Setter Property="SelectionMode" Value="Single"/>

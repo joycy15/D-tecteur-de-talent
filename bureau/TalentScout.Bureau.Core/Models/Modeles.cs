@@ -65,6 +65,7 @@ public class Joueur
     public List<TestPhysique> Tests { get; set; } = [];
 
     public string NomComplet => $"{Prenom} {Nom}";
+    public string Visibilite => VisibleRecruteurs ? "Visible" : "Masqué";
     public int Age => Services.Classements.Age(DateNaissance, DateOnly.FromDateTime(DateTime.Today));
 }
 
@@ -92,7 +93,8 @@ public class Match
     public List<EvenementMatch> Evenements { get; set; } = [];
     public List<VideoMatch> Videos { get; set; } = [];
 
-    public string Score => Etat == EtatMatch.Prevu ? "à venir" : $"{ButsDomicile} - {ButsExterieur}";
+    public string Score => Etat == EtatMatch.Prevu ? "vs" : $"{ButsDomicile} - {ButsExterieur}";
+    public string EtatTexte => Etat == EtatMatch.Prevu ? "Programmé" : "Terminé";
     public string Affiche => $"{ClubDomicile?.Nom} {ButsDomicile} - {ButsExterieur} {ClubExterieur?.Nom}";
 }
 

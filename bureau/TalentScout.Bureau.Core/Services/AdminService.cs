@@ -4,7 +4,10 @@ using TalentScout.Bureau.Core.Models;
 
 namespace TalentScout.Bureau.Core.Services;
 
-public sealed record LigneCompte(int Id, string Nom, string Email, Role Role, string Rattachement, bool Actif, bool Valide, DateTime CreeLe);
+public sealed record LigneCompte(int Id, string Nom, string Email, Role Role, string Rattachement, bool Actif, bool Valide, DateTime CreeLe)
+{
+    public string Statut => !Actif ? "Désactivé" : Valide ? "Actif" : "À valider";
+}
 public sealed record ChiffresAdmin(int Clubs, int Joueurs, int Matchs, int Recruteurs, int EnAttente, int Desactives, int Propositions, int Signalements);
 
 public sealed class AdminService(Func<AppDbContext> db)

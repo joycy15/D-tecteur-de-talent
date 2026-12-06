@@ -26,7 +26,7 @@
                     <DataGridTextColumn Header="Club" Binding="{Binding Club.Nom}" Width="1.5*"/>
                     <DataGridTextColumn Header="Pied" Binding="{Binding PiedFort}" Width="80"/>
                     <DataGridTextColumn Header="N°" Binding="{Binding NumeroMaillot}" Width="50"/>
-                    <DataGridCheckBoxColumn Header="Visible recruteurs" Binding="{Binding VisibleRecruteurs}" Width="130"/>
+                    <DataGridTextColumn Header="Recruteurs" Binding="{Binding Visibilite}" Width="100"/>
                 </DataGrid.Columns>
             </DataGrid>
         </DockPanel>

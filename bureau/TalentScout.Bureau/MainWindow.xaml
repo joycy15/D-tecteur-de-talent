@@ -11,7 +11,7 @@
         </Grid.ColumnDefinitions>
 
         <!-- Menu latéral « éclosion » -->
-        <Border Background="{StaticResource Nuit}" Padding="18,26,18,18">
+        <Border Background="{StaticResource Nuit}" Padding="14,22,14,14" BorderBrush="{StaticResource Bord}" BorderThickness="0,0,1,0">
             <DockPanel>
                 <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="6,0,0,26">
                     <Border Width="34" Height="34" CornerRadius="11" Background="{StaticResource Eclosion}">
@@ -33,7 +33,7 @@
 
                 <StackPanel>
                     <TextBlock x:Name="Espace" Foreground="{StaticResource DiscretNuit}" FontSize="11" FontWeight="SemiBold" Margin="8,0,0,8"/>
-                    <StackPanel x:Name="Menu"/>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel x:Name="Menu"/></ScrollViewer>
                 </StackPanel>
             </DockPanel>
         </Border>

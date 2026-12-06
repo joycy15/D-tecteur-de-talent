@@ -43,7 +43,7 @@
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="Club" Binding="{Binding Club}" Width="1.3*"/>
                             <DataGridTextColumn Header="Joueur" Binding="{Binding P.Joueur.NomComplet}" Width="2*" FontWeight="SemiBold"/>
-                            <DataGridCheckBoxColumn Header="Titulaire" Binding="{Binding P.Titulaire}" Width="70"/>
+                            <DataGridTextColumn Header="Statut" Binding="{Binding Statut}" Width="90"/>
                             <DataGridTextColumn Header="Min." Binding="{Binding P.Minutes}" Width="50"/>
                             <DataGridTextColumn Header="Buts" Binding="{Binding P.Buts}" Width="50"/>
                             <DataGridTextColumn Header="Passes D." Binding="{Binding P.PassesDecisives}" Width="70"/>

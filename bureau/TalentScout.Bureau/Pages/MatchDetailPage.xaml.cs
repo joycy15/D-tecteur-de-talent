@@ -12,6 +12,7 @@ namespace TalentScout.Bureau.Pages;
 
 public sealed record LigneFeuille(Participation P, string Club)
 {
+    public string Statut => P.Titulaire ? "Titulaire" : "Remplaçant";
     public string Cartons => P.CartonsJaunes + P.CartonsRouges == 0 ? "" : $"{P.CartonsJaunes} J / {P.CartonsRouges} R — {P.MotifCartons}";
 }
 

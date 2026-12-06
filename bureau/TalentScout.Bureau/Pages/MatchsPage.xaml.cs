@@ -46,7 +46,9 @@ public partial class MatchsPage : UserControl
             Du.SelectedDate is { } du ? DateOnly.FromDateTime(du) : null,
             Au.SelectedDate is { } au ? DateOnly.FromDateTime(au) : null,
             Etat.SelectedIndex switch { 1 => EtatMatch.Prevu, 2 => EtatMatch.Termine, _ => null });
-        Grille.ItemsSource = await Services.Matchs.ListeAsync(f);
+        var matchs = await Services.Matchs.ListeAsync(f);
+        Grille.ItemsSource = matchs;
+        Compteur.Text = $"{matchs.Count} match{(matchs.Count > 1 ? "s" : "")}";
     }
 
     private async void Filtrer(object sender, RoutedEventArgs e)
@@ -54,10 +56,10 @@ public partial class MatchsPage : UserControl
         if (_pret) await ChargerAsync();
     }
 
-    private void Ouvrir_Click(object sender, RoutedEventArgs e)
+    /// <summary>Un clic sur une carte de match ouvre son détail.</summary>
+    private void Liste_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (Grille.SelectedItem is Match m) MatchDetailPage.Ouvrir(m.Id);
-        else if (sender is Button) Ui.Erreur("Sélectionne un match.");
     }
 
     private async void Nouveau_Click(object sender, RoutedEventArgs e)
