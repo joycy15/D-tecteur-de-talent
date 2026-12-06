@@ -526,6 +526,10 @@ namespace TalentScout.Web.Data.Migrations
                     b.Property<int>("Minutes")
                         .HasColumnType("integer");
 
+                    b.Property<string>("MotifCartons")
+                        .IsRequired()
+                        .HasColumnType("text");
+
                     b.Property<double>("Note")
                         .HasColumnType("double precision");
 

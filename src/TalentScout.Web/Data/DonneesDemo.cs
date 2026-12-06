@@ -77,6 +77,8 @@ public static class DonneesDemo
             var progression = (rng.NextDouble() - 0.3) * 0.2;
             for (var m = 0; m < matchs.Count; m++)
             {
+                if (rng.Next(0, 12) == 0) continue; // n'a pas joué ce match : il n'apparaît pas dans sa liste
+                var jaune = rng.Next(0, 10) == 0;
                 var minutes = rng.Next(30, 91);
                 db.Performances.Add(new PerformanceMatch
                 {
@@ -88,7 +90,8 @@ public static class DonneesDemo
                     PassesCles = rng.Next(0, 4),
                     TaclesGagnes = joueur.Poste is Poste.Defenseur or Poste.Milieu ? rng.Next(0, 5) : rng.Next(0, 2),
                     Interceptions = joueur.Poste == Poste.Defenseur ? rng.Next(0, 5) : rng.Next(0, 2),
-                    CartonsJaunes = rng.Next(0, 10) == 0 ? 1 : 0,
+                    CartonsJaunes = jaune ? 1 : 0,
+                    MotifCartons = jaune ? (rng.Next(0, 2) == 0 ? "Faute tactique" : "Contestation") : "",
                     CartonsRouges = 0,
                     Note = Math.Round(Math.Clamp(niveau + progression * m + (rng.NextDouble() - 0.5), 3, 10), 1),
                 });

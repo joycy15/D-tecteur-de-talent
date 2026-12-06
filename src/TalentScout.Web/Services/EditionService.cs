@@ -18,6 +18,11 @@ public sealed class JoueurForm
 
 public sealed class MatchForm
 {
+    /// <summary>Renseigné quand le joueur est ajouté à un match qui existe déjà (match partagé avec d'autres joueurs).</summary>
+    public int? MatchId { get; set; }
+    /// <summary>Faux : le joueur n'a pas joué, le match n'apparaît pas dans sa liste.</summary>
+    public bool Joue { get; set; } = true;
+    public string MotifCartons { get; set; } = "";
     public DateOnly Date { get; set; } = DateOnly.FromDateTime(DateTime.Today);
     public string Adversaire { get; set; } = "";
     public string Competition { get; set; } = "Championnat";
@@ -33,7 +38,11 @@ public sealed class MatchForm
     public int CartonsJaunes { get; set; }
     public int CartonsRouges { get; set; }
     public double Note { get; set; } = 6;
+    /// <summary>Nombre d'autres joueurs rattachés au même match (information, en modification).</summary>
+    public int AutresJoueurs { get; set; }
 }
+
+public sealed record MatchResume(int Id, DateOnly Date, string Adversaire, string Competition, int ButsEquipe, int ButsAdversaire, int NbJoueurs);
 
 /// <summary>Création et modification des joueurs et de leurs matchs, avec contrôle des droits et des valeurs.</summary>
 public sealed class EditionService(IDbContextFactory<ApplicationDbContext> factory, NotificationService notifications)
@@ -90,21 +99,46 @@ public sealed class EditionService(IDbContextFactory<ApplicationDbContext> facto
 
     public static string? Valider(MatchForm f, DateOnly aujourdhui)
     {
-        if (string.IsNullOrWhiteSpace(f.Adversaire)) return "Renseignez l'adversaire.";
-        if (f.Adversaire.Trim().Length > 80 || (f.Competition ?? "").Length > 80) return "Adversaire et compétition : 80 caractères maximum.";
-        if (f.Date > aujourdhui || f.Date < new DateOnly(2000, 1, 1)) return "La date du match ne peut pas être dans le futur.";
-        if (f.Minutes is < 0 or > 130) return "Minutes jouées : entre 0 et 130.";
-        if (f.ButsEquipe is < 0 or > 30 || f.ButsAdversaire is < 0 or > 30) return "Score du match : entre 0 et 30 buts.";
+        if (f.MatchId is null)
+        {
+            if (string.IsNullOrWhiteSpace(f.Adversaire)) return "Renseignez l'adversaire.";
+            if (f.Adversaire.Trim().Length > 80 || (f.Competition ?? "").Length > 80) return "Adversaire et compétition : 80 caractères maximum.";
+            if (f.Date > aujourdhui || f.Date < new DateOnly(2000, 1, 1)) return "La date du match ne peut pas être dans le futur.";
+            if (f.ButsEquipe is < 0 or > 30 || f.ButsAdversaire is < 0 or > 30) return "Score du match : entre 0 et 30 buts.";
+        }
+        if (!f.Joue) return null;
+        if (f.Minutes is < 1 or > 130) return "Minutes jouées : entre 1 et 130 (décochez « a joué » s'il n'était pas sur le terrain).";
         if (f.Buts is < 0 or > 15 || f.PassesDecisives is < 0 or > 15) return "Buts et passes décisives : entre 0 et 15.";
-        if (f.Buts > f.ButsEquipe) return "Le joueur ne peut pas marquer plus de buts que son équipe.";
+        if (f.MatchId is null && f.Buts > f.ButsEquipe) return "Le joueur ne peut pas marquer plus de buts que son équipe.";
         if (f.PassesCles is < 0 or > 30 || f.TaclesGagnes is < 0 or > 30 || f.Interceptions is < 0 or > 30) return "Passes clés, tacles et interceptions : entre 0 et 30.";
         if (f.CartonsJaunes is < 0 or > 2) return "Cartons jaunes : entre 0 et 2.";
         if (f.CartonsRouges is < 0 or > 1) return "Cartons rouges : 0 ou 1.";
-        if (f.Minutes == 0 && (f.Buts > 0 || f.PassesDecisives > 0)) return "Un joueur qui n'a pas joué n'a ni but ni passe décisive.";
+        if ((f.MotifCartons ?? "").Trim().Length > 200) return "Le motif des cartons ne peut pas dépasser 200 caractères.";
+        if (f.CartonsJaunes + f.CartonsRouges > 0 && string.IsNullOrWhiteSpace(f.MotifCartons)) return "Indiquez le motif du ou des cartons.";
         if (f.Note is < 0 or > 10) return "La note est comprise entre 0 et 10.";
         return null;
     }
 
+    private static void Remplir(PerformanceMatch p, MatchForm f)
+    {
+        p.Minutes = f.Minutes; p.Buts = f.Buts; p.PassesDecisives = f.PassesDecisives; p.PassesCles = f.PassesCles;
+        p.TaclesGagnes = f.TaclesGagnes; p.Interceptions = f.Interceptions;
+        p.CartonsJaunes = f.CartonsJaunes; p.CartonsRouges = f.CartonsRouges;
+        p.MotifCartons = f.CartonsJaunes + f.CartonsRouges > 0 ? (f.MotifCartons ?? "").Trim() : "";
+        p.Note = Math.Round(f.Note, 1);
+    }
+
+    /// <summary>Matchs déjà enregistrés auxquels ce joueur n'est pas encore rattaché.</summary>
+    public async Task<IReadOnlyList<MatchResume>> MatchsDisponiblesAsync(int joueurId)
+    {
+        await using var db = await factory.CreateDbContextAsync();
+        return await db.Matchs.AsNoTracking().Where(m => !m.Performances.Any(p => p.JoueurId == joueurId))
+            .OrderByDescending(m => m.Date)
+            .Select(m => new MatchResume(m.Id, m.Date, m.Adversaire, m.Competition, m.ButsEquipe, m.ButsAdversaire, m.Performances.Count))
+            .ToListAsync();
+    }
+
+    /// <summary>Ajoute un match au joueur : un nouveau match, ou un match existant (partagé avec d'autres joueurs).</summary>
     public async Task<(bool Ok, string Message)> AjouterMatchAsync(int joueurId, MatchForm f, ClaimsPrincipal user)
     {
         if (Valider(f, DateOnly.FromDateTime(DateTime.Today)) is { } erreur) return (false, erreur);
@@ -112,20 +146,79 @@ public sealed class EditionService(IDbContextFactory<ApplicationDbContext> facto
         var j = await db.Joueurs.FirstOrDefaultAsync(x => x.Id == joueurId);
         if (j is null || !Droits.PeutModifier(user, j)) return (false, "Vous ne pouvez pas ajouter de match à ce joueur.");
 
-        var match = new Match
+        Match match;
+        if (f.MatchId is { } matchId)
         {
-            Date = f.Date, Adversaire = f.Adversaire.Trim(), Competition = (f.Competition ?? "").Trim(),
-            Domicile = f.Domicile, ButsEquipe = f.ButsEquipe, ButsAdversaire = f.ButsAdversaire,
-        };
-        db.Matchs.Add(match);
-        db.Performances.Add(new PerformanceMatch
+            match = await db.Matchs.Include(m => m.Performances).FirstOrDefaultAsync(m => m.Id == matchId)
+                ?? throw new InvalidOperationException("Match introuvable.");
+            if (match.Performances.Any(p => p.JoueurId == joueurId)) return (false, "Ce joueur est déjà rattaché à ce match.");
+            if (!f.Joue) return (true, "Noté : il n'a pas joué ce match, il n'apparaît donc pas dans sa liste.");
+            if (match.Performances.Sum(p => p.Buts) + f.Buts > match.ButsEquipe)
+                return (false, $"Les buts des joueurs dépassent le score de l'équipe ({match.ButsEquipe}) pour ce match.");
+        }
+        else
         {
-            Joueur = j, Match = match, Minutes = f.Minutes, Buts = f.Buts, PassesDecisives = f.PassesDecisives,
-            PassesCles = f.PassesCles, TaclesGagnes = f.TaclesGagnes, Interceptions = f.Interceptions,
-            CartonsJaunes = f.CartonsJaunes, CartonsRouges = f.CartonsRouges, Note = Math.Round(f.Note, 1),
-        });
+            if (!f.Joue) return (false, "Un nouveau match n'est enregistré que pour un joueur qui l'a joué.");
+            match = new Match
+            {
+                Date = f.Date, Adversaire = f.Adversaire.Trim(), Competition = (f.Competition ?? "").Trim(),
+                Domicile = f.Domicile, ButsEquipe = f.ButsEquipe, ButsAdversaire = f.ButsAdversaire,
+            };
+            db.Matchs.Add(match);
+        }
+        var perf = new PerformanceMatch { Joueur = j, Match = match };
+        Remplir(perf, f);
+        db.Performances.Add(perf);
         await db.SaveChangesAsync();
         return (true, "Match enregistré.");
+    }
+
+    public async Task<MatchForm?> ParticipationAsync(int performanceId, ClaimsPrincipal user)
+    {
+        await using var db = await factory.CreateDbContextAsync();
+        var p = await db.Performances.Include(x => x.Joueur).Include(x => x.Match).ThenInclude(m => m!.Performances)
+            .FirstOrDefaultAsync(x => x.Id == performanceId);
+        if (p?.Joueur is null || p.Match is null || !Droits.PeutModifier(user, p.Joueur)) return null;
+        var m = p.Match;
+        return new MatchForm
+        {
+            MatchId = m.Id, Date = m.Date, Adversaire = m.Adversaire, Competition = m.Competition, Domicile = m.Domicile,
+            ButsEquipe = m.ButsEquipe, ButsAdversaire = m.ButsAdversaire, Joue = true,
+            Minutes = p.Minutes, Buts = p.Buts, PassesDecisives = p.PassesDecisives, PassesCles = p.PassesCles,
+            TaclesGagnes = p.TaclesGagnes, Interceptions = p.Interceptions, CartonsJaunes = p.CartonsJaunes,
+            CartonsRouges = p.CartonsRouges, MotifCartons = p.MotifCartons, Note = p.Note,
+            AutresJoueurs = m.Performances.Count - 1,
+        };
+    }
+
+    /// <summary>Modifie la participation d'un joueur. Les infos du match lui-même ne changent que s'il est seul dedans.</summary>
+    public async Task<(bool Ok, string Message)> ModifierParticipationAsync(int performanceId, MatchForm f, ClaimsPrincipal user)
+    {
+        await using var db = await factory.CreateDbContextAsync();
+        var p = await db.Performances.Include(x => x.Joueur).Include(x => x.Match).ThenInclude(m => m!.Performances)
+            .FirstOrDefaultAsync(x => x.Id == performanceId);
+        if (p?.Joueur is null || p.Match is null || !Droits.PeutModifier(user, p.Joueur)) return (false, "Vous ne pouvez pas modifier ce match.");
+        var seul = p.Match.Performances.Count == 1;
+        var verifie = new MatchForm { MatchId = seul ? null : p.MatchId };
+        if (seul) { verifie.Adversaire = f.Adversaire; verifie.Competition = f.Competition; verifie.Date = f.Date; verifie.ButsEquipe = f.ButsEquipe; verifie.ButsAdversaire = f.ButsAdversaire; }
+        f.MatchId = verifie.MatchId; // la validation dépend du cas
+        if (Valider(f, DateOnly.FromDateTime(DateTime.Today)) is { } erreur) return (false, erreur);
+
+        if (!f.Joue)
+        {
+            await SupprimerMatchAsync(performanceId, user);
+            return (true, "Le joueur n'a pas joué ce match : il a été retiré de sa liste.");
+        }
+        if (p.Match.Performances.Where(x => x.Id != p.Id).Sum(x => x.Buts) + f.Buts > (seul ? f.ButsEquipe : p.Match.ButsEquipe))
+            return (false, "Les buts des joueurs dépassent le score de l'équipe pour ce match.");
+        if (seul)
+        {
+            p.Match.Date = f.Date; p.Match.Adversaire = f.Adversaire.Trim(); p.Match.Competition = (f.Competition ?? "").Trim();
+            p.Match.Domicile = f.Domicile; p.Match.ButsEquipe = f.ButsEquipe; p.Match.ButsAdversaire = f.ButsAdversaire;
+        }
+        Remplir(p, f);
+        await db.SaveChangesAsync();
+        return (true, "Match modifié.");
     }
 
     public async Task<bool> SupprimerMatchAsync(int performanceId, ClaimsPrincipal user)

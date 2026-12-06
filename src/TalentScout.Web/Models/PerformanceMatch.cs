@@ -17,5 +17,7 @@ public class PerformanceMatch
     public int Interceptions { get; set; }
     public int CartonsJaunes { get; set; }
     public int CartonsRouges { get; set; }
+    // Raison des cartons reçus (faute, contestation…). Une ligne n'existe que si le joueur a joué ce match.
+    public string MotifCartons { get; set; } = "";
     public double Note { get; set; } // note sur 10
 }

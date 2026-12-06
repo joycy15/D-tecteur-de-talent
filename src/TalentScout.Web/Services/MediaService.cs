@@ -17,6 +17,8 @@ public sealed class MediaService(IDbContextFactory<ApplicationDbContext> factory
     private static readonly HashSet<string> PhotoExtensions = new(StringComparer.OrdinalIgnoreCase) { ".jpg", ".jpeg", ".png", ".webp", ".gif" };
     private static readonly HashSet<string> VideoExtensions = new(StringComparer.OrdinalIgnoreCase) { ".mp4", ".webm" };
 
+    public string WebRoot => environment.WebRootPath;
+
     private string UploadsDirectory => Path.Combine(environment.WebRootPath, "uploads");
 
     /// <summary>Joueurs auxquels l'utilisateur peut ajouter ou retirer des médias (admin : tous ; joueur : lui-même ; recruteur : ceux qu'il a créés).</summary>
@@ -55,10 +57,15 @@ public sealed class MediaService(IDbContextFactory<ApplicationDbContext> factory
     }
 
     public async Task<MediaAsset> AddUploadAsync(string playerName, string? title, string fileName, long fileSize, Stream content, ClaimsPrincipal? user = null)
+        => await AddUploadAsync(await TrouverJoueurAsync(playerName), title, fileName, fileSize, content, user);
+
+    public async Task<MediaAsset> AddUploadAsync(int joueurId, string? title, string fileName, long fileSize, Stream content, ClaimsPrincipal? user = null)
+        => await AddUploadAsync(await TrouverJoueurAsync(joueurId), title, fileName, fileSize, content, user);
+
+    private async Task<MediaAsset> AddUploadAsync(Joueur joueur, string? title, string fileName, long fileSize, Stream content, ClaimsPrincipal? user)
     {
         ArgumentNullException.ThrowIfNull(content);
         var (kind, extension, _) = ValidateUpload(fileName, fileSize);
-        var joueur = await TrouverJoueurAsync(playerName);
         VerifierDroit(user, joueur);
 
         Directory.CreateDirectory(UploadsDirectory);
@@ -83,8 +90,13 @@ public sealed class MediaService(IDbContextFactory<ApplicationDbContext> factory
     }
 
     public async Task<MediaAsset> AddYouTubeLinkAsync(string playerName, string? title, string? url, ClaimsPrincipal? user = null)
+        => await AddYouTubeLinkAsync(await TrouverJoueurAsync(playerName), title, url, user);
+
+    public async Task<MediaAsset> AddYouTubeLinkAsync(int joueurId, string? title, string? url, ClaimsPrincipal? user = null)
+        => await AddYouTubeLinkAsync(await TrouverJoueurAsync(joueurId), title, url, user);
+
+    private async Task<MediaAsset> AddYouTubeLinkAsync(Joueur joueur, string? title, string? url, ClaimsPrincipal? user)
     {
-        var joueur = await TrouverJoueurAsync(playerName);
         VerifierDroit(user, joueur);
         if (!TryNormalizeYouTubeUrl(url, out var normalizedUrl))
             throw new ArgumentException("Saisissez un lien YouTube valide (vidéo, Short ou lien youtu.be).");
@@ -200,6 +212,54 @@ public sealed class MediaService(IDbContextFactory<ApplicationDbContext> factory
         }
 
         return (kind, extension, maxBytes);
+    }
+
+    private async Task<Joueur> TrouverJoueurAsync(int joueurId)
+    {
+        await using var db = await factory.CreateDbContextAsync();
+        return await db.Joueurs.AsNoTracking().FirstOrDefaultAsync(j => j.Id == joueurId)
+               ?? throw new ArgumentException("Joueur introuvable.");
+    }
+
+    /// <summary>Photo de profil du joueur (JPG, PNG, WEBP ou GIF). Remplace l'ancienne et supprime son fichier.</summary>
+    public async Task<string> DefinirPhotoProfilAsync(int joueurId, string fileName, long fileSize, Stream content, ClaimsPrincipal user)
+    {
+        var (kind, extension, _) = ValidateUpload(fileName, fileSize);
+        if (kind != MediaKind.Photo) throw new ArgumentException("La photo de profil doit être une image (JPG, PNG, WEBP ou GIF).");
+        await using var db = await factory.CreateDbContextAsync();
+        var joueur = await db.Joueurs.FirstOrDefaultAsync(j => j.Id == joueurId) ?? throw new ArgumentException("Joueur introuvable.");
+        VerifierDroit(user, joueur);
+
+        Directory.CreateDirectory(UploadsDirectory);
+        var storedName = $"profil-{Guid.NewGuid():N}{extension.ToLowerInvariant()}";
+        await using (var destination = new FileStream(Path.Combine(UploadsDirectory, storedName), FileMode.CreateNew, FileAccess.Write, FileShare.None, 81920, FileOptions.Asynchronous))
+            await content.CopyToAsync(destination);
+
+        var ancienne = joueur.PhotoUrl;
+        joueur.PhotoUrl = $"/uploads/{storedName}";
+        await db.SaveChangesAsync();
+        SupprimerFichierProfil(ancienne);
+        return joueur.PhotoUrl;
+    }
+
+    public async Task SupprimerPhotoProfilAsync(int joueurId, ClaimsPrincipal user)
+    {
+        await using var db = await factory.CreateDbContextAsync();
+        var joueur = await db.Joueurs.FirstOrDefaultAsync(j => j.Id == joueurId) ?? throw new ArgumentException("Joueur introuvable.");
+        VerifierDroit(user, joueur);
+        var ancienne = joueur.PhotoUrl;
+        joueur.PhotoUrl = null;
+        await db.SaveChangesAsync();
+        SupprimerFichierProfil(ancienne);
+    }
+
+    private void SupprimerFichierProfil(string? url)
+    {
+        if (url is null || !url.StartsWith("/uploads/profil-", StringComparison.Ordinal)) return;
+        var nom = url["/uploads/".Length..];
+        if (Path.GetFileName(nom) != nom) return;
+        var chemin = Path.Combine(UploadsDirectory, nom);
+        if (File.Exists(chemin)) File.Delete(chemin);
     }
 
     private async Task<Joueur> TrouverJoueurAsync(string playerName)
