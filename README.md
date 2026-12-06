@@ -71,6 +71,21 @@ cd src/TalentScout.Web
 dotnet user-secrets set "Gemini:ApiKey" "VOTRE_CLE"
 ```
 
+## Envoi réel des e-mails (mot de passe oublié)
+
+Sans réglage, l'application est en **mode démo** : le lien de réinitialisation s'affiche à l'écran. Pour envoyer de vrais e-mails, configurez un serveur SMTP (exemple avec Gmail : activer la validation en deux étapes, puis créer un « mot de passe d'application ») sans écrire les identifiants dans le code :
+
+```bash
+cd src/TalentScout.Web
+dotnet user-secrets set "Smtp:Host" "smtp.gmail.com"
+dotnet user-secrets set "Smtp:Port" "587"
+dotnet user-secrets set "Smtp:User" "votre.adresse@gmail.com"
+dotnet user-secrets set "Smtp:Password" "MOT_DE_PASSE_D_APPLICATION"
+dotnet user-secrets set "Smtp:From" "votre.adresse@gmail.com"
+```
+
+Dès que `Smtp:Host` est renseigné, le lien n'est plus affiché à l'écran : il part uniquement par e-mail. En cas d'échec d'envoi, l'erreur est écrite dans les journaux et rien n'est affiché (pour ne pas exposer le lien). `Smtp:EnableSsl` vaut `true` par défaut.
+
 ## Tests
 
 ```bash
