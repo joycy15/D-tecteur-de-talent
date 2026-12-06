@@ -3,6 +3,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using FootTalent.Infrastructure;
 using FootTalent.Models;
+using FootTalent.Services;
 using FootTalent.UI;
 using FootTalent.Views;
 
@@ -17,7 +18,18 @@ public partial class MainWindow : Window, INavigator
     {
         InitializeComponent();
         LoginScreen.LoggedIn += OnLoggedIn;
+
+        // Si un administrateur désactive le compte pendant la session, l'utilisateur est déconnecté avec un message.
+        _sessionTimer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(20) };
+        _sessionTimer.Tick += async (_, _) =>
+        {
+            if (AppServices.User is not { } me) return;
+            if (!await AppServices.Auth.IsStillActiveAsync(me.Id)) SignOutToLogin(AuthService.DisabledMessage);
+        };
+        _sessionTimer.Start();
     }
+
+    private readonly System.Windows.Threading.DispatcherTimer _sessionTimer;
 
     // ---------- Connexion / déconnexion ----------
     private void OnLoggedIn(AppUser user)
@@ -33,7 +45,9 @@ public partial class MainWindow : Window, INavigator
         if (NavPanel.Children.OfType<RadioButton>().FirstOrDefault() is { } first) first.IsChecked = true;
     }
 
-    private void Logout_Click(object sender, RoutedEventArgs e)
+    private void Logout_Click(object sender, RoutedEventArgs e) => SignOutToLogin(null);
+
+    private void SignOutToLogin(string? notice)
     {
         AppServices.SignOut();
         _history.Clear();
@@ -43,6 +57,7 @@ public partial class MainWindow : Window, INavigator
 
         ShellScreen.Visibility = Visibility.Collapsed;
         LoginScreen.Visibility = Visibility.Visible;
+        LoginScreen.Reset(notice);
     }
 
     // ---------- Menu selon le rôle ----------
@@ -72,6 +87,7 @@ public partial class MainWindow : Window, INavigator
         {
             NavTitle.Text = "SCOUTING";
             AddNav("Joueurs", "IconGroup", () => new ListeView());
+            if (me.IsAdmin) AddNav("Utilisateurs", "IconPerson", () => new UtilisateursView());
             if (me.IsRecruiter)
             {
                 AddNav("Favoris", "IconStar", () => new FavorisView());

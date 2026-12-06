@@ -14,9 +14,23 @@ courbe d'évolution dessinée en C#, tableaux stylés, boutons et pastilles colo
    Pour repartir de zéro : `DROP DATABASE foottalent;` puis la recréer.
    Les photos de profil sont dans `%LocalAppData%\FootTalent\uploads`.
 
-## Comptes de test (écran de connexion = cartes cliquables)
-Karim Diallo (joueur complet), Jules Mbarga / Ibrahim Sow (comparaison de rang), Lucas Ndiaye (3 matchs),
-Coach Moussa (recruteur), Recruteuse Awa (isolation des notes/favoris), Recruteur non validé, Admin.
+## Connexion
+Écran de connexion avec **e-mail + mot de passe**, **mot de passe oublié** (code à 6 chiffres valable 15 minutes)
+et **création de compte** (un recruteur doit être validé par un administrateur).
+- Un compte **désactivé** par l'administrateur ne peut plus se connecter (message clair) ; s'il est déjà connecté,
+  il est déconnecté automatiquement dans les 20 secondes avec un message.
+- L'admin gère les comptes dans le menu **Utilisateurs** (désactiver / réactiver / valider un recruteur).
+- Le code de réinitialisation est envoyé par e-mail si un serveur SMTP est configuré (variables `FOOTTALENT_SMTP_HOST`,
+  `FOOTTALENT_SMTP_PORT`, `FOOTTALENT_SMTP_USER`, `FOOTTALENT_SMTP_PASSWORD`, `FOOTTALENT_SMTP_FROM`).
+  Sinon (démonstration), le code s'affiche à l'écran.
+- Les mots de passe sont hachés (PBKDF2), jamais stockés en clair.
+
+**Si tu as déjà lancé l'ancienne version**, recrée la base (les colonnes ont changé) :
+`DROP DATABASE foottalent;` puis `CREATE DATABASE foottalent OWNER talentscout;`.
+
+## Comptes de test (mot de passe : `Foot2026!`)
+`admin@foot.test` (admin), `coach@foot.test` et `awa@foot.test` (recruteurs), `nouveau@foot.test` (recruteur non validé),
+`joueur1@foot.test` à `joueur4@foot.test` (joueurs), `ancien@foot.test` (compte désactivé, pour tester le message).
 
 ## Organisation
 ```

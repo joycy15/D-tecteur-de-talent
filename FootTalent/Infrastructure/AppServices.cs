@@ -43,6 +43,7 @@ public static class AppServices
     public static FavoriteService Favorites { get; private set; } = null!;
     public static NoteService Notes { get; private set; } = null!;
     public static ContactService Contacts { get; private set; } = null!;
+    public static AuthService Auth { get; private set; } = null!;
 
     /// <summary>Le membre 5 remplacera TrendAdviceProvider par son fournisseur IA (une seule ligne ici).</summary>
     public static IPlayerAdviceProvider Advice { get; private set; } = null!;
@@ -66,13 +67,8 @@ public static class AppServices
         Favorites = new FavoriteService(Factory, Players);
         Notes = new NoteService(Factory);
         Contacts = new ContactService(Factory);
+        Auth = new AuthService(Factory, new MailService());
         Advice = new TrendAdviceProvider();
-    }
-
-    public static async Task<List<AppUser>> ListUsersAsync()
-    {
-        await using var db = await Factory.CreateDbContextAsync();
-        return await db.Users.AsNoTracking().OrderBy(u => u.Id).ToListAsync();
     }
 
     public static void SignIn(AppUser user) => User = new CurrentUser(user.Id, user.DisplayName, user.Role);

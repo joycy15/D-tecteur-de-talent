@@ -5,6 +5,9 @@ namespace FootTalent.Data;
 /// <summary>Données de test pour pouvoir essayer ton module sans les autres membres.</summary>
 public static class DbSeeder
 {
+    /// <summary>Mot de passe de tous les comptes de test.</summary>
+    public const string DemoPassword = "Foot2026!";
+
     public static void Seed(AppDbContext db)
     {
         if (db.Users.Any()) return;
@@ -16,6 +19,7 @@ public static class DbSeeder
             new() { Email = "awa@foot.test", DisplayName = "Recruteuse Awa", Role = AppRoles.Recruteur },
             new() { Email = "nouveau@foot.test", DisplayName = "Recruteur non validé", Role = AppRoles.Recruteur, IsValidated = false },
         };
+        staff.Add(new() { Email = "ancien@foot.test", DisplayName = "Compte désactivé (test)", Role = AppRoles.Joueur, IsActive = false });
         db.Users.AddRange(staff);
         db.SaveChanges();
         var coachId = staff[1].Id;
@@ -94,6 +98,11 @@ public static class DbSeeder
         db.Favorites.Add(new Favorite { RecruiterId = coachId, PlayerId = players[2].Id });
         db.PrivateNotes.Add(new PrivateNote { RecruiterId = coachId, PlayerId = players[2].Id, Text = "Très bonne vision du jeu. À revoir en essai." });
         db.ContactRequests.Add(new ContactRequest { RecruiterId = coachId, PlayerId = players[0].Id, Message = "Bonjour, j'aimerais te rencontrer pour un essai." });
+        db.SaveChanges();
+
+        // Tous les comptes de test ont le même mot de passe (haché une seule fois).
+        var hash = FootTalent.Services.PasswordHasher.Hash(DemoPassword);
+        foreach (var u in db.Users.Where(u => u.PasswordHash == "")) u.PasswordHash = hash;
         db.SaveChanges();
     }
 }
