@@ -19,7 +19,7 @@ public sealed class Courbe : Canvas
     public Courbe()
     {
         Height = 260;
-        Background = Brushes.White;
+        Background = Brushes.Transparent;
         ClipToBounds = true;
         SizeChanged += (_, _) => Dessiner();
     }
@@ -71,7 +71,7 @@ public sealed class Courbe : Canvas
             Children.Add(ligne);
             foreach (var p in s.Points)
             {
-                var point = new Ellipse { Width = 8, Height = 8, Fill = Brushes.White, Stroke = s.Couleur, StrokeThickness = 2, ToolTip = $"{p.Date:dd/MM/yyyy} : {p.Valeur:0.##} {_unite}" };
+                var point = new Ellipse { Width = 8, Height = 8, Fill = Ui.Pinceau("FondCarte"), Stroke = s.Couleur, StrokeThickness = 2, ToolTip = $"{p.Date:dd/MM/yyyy} : {p.Valeur:0.##} {_unite}" };
                 Placer(point, X(p.Date) - 4, Y(p.Valeur) - 4);
             }
             var legende = new TextBlock { Text = "● " + s.Nom, Foreground = s.Couleur, FontSize = 12, FontWeight = FontWeights.SemiBold };

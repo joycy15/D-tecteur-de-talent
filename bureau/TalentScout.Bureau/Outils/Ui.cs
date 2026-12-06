@@ -39,7 +39,7 @@ public static class Ui
         {
             Title = "Assistant IA", Width = 560, SizeToContent = SizeToContent.Height, MaxHeight = 700,
             WindowStartupLocation = WindowStartupLocation.CenterOwner, Owner = MainWindow.Courante,
-            Background = Pinceau("Page"), FontFamily = new FontFamily("Segoe UI"), FontSize = 14,
+            Background = Pinceau("Page"), Foreground = Pinceau("Texte"), FontFamily = new FontFamily("Segoe UI"), FontSize = 14,
             Content = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = new Border { Style = (Style)Application.Current.FindResource("Carte"), Margin = new Thickness(16), Child = pile } },
         }.ShowDialog();
     }
@@ -52,10 +52,10 @@ public static class Ui
         finally { System.Windows.Input.Mouse.OverrideCursor = null; }
     }
 
-    public static void Info(string message) => MessageBox.Show(message, "TalentScout", MessageBoxButton.OK, MessageBoxImage.Information);
-    public static void Erreur(string message) => MessageBox.Show(message, "TalentScout", MessageBoxButton.OK, MessageBoxImage.Warning);
+    public static void Info(string message) => MessageBox.Show(message, "éclosion", MessageBoxButton.OK, MessageBoxImage.Information);
+    public static void Erreur(string message) => MessageBox.Show(message, "éclosion", MessageBoxButton.OK, MessageBoxImage.Warning);
     public static bool Confirmer(string question) =>
-        MessageBox.Show(question, "TalentScout", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes;
+        MessageBox.Show(question, "éclosion", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes;
 
     /// <summary>Image WPF à partir des octets stockés en base (null si pas de photo).</summary>
     public static ImageSource? Image(byte[]? octets)

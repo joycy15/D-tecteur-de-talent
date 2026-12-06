@@ -20,7 +20,7 @@
             </DockPanel>
         </Border>
 
-        <TabControl x:Name="Onglets" Margin="0,0,14,0" Background="White" BorderBrush="{StaticResource Bord}">
+        <TabControl x:Name="Onglets" Margin="0,0,14,0">
             <TabItem Header="Score et classement">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel Margin="12">

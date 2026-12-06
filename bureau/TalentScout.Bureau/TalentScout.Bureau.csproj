@@ -11,7 +11,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>TalentScout.Bureau</RootNamespace>
     <AssemblyName>TalentScout</AssemblyName>
-    <Product>TalentScout - Détecteur de talents</Product>
+    <Product>éclosion - Détecteur de talents</Product>
   </PropertyGroup>
 
   <ItemGroup>

@@ -23,7 +23,7 @@
             </DockPanel>
         </Border>
 
-        <TabControl Margin="0,0,14,0" Background="White" BorderBrush="{StaticResource Bord}">
+        <TabControl Margin="0,0,14,0">
             <TabItem Header="Feuille de match">
                 <DockPanel Margin="8">
                     <WrapPanel x:Name="SaisieFeuille" DockPanel.Dock="Top" Margin="0,0,0,6">

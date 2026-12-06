@@ -30,9 +30,9 @@ public partial class App : Application
         {
             if (ex.ExceptionObject is not Exception x) return;
             Noter(x);
-            MessageBox.Show(x.ToString(), "TalentScout - erreur au démarrage", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(x.ToString(), "éclosion - erreur au démarrage", MessageBoxButton.OK, MessageBoxImage.Error);
         };
-        Noter(new Exception("Démarrage de TalentScout (information, pas une erreur)."));
+        Noter(new Exception("Démarrage d'éclosion (information, pas une erreur)."));
     }
 
     protected override async void OnStartup(StartupEventArgs e)
@@ -57,7 +57,7 @@ public partial class App : Application
             Background = (Brush)FindResource("Eclosion"),
             Content = new TextBlock
             {
-                Text = "TalentScout\nConnexion à la base PostgreSQL…", Foreground = Brushes.White, FontSize = 18,
+                Text = "éclosion.\nConnexion à la base PostgreSQL…", Foreground = Brushes.White, FontSize = 18,
                 FontWeight = FontWeights.SemiBold, TextAlignment = TextAlignment.Center,
                 HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
             },
@@ -74,7 +74,7 @@ public partial class App : Application
             MessageBox.Show(
                 "Impossible de joindre la base PostgreSQL centrale.\n\n" +
                 "Vérifie que PostgreSQL est démarré (docker compose up -d) et la chaîne « ConnectionStrings:Central » dans appsettings.json.\n\n" +
-                ex.GetBaseException().Message + $"\n\nDétails dans : {Journal}", "TalentScout", MessageBoxButton.OK, MessageBoxImage.Error);
+                ex.GetBaseException().Message + $"\n\nDétails dans : {Journal}", "éclosion", MessageBoxButton.OK, MessageBoxImage.Error);
             Shutdown();
             return;
         }
@@ -85,7 +85,7 @@ public partial class App : Application
         catch (Exception ex)
         {
             Noter(ex);
-            MessageBox.Show(ex.Message + $"\n\nDétails dans : {Journal}", "TalentScout", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(ex.Message + $"\n\nDétails dans : {Journal}", "éclosion", MessageBoxButton.OK, MessageBoxImage.Error);
             Shutdown();
         }
         finally
