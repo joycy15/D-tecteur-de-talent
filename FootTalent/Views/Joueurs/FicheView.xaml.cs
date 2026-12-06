@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using FootTalent.Infrastructure;
+using FootTalent.Models;
 using FootTalent.Services;
 using FootTalent.UI;
 
@@ -54,7 +55,14 @@ public partial class FicheView : PageBase
             Header.Actions.Children.Add(edit);
         }
 
-        if (me.IsRecruiter)
+        AiPanel.Visibility = me.CanScout ? Visibility.Visible : Visibility.Collapsed;
+        AiContent.Children.Clear();
+        AiStatus.Visibility = Visibility.Collapsed;
+
+        if (me.IsAdmin)
+            AddAdminButtons(fiche.Player);
+
+        if (me.CanScout)
         {
             _favoriteButton = new Button { Margin = new Thickness(10, 0, 0, 0) };
             _favoriteButton.Click += async (_, _) =>
@@ -158,5 +166,68 @@ public partial class FicheView : PageBase
         var (ok, message) = await AppServices.Contacts.RequestAsync(Me.Id, _playerId, ContactBox.Text);
         UiKit.Say(ContactFeedback, message, ok);
         if (ok) ContactBox.Clear();
+    }
+
+    // ---------- IA ----------
+    private async void Ai_Click(object sender, RoutedEventArgs e)
+    {
+        AiButton.IsEnabled = false;
+        AiButton.Content = "Génération…";
+        try
+        {
+            var fiche = await AppServices.Players.GetFicheAsync(_playerId);
+            if (fiche == null) return;
+            var report = await AppServices.Ai.GeneratePlayerSummaryAsync(AiMapper.ToContext(fiche));
+
+            AiBadge.Visibility = Visibility.Visible;
+            AiBadge.Background = UiKit.Hex(report.IsFallback ? "#FFF4D6" : "#E3F6EC");
+            AiBadgeText.Foreground = UiKit.Hex(report.IsFallback ? "#9A6700" : "#0B6B4D");
+            AiBadgeText.Text = report.IsFallback ? "calculée sur la tendance (IA indisponible)" : "générée par l'IA";
+
+            AiContent.Children.Clear();
+            AddSection("Points forts", report.Strengths, "#1FC47F");
+            AddSection("Points faibles", report.Weaknesses, "#E8A400");
+            AddSection("À vérifier lors d'un essai", report.TrialChecks, "#3B82F6");
+            AddSection("Prochains matchs", string.IsNullOrWhiteSpace(report.NextMatchesForecast) ? [] : [report.NextMatchesForecast], "#98A2B3");
+            AiStatus.Visibility = Visibility.Collapsed;
+        }
+        catch (Exception ex)
+        {
+            UiKit.Say(AiStatus, "Impossible de générer la fiche : " + ex.Message, false);
+        }
+        finally
+        {
+            AiButton.IsEnabled = true;
+            AiButton.Content = "Régénérer la fiche IA";
+        }
+    }
+
+    private void AddSection(string title, IEnumerable<string> items, string color)
+    {
+        AiContent.Children.Add(new TextBlock { Text = title, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 6, 0, 8) });
+        AiContent.Children.Add(UiKit.BulletList(items, UiKit.Hex(color), "Rien à signaler."));
+    }
+
+    // ---------- Actions de l'admin ----------
+    private void AddAdminButtons(Models.Player player)
+    {
+        var verify = new Button { Content = player.IsVerified ? "Retirer le badge vérifié" : "Marquer comme vérifié", Margin = new Thickness(10, 0, 0, 0) };
+        verify.Click += async (_, _) =>
+        {
+            await AppServices.Players.SetVerifiedAsync(Me, _playerId, !player.IsVerified);
+            await LoadAsync();
+        };
+        Header.Actions.Children.Add(verify);
+
+        var delete = new Button { Content = "Supprimer", Style = UiKit.Resource("DangerButton"), Margin = new Thickness(10, 0, 0, 0) };
+        delete.Click += async (_, _) =>
+        {
+            var answer = MessageBox.Show($"Supprimer définitivement {player.Name} et toutes ses données ?", "FootTalent",
+                MessageBoxButton.YesNo, MessageBoxImage.Warning);
+            if (answer != MessageBoxResult.Yes) return;
+            await AppServices.Players.DeleteAsync(Me, _playerId);
+            if (Nav != null) await Nav.BackAsync();
+        };
+        Header.Actions.Children.Add(delete);
     }
 }

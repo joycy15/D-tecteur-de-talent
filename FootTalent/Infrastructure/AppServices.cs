@@ -2,6 +2,7 @@ using FootTalent.Data;
 using FootTalent.Models;
 using FootTalent.Services;
 using Microsoft.EntityFrameworkCore;
+using TalentScout.Ai.Services;
 
 namespace FootTalent.Infrastructure;
 
@@ -44,6 +45,7 @@ public static class AppServices
     public static NoteService Notes { get; private set; } = null!;
     public static ContactService Contacts { get; private set; } = null!;
     public static AuthService Auth { get; private set; } = null!;
+    public static ITalentAiService Ai { get; private set; } = null!;
 
     /// <summary>Le membre 5 remplacera TrendAdviceProvider par son fournisseur IA (une seule ligne ici).</summary>
     public static IPlayerAdviceProvider Advice { get; private set; } = null!;
@@ -68,7 +70,10 @@ public static class AppServices
         Notes = new NoteService(Factory);
         Contacts = new ContactService(Factory);
         Auth = new AuthService(Factory, new MailService());
-        Advice = new TrendAdviceProvider();
+        // IA : clé Gemini dans la variable d'environnement FOOTTALENT_GEMINI_KEY (sinon : message de repli sur la tendance).
+        var key = Environment.GetEnvironmentVariable("FOOTTALENT_GEMINI_KEY") ?? "";
+        Ai = new GeminiTalentAiService(new System.Net.Http.HttpClient(), new GeminiAiOptions { ApiKey = key });
+        Advice = new AiAdviceProvider(Ai);
     }
 
     public static void SignIn(AppUser user) => User = new CurrentUser(user.Id, user.DisplayName, user.Role);

@@ -71,7 +71,7 @@ public partial class MainWindow : Window, INavigator
         UserName.Text = user.DisplayName;
         UserRole.Text = user.Role;
 
-        NewPlayerButton.Visibility = me.IsRecruiter ? Visibility.Visible : Visibility.Collapsed;
+        NewPlayerButton.Visibility = me.CanScout ? Visibility.Visible : Visibility.Collapsed;
 
         if (me.IsPlayer)
         {
@@ -88,7 +88,7 @@ public partial class MainWindow : Window, INavigator
             NavTitle.Text = "SCOUTING";
             AddNav("Joueurs", "IconGroup", () => new ListeView());
             if (me.IsAdmin) AddNav("Utilisateurs", "IconPerson", () => new UtilisateursView());
-            if (me.IsRecruiter)
+            if (me.CanScout)
             {
                 AddNav("Favoris", "IconStar", () => new FavorisView());
                 AddNav("Mes demandes", "IconMail", () => new ContactsView());

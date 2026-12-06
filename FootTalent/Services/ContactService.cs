@@ -14,9 +14,9 @@ public class ContactService(IDbContextFactory<AppDbContext> factory)
         await using var db = await factory.CreateDbContextAsync();
 
         var recruiter = await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == recruiterId);
-        if (recruiter == null || recruiter.Role != AppRoles.Recruteur)
-            return (false, "Seuls les recruteurs peuvent demander un contact.");
-        if (!recruiter.IsValidated)
+        if (recruiter == null || (recruiter.Role != AppRoles.Recruteur && recruiter.Role != AppRoles.Admin))
+            return (false, "Seuls les recruteurs et les administrateurs peuvent demander un contact.");
+        if (recruiter.Role == AppRoles.Recruteur && !recruiter.IsValidated)
             return (false, "Ton compte recruteur n'a pas encore été validé par l'administrateur.");
         if (!await db.Players.AnyAsync(p => p.Id == playerId))
             return (false, "Joueur introuvable.");

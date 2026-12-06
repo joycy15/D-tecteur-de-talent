@@ -28,6 +28,14 @@ et **création de compte** (un recruteur doit être validé par un administrateu
 **Si tu as déjà lancé l'ancienne version**, recrée la base (les colonnes ont changé) :
 `DROP DATABASE foottalent;` puis `CREATE DATABASE foottalent OWNER talentscout;`.
 
+## Administrateur et IA
+- L'**administrateur a accès à tout** : il peut faire tout ce que fait un recruteur (créer et modifier des joueurs, favoris, notes, contacts),
+  plus gérer les comptes, donner ou retirer le badge « vérifié » et supprimer un joueur (depuis la fiche).
+- **IA (bibliothèque `src/TalentScout.Ai`)** : bouton « Générer la fiche IA » sur la fiche d'un joueur (recruteurs et admin :
+  points forts, points faibles, points à vérifier en essai, prévision) ; l'écran « Mes conseils » du joueur utilise aussi l'IA.
+  Clé Gemini : variable d'environnement `FOOTTALENT_GEMINI_KEY`. Sans clé (ou si l'IA ne répond pas), un message de repli
+  calculé sur la tendance est affiché et signalé.
+
 ## Comptes de test (mot de passe : `Foot2026!`)
 `admin@foot.test` (admin), `coach@foot.test` et `awa@foot.test` (recruteurs), `nouveau@foot.test` (recruteur non validé),
 `joueur1@foot.test` à `joueur4@foot.test` (joueurs), `ancien@foot.test` (compte désactivé, pour tester le message).

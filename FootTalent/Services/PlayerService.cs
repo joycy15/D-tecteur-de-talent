@@ -124,6 +124,35 @@ public class PlayerService(IDbContextFactory<AppDbContext> factory)
         return info;
     }
 
+    // ---------- Administration ----------
+    public async Task<bool> SetVerifiedAsync(CurrentUser admin, int playerId, bool verified)
+    {
+        if (!admin.IsAdmin) return false;
+        await using var db = await factory.CreateDbContextAsync();
+        var p = await db.Players.FirstOrDefaultAsync(x => x.Id == playerId);
+        if (p == null) return false;
+        p.IsVerified = verified;
+        await db.SaveChangesAsync();
+        return true;
+    }
+
+    /// <summary>Supprime un joueur et tout ce qui le concerne (stats, médias, favoris, notes, contacts).</summary>
+    public async Task<bool> DeleteAsync(CurrentUser admin, int playerId)
+    {
+        if (!admin.IsAdmin) return false;
+        await using var db = await factory.CreateDbContextAsync();
+        var p = await db.Players.FirstOrDefaultAsync(x => x.Id == playerId);
+        if (p == null) return false;
+        db.PlayerStats.RemoveRange(db.PlayerStats.Where(x => x.PlayerId == playerId));
+        db.MediaItems.RemoveRange(db.MediaItems.Where(x => x.PlayerId == playerId));
+        db.Favorites.RemoveRange(db.Favorites.Where(x => x.PlayerId == playerId));
+        db.PrivateNotes.RemoveRange(db.PrivateNotes.Where(x => x.PlayerId == playerId));
+        db.ContactRequests.RemoveRange(db.ContactRequests.Where(x => x.PlayerId == playerId));
+        db.Players.Remove(p);
+        await db.SaveChangesAsync();
+        return true;
+    }
+
     // ---------- Écriture ----------
     /// <summary>Crée (id = null) ou modifie un joueur. Retourne l'id, ou null si l'action n'est pas autorisée.</summary>
     public async Task<int?> SaveAsync(int? id, PlayerForm form, CurrentUser user)

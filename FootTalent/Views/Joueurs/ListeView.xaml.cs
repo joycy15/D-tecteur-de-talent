@@ -31,7 +31,7 @@ public partial class ListeView : PageBase
 
     public override async Task LoadAsync()
     {
-        NewButton.Visibility = Me.IsRecruiter ? Visibility.Visible : Visibility.Collapsed;
+        NewButton.Visibility = Me.CanScout ? Visibility.Visible : Visibility.Collapsed;
         _all = await AppServices.Players.ListSummariesAsync();
         Apply();
     }
