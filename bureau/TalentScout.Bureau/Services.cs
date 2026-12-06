@@ -25,7 +25,7 @@ public static class Services
     public static async Task InitialiserAsync()
     {
         Config = Configuration.Charger();
-        var options = new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(Config.ChaineConnexion).Options;
+        var options = new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(Config.ChaineConnexion, o => o.CommandTimeout(60)).Options;
         Db = () => new AppDbContext(options);
         await using (var ctx = Db()) await DonneesDemo.InitialiserAsync(ctx);
         Auth = new AuthService(Db);
