@@ -22,6 +22,19 @@ public partial class App : Application
         catch { /* le journal ne doit jamais faire planter l'appli */ }
     }
 
+    public App()
+    {
+        // Enregistré dès la création de l'appli : une erreur avant l'ouverture de la 1re fenêtre
+        // (ex. dans App.xaml ou le thème) est notée et affichée au lieu d'une fermeture silencieuse.
+        AppDomain.CurrentDomain.UnhandledException += (_, ex) =>
+        {
+            if (ex.ExceptionObject is not Exception x) return;
+            Noter(x);
+            MessageBox.Show(x.ToString(), "TalentScout - erreur au démarrage", MessageBoxButton.OK, MessageBoxImage.Error);
+        };
+        Noter(new Exception("Démarrage de TalentScout (information, pas une erreur)."));
+    }
+
     protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
@@ -35,7 +48,6 @@ public partial class App : Application
             ex.Handled = true;
             if (Current.Windows.Count == 0) Shutdown(); // aucune fenêtre ouverte : on quitte au lieu de rester invisible
         };
-        AppDomain.CurrentDomain.UnhandledException += (_, ex) => { if (ex.ExceptionObject is Exception x) Noter(x); };
 
         // Petite fenêtre d'attente : la première connexion crée la base et peut prendre quelques secondes.
         var attente = new Window
