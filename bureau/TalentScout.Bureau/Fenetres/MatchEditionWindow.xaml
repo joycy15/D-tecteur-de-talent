@@ -1,0 +1,34 @@
+<Window x:Class="TalentScout.Bureau.Fenetres.MatchEditionWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Match" Width="560" SizeToContent="Height" ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner" Background="{StaticResource Page}" FontFamily="Segoe UI" FontSize="14">
+    <Border Style="{StaticResource Carte}" Margin="18">
+        <StackPanel>
+            <TextBlock x:Name="Titre" Style="{StaticResource SousTitre}"/>
+            <Grid>
+                <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="16"/><ColumnDefinition/></Grid.ColumnDefinitions>
+                <StackPanel>
+                    <Label Content="Club à domicile"/><ComboBox x:Name="Domicile" DisplayMemberPath="Nom"/>
+                    <Label Content="Buts domicile"/><TextBox x:Name="ButsDom" Text="0"/>
+                    <Label Content="Date"/><DatePicker x:Name="DateMatch"/>
+                    <Label Content="Championnat / compétition"/><TextBox x:Name="Competition"/>
+                </StackPanel>
+                <StackPanel Grid.Column="2">
+                    <Label Content="Club à l'extérieur"/><ComboBox x:Name="Exterieur" DisplayMemberPath="Nom"/>
+                    <Label Content="Buts extérieur"/><TextBox x:Name="ButsExt" Text="0"/>
+                    <Label Content="Saison"/><TextBox x:Name="Saison"/>
+                    <Label Content="Lieu"/><TextBox x:Name="Lieu"/>
+                </StackPanel>
+            </Grid>
+            <CheckBox x:Name="Termine" Content="Match terminé (sinon : prévu)" IsChecked="True" Margin="0,0,0,8"/>
+            <TextBlock Style="{StaticResource Discret}" FontSize="12" Margin="0,0,0,10"
+                       Text="Astuce : les buts saisis ensuite dans la chronologie mettent le score à jour automatiquement."/>
+            <TextBlock x:Name="Erreur" Foreground="{StaticResource Rouge}" TextWrapping="Wrap" Margin="0,0,0,10"/>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button Content="Annuler" IsCancel="True" Style="{StaticResource BoutonClair}"/>
+                <Button Content="Enregistrer" Click="Enregistrer_Click" IsDefault="True" Margin="0"/>
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</Window>

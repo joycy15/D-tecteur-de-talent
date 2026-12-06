@@ -13,6 +13,8 @@ public static class Services
     public static Func<AppDbContext> Db { get; private set; } = null!;
     public static AuthService Auth { get; private set; } = null!;
     public static AdminService Admin { get; private set; } = null!;
+    public static JoueurService Joueurs { get; private set; } = null!;
+    public static MatchService Matchs { get; private set; } = null!;
 
     /// <summary>Utilisateur connecté (null avant la connexion).</summary>
     public static Utilisateur? Moi { get; set; }
@@ -25,5 +27,7 @@ public static class Services
         await using (var ctx = Db()) await DonneesDemo.InitialiserAsync(ctx);
         Auth = new AuthService(Db);
         Admin = new AdminService(Db);
+        Joueurs = new JoueurService(Db);
+        Matchs = new MatchService(Db);
     }
 }

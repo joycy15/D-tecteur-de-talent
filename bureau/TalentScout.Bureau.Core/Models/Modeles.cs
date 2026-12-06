@@ -65,6 +65,7 @@ public class Joueur
     public List<TestPhysique> Tests { get; set; } = [];
 
     public string NomComplet => $"{Prenom} {Nom}";
+    public int Age => Services.Classements.Age(DateNaissance, DateOnly.FromDateTime(DateTime.Today));
 }
 
 public enum EtatMatch { Prevu, Termine }
@@ -91,6 +92,7 @@ public class Match
     public List<EvenementMatch> Evenements { get; set; } = [];
     public List<VideoMatch> Videos { get; set; } = [];
 
+    public string Score => Etat == EtatMatch.Prevu ? "à venir" : $"{ButsDomicile} - {ButsExterieur}";
     public string Affiche => $"{ClubDomicile?.Nom} {ButsDomicile} - {ButsExterieur} {ClubExterieur?.Nom}";
 }
 

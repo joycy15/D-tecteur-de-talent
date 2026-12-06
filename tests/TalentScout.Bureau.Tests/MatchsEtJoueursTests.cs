@@ -1,0 +1,99 @@
+using Microsoft.EntityFrameworkCore;
+using TalentScout.Bureau.Core.Data;
+using TalentScout.Bureau.Core.Models;
+using TalentScout.Bureau.Core.Services;
+
+namespace TalentScout.Bureau.Tests;
+
+public class MatchsEtJoueursTests
+{
+    private static async Task<(Func<AppDbContext> Db, Utilisateur Staff, Match Match, Joueur Remplacant)> PreparerAsync()
+    {
+        var db = Base.Demo();
+        await using var ctx = db();
+        var staff = await ctx.Utilisateurs.SingleAsync(u => u.Email == "club@demo.com");
+        var match = await ctx.Matchs.Include(m => m.Participations).FirstAsync(m => m.ClubDomicileId == staff.ClubId);
+        // Un joueur du club qui n'a pas joué ce match.
+        var remplacant = await ctx.Joueurs.FirstAsync(j => j.ClubId == staff.ClubId && !match.Participations.Select(p => p.JoueurId).Contains(j.Id));
+        return (db, staff, match, remplacant);
+    }
+
+    [Fact]
+    public async Task Un_but_dans_la_chronologie_met_a_jour_le_score_et_la_ligne_du_joueur()
+    {
+        var (db, staff, match, joueur) = await PreparerAsync();
+        var service = new MatchService(db);
+
+        var sansLigne = await service.AjouterEvenementAsync(new EvenementMatch { MatchId = match.Id, Minute = 50, Type = TypeEvenement.But, JoueurId = joueur.Id }, staff);
+        Assert.Contains("feuille de match", sansLigne);
+
+        Assert.Null(await service.EnregistrerParticipationAsync(new Participation { MatchId = match.Id, JoueurId = joueur.Id, Minutes = 30, Note = 7 }, staff));
+        Assert.Null(await service.AjouterEvenementAsync(new EvenementMatch { MatchId = match.Id, Minute = 80, Type = TypeEvenement.But, JoueurId = joueur.Id }, staff));
+
+        var apres = (await service.ChargerAsync(match.Id))!;
+        Assert.Equal(match.ButsDomicile + 1, apres.ButsDomicile);
+        Assert.Equal(1, apres.Participations.Single(p => p.JoueurId == joueur.Id).Buts);
+
+        // « N'a pas joué » : la ligne, le but et le point au score disparaissent.
+        var ligne = apres.Participations.Single(p => p.JoueurId == joueur.Id);
+        Assert.Null(await service.RetirerParticipationAsync(ligne.Id, staff));
+        var final = (await service.ChargerAsync(match.Id))!;
+        Assert.Equal(match.ButsDomicile, final.ButsDomicile);
+        Assert.DoesNotContain(final.Evenements, e => e.JoueurId == joueur.Id);
+        Assert.DoesNotContain((await new JoueurService(db).ChargerAsync(joueur.Id))!.Participations, p => p.MatchId == match.Id);
+    }
+
+    [Fact]
+    public async Task Un_carton_exige_un_motif()
+    {
+        var (db, staff, match, _) = await PreparerAsync();
+        var joueurId = match.Participations.First(p => p.ClubId == staff.ClubId).JoueurId;
+        var erreur = await new MatchService(db).AjouterEvenementAsync(
+            new EvenementMatch { MatchId = match.Id, Minute = 20, Type = TypeEvenement.CartonJaune, JoueurId = joueurId }, staff);
+        Assert.Contains("motif", erreur);
+    }
+
+    [Fact]
+    public async Task Un_club_ne_saisit_pas_les_joueurs_de_l_adversaire()
+    {
+        var (db, staff, match, _) = await PreparerAsync();
+        var adverse = match.Participations.First(p => p.ClubId != staff.ClubId);
+        var erreur = await new MatchService(db).EnregistrerParticipationAsync(
+            new Participation { MatchId = match.Id, JoueurId = adverse.JoueurId, Minutes = 90, Note = 9 }, staff);
+        Assert.NotNull(erreur);
+    }
+
+    [Fact]
+    public async Task Video_par_lien_valide_ou_refuse()
+    {
+        var (db, staff, match, _) = await PreparerAsync();
+        var service = new MatchService(db);
+        Assert.NotNull(await service.AjouterVideoAsync(new VideoMatch { MatchId = match.Id, Url = "pas un lien" }, staff));
+        Assert.Null(await service.AjouterVideoAsync(new VideoMatch { MatchId = match.Id, Url = "https://youtu.be/abc" }, staff));
+        Assert.Null(await service.AjouterVideoAsync(new VideoMatch { MatchId = match.Id, NomFichier = "but.mp4", Contenu = [1, 2, 3] }, staff));
+        Assert.Contains(await service.VideosAsync(match.Id), v => v.NomFichier == "but.mp4");
+    }
+
+    [Fact]
+    public async Task Un_club_inscrit_un_joueur_dans_son_club_avec_photo()
+    {
+        var (db, staff, _, _) = await PreparerAsync();
+        var j = new Joueur { Prenom = "Léo", Nom = "Neuf", Poste = "Attaquant", DateNaissance = new DateOnly(2009, 3, 1), ClubId = 999, Photo = [1, 2, 3] };
+        Assert.Null(await new JoueurService(db).EnregistrerAsync(j, staff));
+        await using var ctx = db();
+        var cree = await ctx.Joueurs.SingleAsync(x => x.Nom == "Neuf");
+        Assert.Equal(staff.ClubId, cree.ClubId);
+        Assert.NotNull(cree.Photo);
+    }
+
+    [Fact]
+    public async Task Le_recruteur_ne_voit_pas_les_joueurs_masques()
+    {
+        var db = Base.Demo();
+        await using var ctx = db();
+        var recruteur = await ctx.Utilisateurs.SingleAsync(u => u.Email == "recruteur@demo.com");
+        var liste = await new JoueurService(db).ListeAsync(recruteur, new FiltreJoueurs());
+        Assert.All(liste, j => Assert.True(j.VisibleRecruteurs));
+        Assert.True(await ctx.Joueurs.AnyAsync(j => !j.VisibleRecruteurs));
+    }
+}
