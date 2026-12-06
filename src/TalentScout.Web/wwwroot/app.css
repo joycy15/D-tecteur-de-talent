@@ -1413,3 +1413,20 @@ textarea.form-control { font-family: inherit; font-size: 14px; }
 
 .chart-title { margin: 26px 0 0; font-size: 1.15rem; }
 .chart + .table-wrap { margin-top: 18px; }
+
+/* Photo de profil et page de gestion du joueur */
+.photo-joueur { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; flex: none; background: var(--panel-raised); border: 1px solid var(--border); }
+.photo-initiales { display: inline-grid; place-items: center; font-weight: 700; font-size: .9rem; color: var(--pink-light); }
+.photo-joueur.grande { width: 104px; height: 104px; font-size: 1.8rem; }
+.gestion-entete { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
+.gestion-section { margin-top: 30px; }
+.gestion-section > h2 { margin: 0 0 4px; }
+.gestion-photo { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; padding: 16px; background: var(--panel); border: 1px solid var(--border); border-radius: 14px; }
+.carton { display: inline-block; width: 10px; height: 14px; border-radius: 2px; margin-right: 4px; vertical-align: -2px; }
+.carton.jaune { background: #f2c14e; } .carton.rouge { background: #e5484d; }
+.gestion-form { margin-top: 14px; padding: 16px; background: var(--panel); border: 1px solid var(--border); border-radius: 14px; }
+.media-actions { display: flex; gap: 8px; padding: 0 12px 12px; }
+.table-scroll { overflow-x: auto; }
+
+.nom-avec-photo { display: inline-flex; align-items: center; gap: 10px; }
+.nom-avec-photo .photo-joueur { width: 34px; height: 34px; font-size: .75rem; }

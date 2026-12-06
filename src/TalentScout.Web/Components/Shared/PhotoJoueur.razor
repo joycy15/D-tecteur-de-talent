@@ -1,0 +1,17 @@
+@* Photo de profil du joueur, ou ses initiales s'il n'en a pas. *@
+@if (!string.IsNullOrEmpty(Url))
+{
+    <img class="photo-joueur @Classe" src="@Url" alt="Photo de @Nom" loading="lazy" />
+}
+else
+{
+    <span class="photo-joueur photo-initiales @Classe" aria-hidden="true">@Initiales</span>
+}
+
+@code {
+    [Parameter, EditorRequired] public string Nom { get; set; } = "";
+    [Parameter] public string? Url { get; set; }
+    [Parameter] public string Classe { get; set; } = "";
+
+    private string Initiales => new string(Nom.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(p => char.ToUpperInvariant(p[0])).ToArray());
+}

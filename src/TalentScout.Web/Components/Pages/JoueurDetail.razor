@@ -30,10 +30,13 @@ else
 {
     var r = _fiche.Resume;
     <section class="intro">
-        <div>
+        <div class="gestion-entete">
+            <PhotoJoueur Nom="@r.NomComplet" Url="@r.PhotoUrl" Classe="grande" />
+            <div>
             <div class="eyebrow"><span class="eyebrow-line"></span> @r.Poste.Libelle().ToUpperInvariant() · @r.Club.ToUpperInvariant()</div>
             <h1>@r.NomComplet@if (r.Verifie) { <span class="badge-verifie">✓ Profil vérifié</span> }</h1>
             <p class="intro-copy">@r.Age ans · pied @r.PiedFort.ToLowerInvariant() · @r.Ville</p>
+            </div>
         </div>
     </section>
 
@@ -41,8 +44,7 @@ else
         <button class="button button-quiet" onclick="window.print()">Exporter en PDF</button>
             @if (_peutModifier)
             {
-                <a class="button button-primary" href="joueurs/@Id/match/nouveau">+ Ajouter un match</a>
-                <a class="button button-quiet" href="joueurs/@Id/modifier">Modifier la fiche</a>
+                <a class="button button-primary" href="joueurs/@Id/gestion">Gérer le joueur (photo, matchs, médias)</a>
             }
             @if (_admin)
             {
@@ -113,11 +115,11 @@ else
         <div class="gallery-heading"><div><h2>Derniers matchs</h2><p>@_fiche.Matchs.Count match@(_fiche.Matchs.Count > 1 ? "s" : "")</p></div></div>
         <div class="table-wrap">
             <table class="data-table">
-                <thead><tr><th>DATE</th><th>ADVERSAIRE</th><th>MINUTES</th><th>BUTS</th><th>PASSES D.</th><th>NOTE /10</th>@if (_peutModifier) { <th></th> }</tr></thead>
+                <thead><tr><th>DATE</th><th>ADVERSAIRE</th><th>MINUTES</th><th>BUTS</th><th>PASSES D.</th><th>CARTONS</th><th>NOTE /10</th>@if (_peutModifier) { <th></th> }</tr></thead>
                 <tbody>
                     @foreach (var m in _fiche.Matchs)
                     {
-                        <tr><td>@m.Date.ToString("dd/MM/yyyy")</td><td>@m.Adversaire</td><td>@m.Minutes</td><td>@m.Buts</td><td>@m.PassesDecisives</td><td>@m.Note.ToString("0.#")</td>
+                        <tr><td>@m.Date.ToString("dd/MM/yyyy")</td><td>@m.Adversaire</td><td>@m.Minutes</td><td>@m.Buts</td><td>@m.PassesDecisives</td><td>@if (m.CartonsJaunes + m.CartonsRouges == 0) { <span>–</span> } else { @for (var i = 0; i < m.CartonsJaunes; i++) { <span class="carton jaune" title="Carton jaune"></span> } @for (var i = 0; i < m.CartonsRouges; i++) { <span class="carton rouge" title="Carton rouge"></span> } <small>@m.MotifCartons</small> }</td><td>@m.Note.ToString("0.#")</td>
                             @if (_peutModifier)
                             {
                                 <td class="row-actions">
@@ -137,7 +139,7 @@ else
     </section>
 
     <section class="gallery-section">
-        <div class="gallery-heading"><div><h2>Médias</h2><p><a href="medias">Ajouter ou gérer dans la galerie</a></p></div></div>
+        <div class="gallery-heading"><div><h2>Médias</h2><p>@if (_peutModifier) { <a href="joueurs/@Id/gestion#medias">Ajouter ou gérer ses médias</a> } else { <a href="medias">Voir la galerie</a> }</p></div></div>
         @if (_medias.Count == 0)
         {
             <p class="intro-copy">Aucun média pour ce joueur.</p>

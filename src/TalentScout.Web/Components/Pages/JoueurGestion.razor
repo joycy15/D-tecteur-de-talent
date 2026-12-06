@@ -1,0 +1,301 @@
+@page "/joueurs/{Id:int}/gestion"
+@rendermode InteractiveServer
+@attribute [Authorize]
+@using Microsoft.AspNetCore.Authorization
+@using TalentScout.Web.Components.Shared
+@using TalentScout.Web.Models
+@using TalentScout.Web.Services
+@inject AuthenticationStateProvider Auth
+@inject EditionService Edition
+@inject JoueurService JoueurSvc
+@inject MediaService Medias
+@inject NavigationManager Nav
+
+<PageTitle>Gestion du joueur · Détecteur de talents</PageTitle>
+
+@if (_chargement) { <p>Chargement…</p> }
+else if (_fiche is null || !_autorise)
+{
+    <h1>Accès refusé</h1>
+    <p class="intro-copy">Vous ne pouvez pas gérer ce joueur.</p>
+}
+else
+{
+    var r = _fiche.Resume;
+    <a class="back-link" href="@(Droits.EstJoueur(_user) ? "mon-espace" : $"joueurs/{Id}")">← Retour à la fiche</a>
+
+    <section class="intro"><div class="gestion-entete">
+        <PhotoJoueur Nom="@r.NomComplet" Url="@_photo" Classe="grande" />
+        <div>
+            <div class="eyebrow"><span class="eyebrow-line"></span> GESTION DU JOUEUR</div>
+            <h1>@r.NomComplet</h1>
+            <p class="intro-copy">@r.Poste.Libelle() · @r.Club · @r.Age ans · @r.NbMatchs match@(r.NbMatchs > 1 ? "s" : "") joué@(r.NbMatchs > 1 ? "s" : "")</p>
+        </div>
+    </div></section>
+
+    @if (_message != "") { <div class="notice @(_ok ? "notice-ok" : "notice-error")" role="alert">@_message</div> }
+
+    <section class="gestion-section" id="profil">
+        <h2>Profil et photo</h2>
+        <div class="gestion-photo">
+            <div>
+                <label class="button button-quiet">Choisir une photo<InputFile OnChange="ChangerPhotoAsync" accept="image/*" style="display:none" /></label>
+                @if (_photo is not null) { <button class="button button-quiet" @onclick="SupprimerPhotoAsync">Retirer la photo</button> }
+                <a class="button button-quiet" href="joueurs/@Id/modifier">Modifier les informations</a>
+                <p class="intro-copy">JPG, PNG, WEBP ou GIF, 15 Mo maximum.</p>
+            </div>
+        </div>
+    </section>
+
+    <section class="gestion-section" id="matchs">
+        <div class="gallery-heading"><div><h2>Matchs joués</h2><p>Un match peut concerner plusieurs joueurs. Un joueur qui n'a pas joué n'a pas ce match dans sa liste.</p></div>
+            <div class="page-actions">
+                <button class="button button-primary" @onclick="NouveauMatch">+ Nouveau match</button>
+                <button class="button button-quiet" @onclick="MatchExistant">Ajouter à un match existant</button>
+            </div></div>
+
+        @if (_formulaire is not null)
+        {
+            <EditForm Model="_formulaire" OnSubmit="EnregistrerMatchAsync" class="gestion-form edit-form">
+                <h3>@(_perfEnCours is not null ? "Modifier la participation" : _formulaire.MatchId is null ? "Nouveau match" : "Ajouter à un match existant")</h3>
+                @if (_perfEnCours is null && _formulaire.MatchId is not null || _choixMatch)
+                {
+                    <div class="field"><label for="mexist">Match</label>
+                        <InputSelect Value="_formulaire.MatchId" ValueChanged="(int? v) => _formulaire.MatchId = v" ValueExpression="() => _formulaire.MatchId" id="mexist">
+                            <option value="">Choisir un match…</option>
+                            @foreach (var m in _disponibles) { <option value="@m.Id">@m.Date.ToString("dd/MM/yyyy") · @m.Adversaire (@m.ButsEquipe-@m.ButsAdversaire) · @m.NbJoueurs joueur@(m.NbJoueurs > 1 ? "s" : "")</option> }
+                        </InputSelect></div>
+                }
+                else if (_formulaire.MatchId is not null)
+                {
+                    <p class="intro-copy">@_formulaire.Date.ToString("dd/MM/yyyy") contre @_formulaire.Adversaire (@_formulaire.ButsEquipe-@_formulaire.ButsAdversaire) — partagé avec @_formulaire.AutresJoueurs autre@(_formulaire.AutresJoueurs > 1 ? "s" : "") joueur@(_formulaire.AutresJoueurs > 1 ? "s" : ""). Les informations du match ne se modifient pas ici.</p>
+                }
+                else
+                {
+                    <div class="form-grid cols-3">
+                        <div class="field"><label for="date">Date</label><InputDate @bind-Value="_formulaire.Date" id="date" /></div>
+                        <div class="field"><label for="adv">Adversaire</label><InputText @bind-Value="_formulaire.Adversaire" id="adv" maxlength="80" /></div>
+                        <div class="field"><label for="comp">Compétition</label><InputText @bind-Value="_formulaire.Competition" id="comp" maxlength="80" /></div>
+                        <div class="field"><label for="be">Buts de l'équipe</label><InputNumber @bind-Value="_formulaire.ButsEquipe" id="be" min="0" max="30" /></div>
+                        <div class="field"><label for="ba">Buts de l'adversaire</label><InputNumber @bind-Value="_formulaire.ButsAdversaire" id="ba" min="0" max="30" /></div>
+                        <div class="field"><label class="check"><InputCheckbox @bind-Value="_formulaire.Domicile" /> Match à domicile</label></div>
+                    </div>
+                }
+
+                <div class="field"><label class="check"><InputCheckbox @bind-Value="_formulaire.Joue" id="joue" /> A joué ce match</label></div>
+                @if (_formulaire.Joue)
+                {
+                    <div class="form-grid cols-3">
+                        <div class="field"><label for="min">Minutes jouées</label><InputNumber @bind-Value="_formulaire.Minutes" id="min" min="1" max="130" /></div>
+                        <div class="field"><label for="buts">Buts marqués</label><InputNumber @bind-Value="_formulaire.Buts" id="buts" min="0" max="15" /></div>
+                        <div class="field"><label for="pd">Passes décisives</label><InputNumber @bind-Value="_formulaire.PassesDecisives" id="pd" min="0" max="15" /></div>
+                        <div class="field"><label for="pc">Passes clés</label><InputNumber @bind-Value="_formulaire.PassesCles" id="pc" min="0" max="30" /></div>
+                        <div class="field"><label for="tg">Tacles gagnés</label><InputNumber @bind-Value="_formulaire.TaclesGagnes" id="tg" min="0" max="30" /></div>
+                        <div class="field"><label for="int">Interceptions</label><InputNumber @bind-Value="_formulaire.Interceptions" id="int" min="0" max="30" /></div>
+                        <div class="field"><label for="cj">Cartons jaunes</label><InputNumber @bind-Value="_formulaire.CartonsJaunes" id="cj" min="0" max="2" /></div>
+                        <div class="field"><label for="cr">Carton rouge</label><InputNumber @bind-Value="_formulaire.CartonsRouges" id="cr" min="0" max="1" /></div>
+                        <div class="field"><label for="note">Note sur 10</label><InputNumber @bind-Value="_formulaire.Note" id="note" min="0" max="10" step="0.5" /></div>
+                    </div>
+                    @if (_formulaire.CartonsJaunes + _formulaire.CartonsRouges > 0)
+                    {
+                        <div class="field"><label for="motif">Motif des cartons</label><InputText @bind-Value="_formulaire.MotifCartons" id="motif" maxlength="200" placeholder="Faute, contestation, geste dangereux…" /></div>
+                    }
+                }
+                <div class="form-actions">
+                    <button type="submit" class="button button-primary">Enregistrer</button>
+                    <button type="button" class="button button-quiet" @onclick="Annuler">Annuler</button>
+                </div>
+            </EditForm>
+        }
+
+        @if (_fiche.Matchs.Count == 0) { <p class="intro-copy">Aucun match enregistré pour ce joueur.</p> }
+        else
+        {
+            <div class="table-wrap table-scroll"><table class="data-table">
+                <thead><tr><th>DATE</th><th>MATCH</th><th>MIN.</th><th>BUTS</th><th>PASSES D.</th><th>CARTONS</th><th>NOTE</th><th></th></tr></thead>
+                <tbody>
+                @foreach (var m in _fiche.Matchs)
+                {
+                    <tr>
+                        <td>@m.Date.ToString("dd/MM/yyyy")</td>
+                        <td>@m.Adversaire <small>(@m.Score@(m.NbJoueurs > 1 ? $" · {m.NbJoueurs} joueurs" : ""))</small></td>
+                        <td>@m.Minutes</td><td>@m.Buts</td><td>@m.PassesDecisives</td>
+                        <td>@if (m.CartonsJaunes + m.CartonsRouges == 0) { <span>–</span> } else {
+                            @for (var i = 0; i < m.CartonsJaunes; i++) { <span class="carton jaune" title="Carton jaune"></span> }
+                            @for (var i = 0; i < m.CartonsRouges; i++) { <span class="carton rouge" title="Carton rouge"></span> }
+                            <small>@m.MotifCartons</small> }</td>
+                        <td>@m.Note.ToString("0.#")</td>
+                        <td class="row-actions">
+                            <button class="button button-quiet" @onclick="() => ModifierAsync(m.Id)">Modifier</button>
+                            @if (_aSupprimer == m.Id)
+                            {
+                                <button class="button button-danger" @onclick="() => RetirerAsync(m.Id)">Confirmer</button>
+                                <button class="button button-quiet" @onclick="() => _aSupprimer = null">Annuler</button>
+                            }
+                            else { <button class="button button-quiet" @onclick="() => _aSupprimer = m.Id">Retirer</button> }
+                        </td>
+                    </tr>
+                }
+                </tbody></table></div>
+        }
+    </section>
+
+    <section class="gestion-section" id="medias">
+        <div class="gallery-heading"><div><h2>Photos et vidéos</h2><p>Rattachées à ce joueur</p></div></div>
+        <div class="gestion-form edit-form">
+            <div class="form-grid">
+                <div class="field"><label for="mtitre">Titre (facultatif)</label><InputText @bind-Value="_titreMedia" id="mtitre" maxlength="120" /></div>
+                <div class="field"><label>Photo ou vidéo de l'appareil</label><InputFile OnChange="AjouterFichierAsync" accept="image/*,video/mp4,video/webm" /></div>
+                <div class="field full"><label for="yt">Ou un lien YouTube</label>
+                    <div class="form-actions"><InputText @bind-Value="_lienYoutube" id="yt" placeholder="https://www.youtube.com/watch?v=…" />
+                        <button type="button" class="button button-quiet" @onclick="AjouterYouTubeAsync">Ajouter le lien</button></div></div>
+            </div>
+        </div>
+        @if (_medias.Count == 0) { <p class="intro-copy">Aucun média pour ce joueur.</p> }
+        else
+        {
+            <div class="media-grid">
+                @foreach (var a in _medias)
+                {
+                    <article class="media-card" @key="a.Id">
+                        <div class="media-preview">
+                            @if (a.Kind == MediaKind.Photo) { <img src="@a.Url" alt="@a.Title" loading="lazy" /> }
+                            else if (a.Kind == MediaKind.Video) { <video src="@a.Url" controls preload="metadata"></video> }
+                            else { <div class="media-details"><a href="@a.Url" target="_blank" rel="noopener noreferrer">Voir sur YouTube ↗</a></div> }
+                        </div>
+                        <div class="media-details"><h3>@a.Title</h3></div>
+                        <div class="media-actions">
+                            @if (a.Kind == MediaKind.Photo) { <button class="button button-quiet" @onclick="() => DefinirCommeProfilAsync(a)">Photo de profil</button> }
+                            @if (_mediaASupprimer == a.Id)
+                            {
+                                <button class="button button-danger" @onclick="() => SupprimerMediaAsync(a.Id)">Confirmer</button>
+                                <button class="button button-quiet" @onclick="() => _mediaASupprimer = null">Annuler</button>
+                            }
+                            else { <button class="button button-quiet" @onclick="() => _mediaASupprimer = a.Id">Supprimer</button> }
+                        </div>
+                    </article>
+                }
+            </div>
+        }
+    </section>
+}
+
+@code {
+    [Parameter] public int Id { get; set; }
+
+    private bool _chargement = true, _autorise, _ok, _choixMatch;
+    private FicheJoueur? _fiche;
+    private IReadOnlyList<MediaAsset> _medias = [];
+    private IReadOnlyList<MatchResume> _disponibles = [];
+    private string? _photo;
+    private string _message = "", _titreMedia = "", _lienYoutube = "";
+    private MatchForm? _formulaire;
+    private int? _perfEnCours, _aSupprimer;
+    private string? _mediaASupprimer;
+    private System.Security.Claims.ClaimsPrincipal _user = default!;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _user = (await Auth.GetAuthenticationStateAsync()).User;
+        _autorise = await Edition.PeutModifierAsync(_user, Id);
+        if (_autorise) await ChargerAsync();
+        _chargement = false;
+    }
+
+    private async Task ChargerAsync()
+    {
+        _fiche = await JoueurSvc.ObtenirAsync(Id);
+        _medias = await Medias.GetAllAsync(Id);
+        _photo = await JoueurSvc.PhotoAsync(Id);
+    }
+
+    private void Dire(bool ok, string message) { _ok = ok; _message = message; }
+
+    private void NouveauMatch() { _perfEnCours = null; _choixMatch = false; _formulaire = new MatchForm(); _message = ""; }
+
+    private async Task MatchExistant()
+    {
+        _perfEnCours = null; _message = "";
+        _disponibles = await Edition.MatchsDisponiblesAsync(Id);
+        if (_disponibles.Count == 0) { _formulaire = null; Dire(false, "Aucun autre match enregistré : créez d'abord un nouveau match."); return; }
+        _choixMatch = true; _formulaire = new MatchForm { MatchId = _disponibles[0].Id };
+    }
+
+    private async Task ModifierAsync(int perfId)
+    {
+        _message = ""; _choixMatch = false;
+        _formulaire = await Edition.ParticipationAsync(perfId, _user);
+        _perfEnCours = _formulaire is null ? null : perfId;
+    }
+
+    private void Annuler() { _formulaire = null; _perfEnCours = null; }
+
+    private async Task EnregistrerMatchAsync()
+    {
+        if (_formulaire is null) return;
+        if (_choixMatch && _formulaire.MatchId is null) { Dire(false, "Choisissez un match."); return; }
+        var (ok, message) = _perfEnCours is { } p
+            ? await Edition.ModifierParticipationAsync(p, _formulaire, _user)
+            : await Edition.AjouterMatchAsync(Id, _formulaire, _user);
+        Dire(ok, message);
+        if (ok) { _formulaire = null; _perfEnCours = null; await ChargerAsync(); }
+    }
+
+    private async Task RetirerAsync(int perfId)
+    {
+        var ok = await Edition.SupprimerMatchAsync(perfId, _user);
+        _aSupprimer = null;
+        Dire(ok, ok ? "Match retiré de la liste du joueur." : "Suppression impossible.");
+        await ChargerAsync();
+    }
+
+    private async Task ChangerPhotoAsync(InputFileChangeEventArgs e)
+    {
+        try
+        {
+            await using var flux = e.File.OpenReadStream(15 * 1024 * 1024);
+            await Medias.DefinirPhotoProfilAsync(Id, e.File.Name, e.File.Size, flux, _user);
+            Dire(true, "Photo de profil mise à jour.");
+        }
+        catch (Exception ex) when (ex is ArgumentException or IOException) { Dire(false, ex.Message); }
+        await ChargerAsync();
+    }
+
+    private async Task SupprimerPhotoAsync() { await Medias.SupprimerPhotoProfilAsync(Id, _user); Dire(true, "Photo de profil retirée."); await ChargerAsync(); }
+
+    private async Task AjouterFichierAsync(InputFileChangeEventArgs e)
+    {
+        try
+        {
+            var (_, _, max) = MediaService.ValidateUpload(e.File.Name, e.File.Size);
+            await using var flux = e.File.OpenReadStream(max);
+            await Medias.AddUploadAsync(Id, _titreMedia, e.File.Name, e.File.Size, flux, _user);
+            _titreMedia = "";
+            Dire(true, "Média ajouté.");
+        }
+        catch (Exception ex) when (ex is ArgumentException or IOException or InvalidOperationException) { Dire(false, ex.Message); }
+        await ChargerAsync();
+    }
+
+    private async Task AjouterYouTubeAsync()
+    {
+        try { await Medias.AddYouTubeLinkAsync(Id, _titreMedia, _lienYoutube, _user); _lienYoutube = ""; _titreMedia = ""; Dire(true, "Lien YouTube ajouté."); }
+        catch (ArgumentException ex) { Dire(false, ex.Message); }
+        await ChargerAsync();
+    }
+
+    private async Task SupprimerMediaAsync(string id) { await Medias.DeleteAsync(id, _user); _mediaASupprimer = null; Dire(true, "Média supprimé."); await ChargerAsync(); }
+
+    private async Task DefinirCommeProfilAsync(MediaAsset a)
+    {
+        try
+        {
+            var chemin = Path.Combine(Medias.WebRoot, a.Url.TrimStart('/'));
+            await using var flux = File.OpenRead(chemin);
+            await Medias.DefinirPhotoProfilAsync(Id, Path.GetFileName(chemin), flux.Length, flux, _user);
+            Dire(true, "Photo de profil mise à jour.");
+        }
+        catch (Exception ex) when (ex is ArgumentException or IOException) { Dire(false, ex.Message); }
+        await ChargerAsync();
+    }
+}

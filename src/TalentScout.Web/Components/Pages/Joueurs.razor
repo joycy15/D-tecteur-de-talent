@@ -3,6 +3,7 @@
 @attribute [Authorize(Roles = "Recruteur,Admin")]
 @using Microsoft.AspNetCore.Authorization
 @using TalentScout.Web.Models
+@using TalentScout.Web.Components.Shared
 @using TalentScout.Web.Services
 @inject JoueurService JoueurSvc
 
@@ -66,7 +67,7 @@ else
                 @foreach (var j in Filtres)
                 {
                     <tr>
-                        <td><a href="joueurs/@j.Id">@j.NomComplet</a>@if (j.Verifie) { <span class="badge-verifie">✓</span> }</td>
+                        <td><span class="nom-avec-photo"><PhotoJoueur Nom="@j.NomComplet" Url="@j.PhotoUrl" /><a href="joueurs/@j.Id">@j.NomComplet</a></span>@if (j.Verifie) { <span class="badge-verifie">✓</span> }</td>
                         <td>@j.Age</td>
                         <td>@j.Poste.Libelle()</td>
                         <td>@j.Ville</td>

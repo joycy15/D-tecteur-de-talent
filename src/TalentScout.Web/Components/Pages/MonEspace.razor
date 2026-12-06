@@ -18,13 +18,12 @@ else if (_fiche is null) { <h1>Aucun profil joueur lié à ce compte</h1> }
 else
 {
     var r = _fiche.Resume;
-    <section class="intro"><div><div class="eyebrow"><span class="eyebrow-line"></span> MON ESPACE JOUEUR</div><h1>@r.NomComplet</h1>
-        <p class="intro-copy">@r.Poste.Libelle() · @r.Club · @r.Age ans</p></div></section>
+    <section class="intro"><div class="gestion-entete"><PhotoJoueur Nom="@r.NomComplet" Url="@r.PhotoUrl" Classe="grande" /><div><div class="eyebrow"><span class="eyebrow-line"></span> MON ESPACE JOUEUR</div><h1>@r.NomComplet</h1>
+        <p class="intro-copy">@r.Poste.Libelle() · @r.Club · @r.Age ans</p></div></div></section>
     <div class="page-actions no-print">
         <button class="button button-quiet" onclick="window.print()">Exporter en PDF</button>
-        <a class="button button-primary" href="joueurs/@_joueurId/match/nouveau">+ Ajouter un match</a>
-        <a class="button button-quiet" href="joueurs/@_joueurId/modifier">Modifier mon profil</a>
-        <a class="button button-quiet" href="medias">Mes photos et vidéos</a>
+        <a class="button button-primary" href="joueurs/@_joueurId/gestion#matchs">+ Ajouter un match</a>
+        <a class="button button-quiet" href="joueurs/@_joueurId/gestion">Gérer mon profil, ma photo et mes médias</a>
     </div>
 
     <div class="detail-grid">

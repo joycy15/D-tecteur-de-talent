@@ -11,7 +11,7 @@
 
 <PageTitle>@(Id is null ? "Nouveau joueur" : "Modifier le joueur") · Détecteur de talents</PageTitle>
 
-<a class="back-link" href="@(Id is null ? "joueurs" : $"joueurs/{Id}")">← Retour</a>
+<a class="back-link" href="@(Id is null ? "joueurs" : $"joueurs/{Id}/gestion")">← Retour</a>
 
 @if (_interdit)
 {
@@ -47,7 +47,7 @@ else
         </div>
         <div class="form-actions">
             <button type="submit" class="button button-primary">Enregistrer</button>
-            <a class="button button-quiet" href="@(Id is null ? "joueurs" : $"joueurs/{Id}")">Annuler</a>
+            <a class="button button-quiet" href="@(Id is null ? "joueurs" : $"joueurs/{Id}/gestion")">Annuler</a>
         </div>
     </EditForm>
 }
@@ -77,6 +77,6 @@ else
     {
         var (id, erreur) = await Edition.EnregistrerAsync(Id, _form!, _user);
         if (erreur is not null) { _erreur = erreur; return; }
-        Nav.NavigateTo($"joueurs/{id}");
+        Nav.NavigateTo($"joueurs/{id}/gestion");
     }
 }

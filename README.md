@@ -11,6 +11,7 @@ C# : ASP.NET Core Blazor Server, Entity Framework Core, PostgreSQL.
 | Parcourir tous les joueurs (recherche, filtres, recherche rapide en une phrase) | non | oui | oui |
 | Comparer 2 ou 3 joueurs (IA) et générer une fiche résumé IA | non | oui | oui |
 | Conseils personnalisés (IA) | oui | – | – |
+| Page de gestion d'un joueur (photo de profil, matchs, médias) | la sienne | celles qu'il a créées | toutes |
 | Ajouter un match, modifier une fiche | la sienne | celles qu'il a créées | toutes |
 | Créer un joueur | non | oui | oui |
 | Photos, vidéos, liens YouTube | les siens | ceux de ses fiches | tous |
@@ -24,6 +25,7 @@ Autres points :
 
 - **Score** : formule du membre 4 (note 45 %, contribution 20 %, temps de jeu 10 %, résultats 15 %, discipline 10 %), tendance (3 derniers matchs contre les précédents), rang parmi les joueurs du même poste et de la même tranche d'âge.
 - **Compte** : connexion par e-mail et mot de passe, inscription (joueur ou recruteur), mot de passe oublié par lien, comptes désactivables par l'administrateur (déconnexion immédiate).
+- **Gestion d'un joueur** (`/joueurs/{id}/gestion`) : photo de profil, informations, matchs et médias au même endroit. Un match est partagé entre plusieurs joueurs (« ajouter à un match existant ») ; chaque joueur a sa participation : a joué ou non (sinon le match n'est pas dans sa liste), minutes, buts, passes décisives, passes clés, tacles, interceptions, cartons jaunes et rouges avec leur motif, note.
 - **Notifications** : cloche 🔔 dans le menu avec le nombre de non lues (nouvelle demande de contact et réponse, compte validé ou réactivé, fiche vérifiée, média signalé, nouveau recruteur à valider).
 - **Graphiques** : courbe des notes sur la saison (avec moyenne des 3 derniers matchs) sur la fiche joueur et « Mon espace », barres de score et courbes superposées dans « Comparer ».
 - **Médias** : import depuis l'ordinateur ou le téléphone, capture avec la caméra du navigateur, liens YouTube.
