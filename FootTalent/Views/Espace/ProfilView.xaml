@@ -1,0 +1,28 @@
+<ui:EspacePageBase x:Class="FootTalent.Views.ProfilView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="clr-namespace:FootTalent.UI">
+    <Grid>
+        <ScrollViewer x:Name="Body" VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="32,28,32,32">
+                <TextBlock Text="Mon profil" Style="{StaticResource PageTitle}" Margin="0,0,0,20"/>
+                <ui:PlayerHeaderCard x:Name="Header"/>
+                <Grid Margin="0,20,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="340"/>
+                        <ColumnDefinition Width="20"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+                    <ui:PlayerDetailsCard x:Name="Details"/>
+                    <Border Grid.Column="2" Style="{StaticResource Card}">
+                        <StackPanel>
+                            <TextBlock Text="Mes photos et vidéos" Style="{StaticResource H2}" Margin="0,0,0,14"/>
+                            <ui:MediaGalleryView x:Name="Gallery"/>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </StackPanel>
+        </ScrollViewer>
+        <ContentControl x:Name="EmptyHost"/>
+    </Grid>
+</ui:EspacePageBase>

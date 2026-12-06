@@ -1,0 +1,132 @@
+<Window x:Class="FootTalent.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:views="clr-namespace:FootTalent.Views"
+        Title="FootTalent — Scouting platform"
+        Width="1340" Height="840" MinWidth="1080" MinHeight="680"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource AppBgBrush}"
+        Foreground="{StaticResource TextBrush}"
+        FontFamily="Segoe UI" FontSize="13"
+        UseLayoutRounding="True" SnapsToDevicePixels="True">
+    <Grid>
+        <!-- Écran de connexion -->
+        <views:LoginView x:Name="LoginScreen"/>
+
+        <!-- Application (après connexion) -->
+        <Grid x:Name="ShellScreen" Visibility="Collapsed">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="264"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- ============ Menu latéral ============ -->
+            <Border Grid.Column="0">
+                <Border.Background>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                        <GradientStop Color="#0B1F16" Offset="0"/>
+                        <GradientStop Color="#0E2D21" Offset="1"/>
+                    </LinearGradientBrush>
+                </Border.Background>
+
+                <DockPanel>
+                    <!-- Logo -->
+                    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="22,26,22,22">
+                        <Border Width="40" Height="40" CornerRadius="10" Background="#1FC47F">
+                            <TextBlock Text="FT" Foreground="#06281B" FontSize="17" FontWeight="ExtraBold"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
+                            <TextBlock Text="FootTalent" Foreground="White" FontSize="19" FontWeight="Bold"/>
+                            <TextBlock Text="SCOUTING PLATFORM" Foreground="#6FA68C" FontSize="9.5" FontWeight="SemiBold"/>
+                        </StackPanel>
+                    </StackPanel>
+
+                    <!-- Profil connecté + déconnexion -->
+                    <Border DockPanel.Dock="Bottom" Margin="14" Padding="12" CornerRadius="12" Background="#12FFFFFF">
+                        <StackPanel>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <Grid Width="38" Height="38">
+                                    <Ellipse x:Name="UserAvatar" Fill="#12805C"/>
+                                    <TextBlock x:Name="UserInitials" Foreground="White" FontWeight="Bold" FontSize="13"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Grid>
+                                <StackPanel Grid.Column="1" Margin="11,0,0,0" VerticalAlignment="Center">
+                                    <TextBlock x:Name="UserName" Foreground="White" FontWeight="SemiBold" FontSize="13"
+                                               TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock x:Name="UserRole" Foreground="#7FB89F" FontSize="11.5"/>
+                                </StackPanel>
+                            </Grid>
+                            <Button Style="{StaticResource SidebarButton}" Margin="0,12,0,0" Padding="12,8"
+                                    Click="Logout_Click">
+                                <StackPanel Orientation="Horizontal">
+                                    <Path Data="{StaticResource IconLogout}" Width="15" Height="15" Stretch="Uniform"
+                                          Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+                                    <TextBlock Text="Déconnexion" Margin="9,0,0,0"/>
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Navigation -->
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <StackPanel Margin="14,0,14,8">
+                            <Button x:Name="NewPlayerButton" Style="{StaticResource PrimaryButton}" Margin="0,0,0,18"
+                                    Padding="14,11" Visibility="Collapsed" Click="NewPlayer_Click">
+                                <StackPanel Orientation="Horizontal">
+                                    <Path Data="{StaticResource IconPersonAdd}" Width="16" Height="16" Stretch="Uniform"
+                                          Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+                                    <TextBlock Text="Nouveau joueur" Margin="9,0,0,0"/>
+                                </StackPanel>
+                            </Button>
+
+                            <TextBlock x:Name="NavTitle" Foreground="#5F8F78" FontSize="10.5" FontWeight="SemiBold"
+                                       Margin="8,0,0,8"/>
+                            <StackPanel x:Name="NavPanel"/>
+                        </StackPanel>
+                    </ScrollViewer>
+                </DockPanel>
+            </Border>
+
+            <!-- ============ Zone principale ============ -->
+            <Grid Grid.Column="1">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="64"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+
+                <!-- Barre du haut -->
+                <Border Background="White" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,0,1">
+                    <Grid Margin="24,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+
+                        <Button x:Name="BackButton" Style="{StaticResource GhostButton}" Padding="10,8"
+                                Margin="0,0,12,0" Visibility="Collapsed" Click="Back_Click" VerticalAlignment="Center">
+                            <StackPanel Orientation="Horizontal">
+                                <Path Data="{StaticResource IconBack}" Width="15" Height="15" Stretch="Uniform"
+                                      Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+                                <TextBlock Text="Retour" Margin="8,0,0,0"/>
+                            </StackPanel>
+                        </Button>
+
+                        <TextBlock x:Name="TopTitle" Grid.Column="1" FontSize="15" FontWeight="SemiBold"
+                                   VerticalAlignment="Center"/>
+
+                        <TextBlock x:Name="TopDate" Grid.Column="2" Style="{StaticResource Muted}"
+                                   VerticalAlignment="Center" TextWrapping="NoWrap"/>
+                    </Grid>
+                </Border>
+
+                <ContentControl x:Name="PageHost" Grid.Row="1" IsTabStop="False"/>
+            </Grid>
+        </Grid>
+    </Grid>
+</Window>

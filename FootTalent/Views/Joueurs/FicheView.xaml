@@ -1,0 +1,181 @@
+<ui:PageBase x:Class="FootTalent.Views.FicheView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="clr-namespace:FootTalent.UI">
+    <Grid>
+        <ScrollViewer x:Name="MainScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Margin="32,28,32,32">
+
+                <ui:PlayerHeaderCard x:Name="Header"/>
+
+                <Grid Margin="0,20,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="20"/>
+                        <ColumnDefinition Width="340"/>
+                    </Grid.ColumnDefinitions>
+
+                    <!-- ============ Colonne principale ============ -->
+                    <StackPanel Grid.Column="0">
+
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="250"/>
+                                <ColumnDefinition Width="20"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+
+                            <!-- Score global -->
+                            <Border Style="{StaticResource Card}">
+                                <StackPanel HorizontalAlignment="Center">
+                                    <TextBlock Text="SCORE GLOBAL" Style="{StaticResource Caption}" HorizontalAlignment="Center"/>
+                                    <Grid Width="150" Height="150" Margin="0,12,0,12">
+                                        <ui:ScoreGauge x:Name="Gauge"/>
+                                        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                                            <TextBlock x:Name="ScoreText" FontSize="38" FontWeight="Bold"
+                                                       HorizontalAlignment="Center"/>
+                                            <TextBlock Text="sur 100" Style="{StaticResource Muted}" FontSize="12"
+                                                       HorizontalAlignment="Center"/>
+                                        </StackPanel>
+                                    </Grid>
+                                    <ContentControl x:Name="TrendHost" HorizontalAlignment="Center"/>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Chiffres clés -->
+                            <UniformGrid x:Name="KpiGrid" Grid.Column="2" Columns="2" Rows="2"/>
+                        </Grid>
+
+                        <!-- Courbe -->
+                        <Border Style="{StaticResource Card}" Margin="0,20,0,0">
+                            <StackPanel>
+                                <TextBlock Text="Évolution du score" Style="{StaticResource H2}"/>
+                                <TextBlock Text="Moyenne des 5 derniers matchs × 10, après chaque match." Style="{StaticResource Muted}"
+                                           Margin="0,2,0,8"/>
+                                <ui:ScoreChart x:Name="Chart" Height="270"/>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Matchs -->
+                        <Border Style="{StaticResource Card}" Padding="0" Margin="0,20,0,0">
+                            <StackPanel>
+                                <TextBlock Text="Matchs" Style="{StaticResource H2}" Margin="20,18,20,12"/>
+                                <TextBlock x:Name="NoMatchText" Text="Aucun match enregistré." Style="{StaticResource Muted}"
+                                           Margin="20,0,20,20" Visibility="Collapsed"/>
+                                <DataGrid x:Name="MatchesGrid" Margin="1,0,1,1">
+                                    <DataGrid.Columns>
+                                        <DataGridTemplateColumn Header="DATE" Width="110">
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock Text="{Binding DateText}" Margin="20,0,0,0" VerticalAlignment="Center"/>
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+                                        </DataGridTemplateColumn>
+                                        <DataGridTemplateColumn Header="ADVERSAIRE" Width="*">
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock Text="{Binding Opponent}" FontWeight="SemiBold" Margin="14,0"
+                                                               VerticalAlignment="Center"/>
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+                                        </DataGridTemplateColumn>
+                                        <DataGridTemplateColumn Header="MIN" Width="70">
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock Text="{Binding Minutes}" Margin="14,0" VerticalAlignment="Center"/>
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+                                        </DataGridTemplateColumn>
+                                        <DataGridTemplateColumn Header="BUTS" Width="70">
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock Text="{Binding Goals}" Margin="14,0" VerticalAlignment="Center"/>
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+                                        </DataGridTemplateColumn>
+                                        <DataGridTemplateColumn Header="PASSES D." Width="90">
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <TextBlock Text="{Binding Assists}" Margin="14,0" VerticalAlignment="Center"/>
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+                                        </DataGridTemplateColumn>
+                                        <DataGridTemplateColumn Header="NOTE" Width="90">
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <StackPanel Orientation="Horizontal" Margin="14,0" VerticalAlignment="Center">
+                                                        <TextBlock Text="{Binding RatingText}" Foreground="{Binding RatingBrush}"
+                                                                   FontWeight="Bold" FontSize="14"/>
+                                                        <TextBlock Text=" / 10" Style="{StaticResource Muted}" FontSize="12"
+                                                                   VerticalAlignment="Bottom"/>
+                                                    </StackPanel>
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+                                        </DataGridTemplateColumn>
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+
+                    <!-- ============ Colonne latérale ============ -->
+                    <StackPanel Grid.Column="2">
+                        <ui:PlayerDetailsCard x:Name="Details"/>
+
+                        <Border Style="{StaticResource Card}" Margin="0,20,0,0">
+                            <StackPanel>
+                                <TextBlock Text="Photos et vidéos" Style="{StaticResource H2}" Margin="0,0,0,14"/>
+                                <ui:MediaGalleryView x:Name="Gallery"/>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Réservé aux recruteurs -->
+                        <StackPanel x:Name="RecruiterPanel" Visibility="Collapsed">
+                            <Border Style="{StaticResource Card}" Margin="0,20,0,0">
+                                <StackPanel>
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="Note privée" Style="{StaticResource H2}"/>
+                                        <Border Background="#FFF4D6" CornerRadius="999" Padding="9,2,9,3" Margin="10,0,0,0"
+                                                VerticalAlignment="Center">
+                                            <TextBlock Text="Visible par vous seul" Foreground="#9A6700" FontSize="11"
+                                                       FontWeight="SemiBold"/>
+                                        </Border>
+                                    </StackPanel>
+                                    <TextBox x:Name="NoteBox" Margin="0,14,0,0" Height="110" AcceptsReturn="True"
+                                             TextWrapping="Wrap" MaxLength="2000" VerticalContentAlignment="Top"
+                                             Tag="Ex : bon pied gauche, à revoir en essai…"
+                                             VerticalScrollBarVisibility="Auto"/>
+                                    <Grid Margin="0,12,0,0">
+                                        <Button Content="Enregistrer la note" HorizontalAlignment="Left" Click="SaveNote_Click"/>
+                                        <TextBlock x:Name="NoteFeedback" HorizontalAlignment="Right" VerticalAlignment="Center"
+                                                   FontSize="12.5" Visibility="Collapsed"/>
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Style="{StaticResource Card}" Margin="0,20,0,0">
+                                <StackPanel>
+                                    <TextBlock Text="Contacter le joueur" Style="{StaticResource H2}"/>
+                                    <TextBox x:Name="ContactBox" Margin="0,14,0,0" Height="84" AcceptsReturn="True"
+                                             TextWrapping="Wrap" MaxLength="500" VerticalContentAlignment="Top"
+                                             Tag="Message pour le joueur (facultatif)"/>
+                                    <Button Style="{StaticResource PrimaryButton}" Margin="0,12,0,0" Click="Contact_Click">
+                                        <StackPanel Orientation="Horizontal">
+                                            <Path Data="{StaticResource IconSend}" Width="15" Height="15" Stretch="Uniform"
+                                                  Fill="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"/>
+                                            <TextBlock Text="Demander un contact" Margin="9,0,0,0"/>
+                                        </StackPanel>
+                                    </Button>
+                                    <TextBlock x:Name="ContactFeedback" Margin="0,10,0,0" TextWrapping="Wrap" FontSize="12.5"
+                                               Visibility="Collapsed"/>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </StackPanel>
+                </Grid>
+            </StackPanel>
+        </ScrollViewer>
+
+        <ContentControl x:Name="DeniedHost"/>
+    </Grid>
+</ui:PageBase>
