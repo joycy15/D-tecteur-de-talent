@@ -20,9 +20,14 @@ public partial class FicheJoueurPage : UserControl
     public static void Ouvrir(int joueurId) =>
         MainWindow.Courante?.Afficher("Fiche joueur", "Statistiques, tests physiques et évolution", new FicheJoueurPage(joueurId));
 
+    // Courbes créées dans le code (voir App.xaml.cs : pas de type du projet dans le XAML).
+    private readonly Courbe CourbeMatchs = new(), CourbeTests = new();
+
     public FicheJoueurPage(int joueurId)
     {
         InitializeComponent();
+        ZoneCourbeMatchs.Content = CourbeMatchs;
+        ZoneCourbeTests.Content = CourbeTests;
         _id = joueurId;
         TypeTest.ItemsSource = CriteresTests.Tous;
         CritereCourbe.ItemsSource = CriteresTests.Tous;

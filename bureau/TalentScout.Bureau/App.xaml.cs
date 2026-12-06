@@ -25,6 +25,9 @@ public partial class App : Application
     protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        // Ajouté ici plutôt qu'en XAML : aucun type du projet n'est référencé dans le XAML,
+        // ce qui évite la 2e passe de compilation XAML (source d'erreurs BG1002 avec certains SDK).
+        Resources["Avatar"] = new Outils.AvatarConvertisseur();
         DispatcherUnhandledException += (_, ex) =>
         {
             Noter(ex.Exception);

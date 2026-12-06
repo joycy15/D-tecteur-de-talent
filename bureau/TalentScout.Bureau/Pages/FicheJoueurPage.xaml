@@ -1,7 +1,6 @@
 <UserControl x:Class="TalentScout.Bureau.Pages.FicheJoueurPage"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:o="clr-namespace:TalentScout.Bureau.Outils">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <DockPanel>
         <!-- En-tête de la fiche -->
         <Border DockPanel.Dock="Top" Style="{StaticResource Carte}">
@@ -38,12 +37,12 @@
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <StackPanel Margin="12">
                         <TextBlock Text="Matchs : note et forme" Style="{StaticResource SousTitre}"/>
-                        <o:Courbe x:Name="CourbeMatchs"/>
+                        <ContentControl x:Name="ZoneCourbeMatchs"/>
                         <StackPanel Orientation="Horizontal" Margin="0,18,0,8">
                             <TextBlock Text="Tests physiques :" Style="{StaticResource SousTitre}" Margin="0,0,10,0" VerticalAlignment="Center"/>
                             <ComboBox x:Name="CritereCourbe" Width="220" DisplayMemberPath="Libelle" SelectionChanged="CritereCourbe_Changed" Margin="0"/>
                         </StackPanel>
-                        <o:Courbe x:Name="CourbeTests"/>
+                        <ContentControl x:Name="ZoneCourbeTests"/>
                     </StackPanel>
                 </ScrollViewer>
             </TabItem>

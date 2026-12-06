@@ -15,9 +15,12 @@ public partial class ComparaisonPage : UserControl
     private readonly Utilisateur _moi = Services.Moi!;
     protected Joueur? A, B;
 
+    private readonly Courbe CourbeNotes = new();
+
     public ComparaisonPage()
     {
         InitializeComponent();
+        ZoneCourbeNotes.Content = CourbeNotes;
         var bouton = new Button { Content = "✨ Commentaire IA", Margin = new Thickness(0, 18, 0, 0) };
         bouton.Click += async (_, _) =>
         {
