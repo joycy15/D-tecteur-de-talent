@@ -8,7 +8,8 @@ C# : ASP.NET Core Blazor Server, Entity Framework Core, PostgreSQL.
 - **Connexion** avec trois rôles : Joueur, Recruteur, Admin (ASP.NET Identity).
 - **Joueurs** : liste avec filtres (poste, âge, ville, pied fort, score, tendance, avec médias) et fiche détaillée.
 - **Score** : formule du membre 4 (note 45 %, contribution 20 %, temps de jeu 10 %, résultats 15 %, discipline 10 %), tendance (3 derniers matchs contre les précédents), rang parmi les joueurs du même poste et de la même tranche d'âge.
-- **Application Windows (WPF)** : `FootTalent/`, version bureau de Travis, aussi sur PostgreSQL (base `foottalent`, voir son README).
+- **Compte** : connexion par e-mail et mot de passe, inscription (joueur ou recruteur), mot de passe oublié par lien, comptes désactivables par l'administrateur (déconnexion immédiate), recruteurs validés par l'administrateur.
+- **Application Windows (WPF)** : `FootTalent/` est la version bureau de Travis, conservée pour mémoire. **L'application à présenter est le site Blazor** (`src/TalentScout.Web`).
 - **Recruteur** : favoris, note privée (visible par lui seul) et demande de contact depuis la fiche joueur ; pages Favoris et Contacts.
 - **Joueur** : page « Mon espace » (score, tendance, niveau comparé, évolution match par match, demandes de contact à accepter ou refuser).
 - **Médias** : photos et vidéos importées depuis l'ordinateur ou le téléphone, capture avec la caméra du navigateur, liens YouTube.
@@ -41,6 +42,10 @@ Mot de passe pour tous : `Demo123!` (démo en local uniquement)
 | admin@demo.com | Admin |
 | recruteur@demo.com | Recruteur |
 | joueur@demo.com | Joueur (lié au joueur Éric Mbarga) |
+| nouveau@demo.com | Recruteur à valider (pour montrer la validation par l'admin) |
+| ancien@demo.com | Compte désactivé (pour voir le message de refus) |
+
+Le lien « mot de passe oublié » est envoyé par e-mail si un serveur SMTP est configuré (`Smtp:Host`, `Smtp:Port`, `Smtp:User`, `Smtp:Password`, `Smtp:From`). Sinon (démonstration), la page affiche le lien directement.
 
 ## IA avec Gemini (facultatif)
 

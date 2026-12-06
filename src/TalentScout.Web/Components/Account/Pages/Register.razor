@@ -1,152 +1,135 @@
-﻿@page "/Account/Register"
+@page "/Account/Register"
 
 @using System.ComponentModel.DataAnnotations
-@using System.Text
-@using System.Text.Encodings.Web
 @using Microsoft.AspNetCore.Identity
-@using Microsoft.AspNetCore.WebUtilities
+@using Microsoft.EntityFrameworkCore
 @using TalentScout.Web.Data
+@using TalentScout.Web.Models
 
 @inject UserManager<ApplicationUser> UserManager
-@inject IUserStore<ApplicationUser> UserStore
 @inject SignInManager<ApplicationUser> SignInManager
-@inject IEmailSender<ApplicationUser> EmailSender
-@inject ILogger<Register> Logger
-@inject NavigationManager NavigationManager
+@inject IDbContextFactory<ApplicationDbContext> DbFactory
 @inject IdentityRedirectManager RedirectManager
 
-<PageTitle>Register</PageTitle>
+<PageTitle>Créer un compte · Détecteur de talents</PageTitle>
 
-<h1>Register</h1>
-
-<div class="row">
-    <div class="col-lg-6">
-        <StatusMessage Message="@Message" />
-        <EditForm Model="Input" method="post" OnValidSubmit="RegisterUser" FormName="register">
-            <DataAnnotationsValidator />
-            <h2>Create a new account.</h2>
-            <hr />
-            <ValidationSummary class="text-danger" role="alert" />
-            <div class="form-floating mb-3">
-                <InputText @bind-Value="Input.Email" id="Input.Email" class="form-control" autocomplete="username" aria-required="true" placeholder="name@example.com" />
-                <label for="Input.Email">Email</label>
-                <ValidationMessage For="() => Input.Email" class="text-danger" />
-            </div>
-            <div class="form-floating mb-3">
-                <InputText type="password" @bind-Value="Input.Password" id="Input.Password" class="form-control" autocomplete="new-password" aria-required="true" placeholder="password" />
-                <label for="Input.Password">Password</label>
-                <ValidationMessage For="() => Input.Password" class="text-danger" />
-            </div>
-            <div class="form-floating mb-3">
-                <InputText type="password" @bind-Value="Input.ConfirmPassword" id="Input.ConfirmPassword" class="form-control" autocomplete="new-password" aria-required="true" placeholder="password" />
-                <label for="Input.ConfirmPassword">Confirm Password</label>
-                <ValidationMessage For="() => Input.ConfirmPassword" class="text-danger" />
-            </div>
-            <button type="submit" class="w-100 btn btn-lg btn-primary">Register</button>
-        </EditForm>
-    </div>
-    <div class="col-lg-4 col-lg-offset-2">
-        <section>
-            <h3>Use another service to register.</h3>
-            <hr />
-            <ExternalLoginPicker />
-        </section>
-    </div>
+<h1>Créer un compte</h1>
+<div class="role-switch">
+    <a class="@(EstJoueur ? "active" : "")" href="Account/Register?role=joueur">Je suis joueur</a>
+    <a class="@(EstJoueur ? "" : "active")" href="Account/Register?role=recruteur">Je suis recruteur</a>
 </div>
+<p class="auth-sub">
+    @if (EstJoueur) { <text>Votre fiche joueur est créée avec votre compte : score, évolution et niveau.</text> }
+    else { <text>Un administrateur doit valider votre compte avant que vous puissiez contacter des joueurs.</text> }
+</p>
+
+@if (!string.IsNullOrEmpty(errorMessage))
+{
+    <div class="notice notice-error" role="alert">@errorMessage</div>
+}
+
+<EditForm Model="Input" method="post" OnValidSubmit="RegisterUser" FormName="register">
+    <DataAnnotationsValidator />
+    <ValidationSummary class="text-danger" role="alert" />
+    <input type="hidden" name="Input.Role" value="@(EstJoueur ? "joueur" : "recruteur")" />
+
+    @if (EstJoueur)
+    {
+        <div class="form-grid">
+            <div class="field"><label for="prenom">Prénom</label><InputText @bind-Value="Input.Prenom" id="prenom" /></div>
+            <div class="field"><label for="nom">Nom</label><InputText @bind-Value="Input.Nom" id="nom" /></div>
+            <div class="field"><label for="naissance">Date de naissance</label><InputDate @bind-Value="Input.DateNaissance" id="naissance" /></div>
+            <div class="field"><label for="poste">Poste</label>
+                <InputSelect @bind-Value="Input.Poste" id="poste">
+                    @foreach (var p in Enum.GetValues<Poste>()) { <option value="@p">@p</option> }
+                </InputSelect></div>
+            <div class="field"><label for="pied">Pied fort</label>
+                <InputSelect @bind-Value="Input.PiedFort" id="pied">
+                    <option value="Droit">Droit</option><option value="Gauche">Gauche</option><option value="Les deux">Les deux</option>
+                </InputSelect></div>
+            <div class="field"><label for="ville">Ville</label><InputText @bind-Value="Input.Ville" id="ville" /></div>
+            <div class="field full"><label for="club">Club (facultatif)</label><InputText @bind-Value="Input.Club" id="club" /></div>
+        </div>
+    }
+    else
+    {
+        <div class="field"><label for="nomaff">Nom complet</label><InputText @bind-Value="Input.NomAffiche" id="nomaff" /></div>
+    }
+
+    <div class="field"><label for="email">Adresse e-mail</label><InputText @bind-Value="Input.Email" id="email" autocomplete="username" /></div>
+    <div class="field"><label for="password">Mot de passe</label><InputText type="password" @bind-Value="Input.Password" id="password" autocomplete="new-password" /></div>
+    <div class="field"><label for="confirm">Confirmer le mot de passe</label><InputText type="password" @bind-Value="Input.ConfirmPassword" id="confirm" autocomplete="new-password" /></div>
+    <p class="auth-hint">8 caractères minimum, avec une majuscule, une minuscule, un chiffre et un caractère spécial.</p>
+    <button type="submit" class="button button-primary auth-submit">Créer mon compte</button>
+</EditForm>
+
+<p class="auth-links">Déjà un compte ? <a href="Account/Login">Se connecter</a></p>
 
 @code {
-    private IEnumerable<IdentityError>? identityErrors;
+    private string? errorMessage;
 
-    [SupplyParameterFromForm]
-    private InputModel Input { get; set; } = default!;
+    [SupplyParameterFromForm] private InputModel Input { get; set; } = default!;
+    [SupplyParameterFromQuery] private string? ReturnUrl { get; set; }
+    [SupplyParameterFromQuery(Name = "role")] private string? RoleQuery { get; set; }
 
-    [SupplyParameterFromQuery]
-    private string? ReturnUrl { get; set; }
+    private bool EstJoueur => (Input?.Role ?? RoleQuery) != "recruteur";
 
-    private string? Message => identityErrors is null ? null : $"Error: {string.Join(", ", identityErrors.Select(error => error.Description))}";
+    protected override void OnInitialized() => Input ??= new() { Role = RoleQuery == "recruteur" ? "recruteur" : "joueur" };
 
-    protected override void OnInitialized()
+    public async Task RegisterUser()
     {
-        Input ??= new();
-    }
+        var joueur = Input.Role != "recruteur";
+        var nomAffiche = joueur ? $"{Input.Prenom} {Input.Nom}".Trim() : Input.NomAffiche.Trim();
+        if (joueur && (string.IsNullOrWhiteSpace(Input.Prenom) || string.IsNullOrWhiteSpace(Input.Nom) || string.IsNullOrWhiteSpace(Input.Ville)))
+        { errorMessage = "Renseignez votre prénom, votre nom et votre ville."; return; }
+        if (!joueur && nomAffiche.Length < 2) { errorMessage = "Renseignez votre nom."; return; }
+        if (joueur && (Input.DateNaissance > DateOnly.FromDateTime(DateTime.Today.AddYears(-8)) || Input.DateNaissance < DateOnly.FromDateTime(DateTime.Today.AddYears(-45))))
+        { errorMessage = "Date de naissance invalide."; return; }
 
-    public async Task RegisterUser(EditContext editContext)
-    {
-        var user = CreateUser();
-
-        await UserStore.SetUserNameAsync(user, Input.Email, CancellationToken.None);
-        var emailStore = GetEmailStore();
-        await emailStore.SetEmailAsync(user, Input.Email, CancellationToken.None);
+        var user = new ApplicationUser
+        {
+            UserName = Input.Email, Email = Input.Email, EmailConfirmed = true,
+            NomAffiche = nomAffiche, Valide = joueur, // un recruteur doit être validé par un administrateur
+        };
         var result = await UserManager.CreateAsync(user, Input.Password);
+        if (!result.Succeeded) { errorMessage = TalentScout.Web.Services.FrenchIdentityErrors.Format(result.Errors); return; }
+        await UserManager.AddToRoleAsync(user, joueur ? Roles.Joueur : Roles.Recruteur);
 
-        if (!result.Succeeded)
+        if (joueur)
         {
-            identityErrors = result.Errors;
-            return;
+            await using var db = await DbFactory.CreateDbContextAsync();
+            db.Joueurs.Add(new Joueur
+            {
+                Prenom = Input.Prenom.Trim(), Nom = Input.Nom.Trim(), DateNaissance = Input.DateNaissance, Poste = Input.Poste,
+                PiedFort = Input.PiedFort, Ville = Input.Ville.Trim(), Club = Input.Club?.Trim() ?? "", UserId = user.Id,
+            });
+            await db.SaveChangesAsync();
         }
 
-        Logger.LogInformation("User created a new account with password.");
-
-        var userId = await UserManager.GetUserIdAsync(user);
-        var code = await UserManager.GenerateEmailConfirmationTokenAsync(user);
-        code = WebEncoders.Base64UrlEncode(Encoding.UTF8.GetBytes(code));
-        var callbackUrl = NavigationManager.GetUriWithQueryParameters(
-            NavigationManager.ToAbsoluteUri("Account/ConfirmEmail").AbsoluteUri,
-            new Dictionary<string, object?> { ["userId"] = userId, ["code"] = code, ["returnUrl"] = ReturnUrl });
-
-        await EmailSender.SendConfirmationLinkAsync(user, Input.Email, HtmlEncoder.Default.Encode(callbackUrl));
-
-        if (UserManager.Options.SignIn.RequireConfirmedAccount)
-        {
-            RedirectManager.RedirectTo(
-                "Account/RegisterConfirmation",
-                new() { ["email"] = Input.Email, ["returnUrl"] = ReturnUrl });
-        }
-        else
-        {
-            await SignInManager.SignInAsync(user, isPersistent: false);
-            RedirectManager.RedirectTo(ReturnUrl);
-        }
-    }
-
-    private ApplicationUser CreateUser()
-    {
-        try
-        {
-            return Activator.CreateInstance<ApplicationUser>();
-        }
-        catch
-        {
-            throw new InvalidOperationException($"Can't create an instance of '{nameof(ApplicationUser)}'. " +
-                $"Ensure that '{nameof(ApplicationUser)}' is not an abstract class and has a parameterless constructor.");
-        }
-    }
-
-    private IUserEmailStore<ApplicationUser> GetEmailStore()
-    {
-        if (!UserManager.SupportsUserEmail)
-        {
-            throw new NotSupportedException("The default UI requires a user store with email support.");
-        }
-        return (IUserEmailStore<ApplicationUser>)UserStore;
+        await SignInManager.SignInAsync(user, isPersistent: false);
+        RedirectManager.RedirectTo(ReturnUrl);
     }
 
     private sealed class InputModel
     {
-        [Required]
-        [EmailAddress]
-        [Display(Name = "Email")]
+        public string Role { get; set; } = "joueur";
+        public string Prenom { get; set; } = "";
+        public string Nom { get; set; } = "";
+        public string NomAffiche { get; set; } = "";
+        public DateOnly DateNaissance { get; set; } = new(2009, 1, 1);
+        public Poste Poste { get; set; } = Poste.Milieu;
+        public string PiedFort { get; set; } = "Droit";
+        public string Ville { get; set; } = "";
+        public string? Club { get; set; }
+
+        [Required(ErrorMessage = "Saisissez votre adresse e-mail.")]
+        [EmailAddress(ErrorMessage = "Adresse e-mail invalide.")]
         public string Email { get; set; } = "";
 
-        [Required]
-        [StringLength(100, ErrorMessage = "The {0} must be at least {2} and at max {1} characters long.", MinimumLength = 6)]
-        [DataType(DataType.Password)]
-        [Display(Name = "Password")]
+        [Required(ErrorMessage = "Choisissez un mot de passe.")]
         public string Password { get; set; } = "";
 
-        [DataType(DataType.Password)]
-        [Display(Name = "Confirm password")]
-        [Compare("Password", ErrorMessage = "The password and confirmation password do not match.")]
+        [Compare(nameof(Password), ErrorMessage = "Les deux mots de passe sont différents.")]
         public string ConfirmPassword { get; set; } = "";
     }
 }

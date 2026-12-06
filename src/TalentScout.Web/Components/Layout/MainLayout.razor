@@ -9,23 +9,33 @@
             <span>éclosion<span class="brand-dot">.</span></span>
         </a>
 
-        <div class="side-label">MENU</div>
+        <AuthorizeView>
+            <Authorized Context="auth">
+                <div class="side-label">@Espace(auth.User)</div>
+            </Authorized>
+        </AuthorizeView>
         <NavLink class="side-link" href="" Match="NavLinkMatch.All"><span class="side-icon">⌂</span> Accueil</NavLink>
-        <NavLink class="side-link" href="joueurs"><span class="side-icon">☺</span> Joueurs</NavLink>
-        <NavLink class="side-link" href="medias"><span class="side-icon">▧</span> Galerie médias</NavLink>
-        <AuthorizeView Roles="Recruteur">
-            <NavLink class="side-link" href="favoris"><span class="side-icon">★</span> Favoris</NavLink>
-            <NavLink class="side-link" href="contacts"><span class="side-icon">✉</span> Contacts</NavLink>
+        <AuthorizeView Roles="Recruteur,Admin">
+            <NavLink class="side-link" href="joueurs"><span class="side-icon">☺</span> Joueurs</NavLink>
         </AuthorizeView>
         <AuthorizeView Roles="Joueur">
             <NavLink class="side-link" href="mon-espace"><span class="side-icon">◉</span> Mon espace</NavLink>
+        </AuthorizeView>
+        <NavLink class="side-link" href="medias"><span class="side-icon">▧</span> Galerie médias</NavLink>
+        <AuthorizeView Roles="Recruteur,Admin">
+            <NavLink class="side-link" href="favoris"><span class="side-icon">★</span> Favoris</NavLink>
+            <NavLink class="side-link" href="contacts"><span class="side-icon">✉</span> Contacts</NavLink>
+        </AuthorizeView>
+        <AuthorizeView Roles="Admin">
+            <div class="side-label">GESTION</div>
+            <NavLink class="side-link" href="admin/utilisateurs"><span class="side-icon">⚙</span> Utilisateurs</NavLink>
         </AuthorizeView>
 
         <div class="sidebar-bottom">
             <AuthorizeView>
                 <Authorized>
                     <span class="avatar">@Initiales(context.User.Identity?.Name)</span>
-                    <span class="profile-copy"><strong>@context.User.Identity?.Name</strong><small>Connecté</small></span>
+                    <span class="profile-copy"><strong>@context.User.Identity?.Name</strong><small>@Espace(context.User).Replace("ESPACE ", "").ToLowerInvariant()</small></span>
                     <form action="Account/Logout" method="post" class="logout-form">
                         <AntiforgeryToken />
                         <input type="hidden" name="ReturnUrl" value="@currentUrl" />
@@ -70,6 +80,9 @@
         currentUrl = NavigationManager.ToBaseRelativePath(e.Location);
         StateHasChanged();
     }
+
+    private static string Espace(System.Security.Claims.ClaimsPrincipal u) =>
+        u.IsInRole("Admin") ? "ADMINISTRATEUR" : u.IsInRole("Recruteur") ? "ESPACE RECRUTEUR" : u.IsInRole("Joueur") ? "ESPACE JOUEUR" : "MENU";
 
     private static string Initiales(string? nom) =>
         string.IsNullOrWhiteSpace(nom) ? "?" : new string(nom.Split('@', '.', ' ').Where(p => p.Length > 0).Take(2).Select(p => char.ToUpperInvariant(p[0])).ToArray());

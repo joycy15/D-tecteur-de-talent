@@ -26,6 +26,10 @@ public static class DonneesDemo
         await CreerUtilisateurAsync(userManager, "recruteur@demo.com", "Recruteur Démo", Roles.Recruteur);
         var compteJoueur = await CreerUtilisateurAsync(userManager, "joueur@demo.com", "Joueur Démo", Roles.Joueur);
 
+        // Deux comptes pour montrer le rôle de l'administrateur : un recruteur à valider et un compte désactivé.
+        await CreerUtilisateurAsync(userManager, "nouveau@demo.com", "Recruteur à valider", Roles.Recruteur, valide: false);
+        await CreerUtilisateurAsync(userManager, "ancien@demo.com", "Joueur désactivé", Roles.Joueur, actif: false);
+
         if (await db.Joueurs.AnyAsync()) return;
 
         var rng = new Random(42); // graine fixe : mêmes données à chaque installation
@@ -91,12 +95,12 @@ public static class DonneesDemo
         await db.SaveChangesAsync();
     }
 
-    private static async Task<ApplicationUser> CreerUtilisateurAsync(UserManager<ApplicationUser> userManager, string email, string nom, string role)
+    private static async Task<ApplicationUser> CreerUtilisateurAsync(UserManager<ApplicationUser> userManager, string email, string nom, string role, bool valide = true, bool actif = true)
     {
         var user = await userManager.FindByEmailAsync(email);
         if (user is not null) return user;
 
-        user = new ApplicationUser { UserName = email, Email = email, EmailConfirmed = true, NomAffiche = nom };
+        user = new ApplicationUser { UserName = email, Email = email, EmailConfirmed = true, NomAffiche = nom, Valide = valide, Actif = actif };
         var resultat = await userManager.CreateAsync(user, MotDePasseDemo);
         if (!resultat.Succeeded)
             throw new InvalidOperationException("Création du compte démo impossible : " + string.Join(", ", resultat.Errors.Select(e => e.Description)));

@@ -1,6 +1,6 @@
 @page "/contacts"
 @rendermode InteractiveServer
-@attribute [Authorize(Roles = "Recruteur")]
+@attribute [Authorize(Roles = "Recruteur,Admin")]
 @using System.Security.Claims
 @using Microsoft.AspNetCore.Authorization
 @using TalentScout.Web.Models

@@ -34,7 +34,7 @@
     protected override async Task OnParametersSetAsync()
     {
         var user = (await Auth.GetAuthenticationStateAsync()).User;
-        _userId = user.IsInRole(Roles.Recruteur) ? user.FindFirstValue(ClaimTypes.NameIdentifier) : null;
+        _userId = (user.IsInRole(Roles.Recruteur) || user.IsInRole(Roles.Admin)) ? user.FindFirstValue(ClaimTypes.NameIdentifier) : null;
         if (_userId is null) return;
         _favori = await Suivi.EstFavoriAsync(_userId, JoueurId);
         _note = await Suivi.NoteAsync(_userId, JoueurId);

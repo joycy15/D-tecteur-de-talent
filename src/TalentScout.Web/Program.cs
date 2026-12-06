@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Mvc;
@@ -26,6 +27,24 @@ builder.Services.AddAuthentication(options =>
     })
     .AddIdentityCookies();
 
+// À chaque requête : un compte désactivé (ou supprimé) par un administrateur est immédiatement déconnecté.
+builder.Services.ConfigureApplicationCookie(options =>
+{
+    var securityStamp = options.Events.OnValidatePrincipal;
+    options.Events.OnValidatePrincipal = async context =>
+    {
+        if (securityStamp is not null) await securityStamp(context);
+        if (context.Principal is null) return;
+        var userManager = context.HttpContext.RequestServices.GetRequiredService<UserManager<ApplicationUser>>();
+        var user = await userManager.GetUserAsync(context.Principal);
+        if (user is null || !user.Actif)
+        {
+            context.RejectPrincipal();
+            await context.HttpContext.SignOutAsync(IdentityConstants.ApplicationScheme);
+        }
+    };
+});
+
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection") ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
 // Une fabrique de contextes pour nos services (Blazor Server vit longtemps), et un contexte classique pour Identity.
 builder.Services.AddDbContextFactory<ApplicationDbContext>(options => options.UseNpgsql(connectionString));
@@ -36,19 +55,24 @@ builder.Services.AddIdentityCore<ApplicationUser>(options =>
     {
         options.SignIn.RequireConfirmedAccount = false;
         options.Stores.SchemaVersion = IdentitySchemaVersions.Version3;
+        options.User.RequireUniqueEmail = true;
+        options.Password.RequiredLength = 8;
     })
+    .AddErrorDescriber<FrenchIdentityErrors>()
     .AddRoles<IdentityRole>()
     .AddEntityFrameworkStores<ApplicationDbContext>()
     .AddSignInManager()
     .AddDefaultTokenProviders();
 
-builder.Services.AddSingleton<IEmailSender<ApplicationUser>, IdentityNoOpEmailSender>();
+builder.Services.AddSingleton<BoiteDemo>();
+builder.Services.AddSingleton<IEmailSender<ApplicationUser>, EnvoiEmail>();
 
 // Services de l'application
 builder.Services.AddScoped<JoueurService>();
 builder.Services.AddScoped<MediaService>();
 builder.Services.AddScoped<JoueurAiService>();
 builder.Services.AddScoped<SuiviService>();
+builder.Services.AddScoped<AdminService>();
 builder.Services.Configure<FormOptions>(options => options.MultipartBodyLengthLimit = 210L * 1024 * 1024);
 
 // IA : Gemini si une clé est configurée (Gemini:ApiKey), sinon repli automatique sur la tendance.

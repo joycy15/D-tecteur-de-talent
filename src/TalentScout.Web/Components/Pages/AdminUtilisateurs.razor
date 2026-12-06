@@ -1,0 +1,65 @@
+@page "/admin/utilisateurs"
+@rendermode InteractiveServer
+@attribute [Authorize(Roles = "Admin")]
+@using System.Security.Claims
+@using Microsoft.AspNetCore.Authorization
+@using TalentScout.Web.Services
+@inject AuthenticationStateProvider Auth
+@inject AdminService Admin
+
+<PageTitle>Utilisateurs · Détecteur de talents</PageTitle>
+<section class="intro"><div><div class="eyebrow"><span class="eyebrow-line"></span> ADMINISTRATION</div><h1>Utilisateurs</h1>
+    <p class="intro-copy">Désactivez un compte pour l'empêcher de se connecter, ou validez un recruteur.</p></div></section>
+
+@if (_message != "") { <div class="notice @(_ok ? "notice-ok" : "notice-error")">@_message</div> }
+
+@if (_lignes is null) { <p>Chargement…</p> }
+else
+{
+    <div class="table-wrap"><table class="data-table">
+        <thead><tr><th>NOM</th><th>E-MAIL</th><th>RÔLE</th><th>STATUT</th><th></th></tr></thead>
+        <tbody>
+        @foreach (var u in _lignes)
+        {
+            <tr>
+                <td>@u.Nom</td><td>@u.Email</td><td>@u.Role</td>
+                <td>@(!u.Actif ? "Désactivé" : u.Role == "Recruteur" && !u.Valide ? "À valider" : "Actif")</td>
+                <td class="row-actions">
+                    @if (u.Role == "Recruteur" && !u.Valide && u.Actif)
+                    {
+                        <button class="button button-primary" @onclick="() => ValiderAsync(u)">Valider</button>
+                    }
+                    @if (u.Id != _moi)
+                    {
+                        <button class="button button-quiet" @onclick="() => BasculerAsync(u)">@(u.Actif ? "Désactiver" : "Réactiver")</button>
+                    }
+                </td>
+            </tr>
+        }
+        </tbody></table></div>
+}
+
+@code {
+    private IReadOnlyList<LigneUtilisateur>? _lignes;
+    private string _moi = "", _message = "";
+    private bool _ok;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _moi = (await Auth.GetAuthenticationStateAsync()).User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
+        _lignes = await Admin.ListerAsync();
+    }
+
+    private async Task BasculerAsync(LigneUtilisateur u)
+    {
+        (_ok, _message) = await Admin.DefinirActifAsync(_moi, u.Id, !u.Actif);
+        _lignes = await Admin.ListerAsync();
+    }
+
+    private async Task ValiderAsync(LigneUtilisateur u)
+    {
+        _ok = await Admin.ValiderRecruteurAsync(u.Id);
+        _message = _ok ? $"{u.Nom} est validé." : "Validation impossible.";
+        _lignes = await Admin.ListerAsync();
+    }
+}

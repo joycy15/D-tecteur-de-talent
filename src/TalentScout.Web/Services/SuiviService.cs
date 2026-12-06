@@ -66,6 +66,9 @@ public sealed class SuiviService(IDbContextFactory<ApplicationDbContext> factory
         message = (message ?? "").Trim();
         if (message.Length > 500) message = message[..500];
         await using var db = await factory.CreateDbContextAsync();
+        var demandeur = await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == recruteurId);
+        if (demandeur is null || !demandeur.Actif) return (false, "Compte introuvable ou désactivé.");
+        if (!demandeur.Valide) return (false, "Votre compte recruteur n'a pas encore été validé par l'administrateur.");
         if (!await db.Joueurs.AnyAsync(j => j.Id == joueurId)) return (false, "Joueur introuvable.");
         if (await db.Demandes.AnyAsync(d => d.RecruteurId == recruteurId && d.JoueurId == joueurId && d.Statut == StatutContact.EnAttente))
             return (false, "Une demande est déjà en attente pour ce joueur.");
