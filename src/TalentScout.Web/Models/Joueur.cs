@@ -2,6 +2,12 @@ namespace TalentScout.Web.Models;
 
 public enum Poste { Gardien, Defenseur, Milieu, Attaquant }
 
+public static class PosteExtensions
+{
+    /// <summary>Libellé affiché (avec l'accent).</summary>
+    public static string Libelle(this Poste poste) => poste == Poste.Defenseur ? "Défenseur" : poste.ToString();
+}
+
 public class Joueur
 {
     public int Id { get; set; }

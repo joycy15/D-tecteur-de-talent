@@ -3,6 +3,7 @@
 @attribute [Authorize(Roles = "Recruteur,Admin")]
 @using Microsoft.AspNetCore.Authorization
 @using TalentScout.Ai.Contracts
+@using TalentScout.Web.Models
 @using TalentScout.Web.Services
 @inject JoueurService JoueurSvc
 @inject JoueurAiService Ia
@@ -18,7 +19,7 @@ else
     <div class="compare-grid">
         @foreach (var j in _joueurs)
         {
-            <label class="check"><input type="checkbox" checked="@_choisis.Contains(j.Id)" disabled="@(!_choisis.Contains(j.Id) && _choisis.Count >= 3)" @onchange="e => Basculer(j.Id, (bool)e.Value!)" /> @j.NomComplet <small>(@j.Poste)</small></label>
+            <label class="check"><input type="checkbox" checked="@_choisis.Contains(j.Id)" disabled="@(!_choisis.Contains(j.Id) && _choisis.Count >= 3)" @onchange="e => Basculer(j.Id, (bool)e.Value!)" /> @j.NomComplet <small>(@j.Poste.Libelle())</small></label>
         }
     </div>
     <p class="quick-summary">@_choisis.Count joueur@(_choisis.Count > 1 ? "s" : "") choisi@(_choisis.Count > 1 ? "s" : "")</p>
@@ -29,7 +30,7 @@ else
         <div class="table-wrap" style="margin-top:18px"><table class="data-table">
             <thead><tr><th></th>@foreach (var j in _selection) { <th>@j.NomComplet.ToUpperInvariant()</th> }</tr></thead>
             <tbody>
-                <tr><td>Poste</td>@foreach (var j in _selection) { <td>@j.Poste</td> }</tr>
+                <tr><td>Poste</td>@foreach (var j in _selection) { <td>@j.Poste.Libelle()</td> }</tr>
                 <tr><td>Âge</td>@foreach (var j in _selection) { <td>@j.Age ans</td> }</tr>
                 <tr><td>Pied fort</td>@foreach (var j in _selection) { <td>@j.PiedFort</td> }</tr>
                 <tr><td>Score</td>@foreach (var j in _selection) { <td><span class="score-pill">@(j.Score?.ToString("0.#") ?? "–")</span></td> }</tr>

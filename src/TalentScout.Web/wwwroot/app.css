@@ -1378,3 +1378,12 @@ h1:focus { outline: none; }
     .score-pill { border: 1px solid #999 !important; background: #fff !important; }
     .media-grid { display: none !important; }
 }
+
+/* ===== Retouches : cases à cocher et barre de filtres ===== */
+.field input[type="checkbox"], .check input[type="checkbox"] { width: 16px; min-height: 0; height: 16px; padding: 0; accent-color: var(--pink); }
+.field .check { font-size: 13px; color: #cfccd2; margin-top: 26px; }
+.filter-bar input, .filter-bar select { height: 40px; font-size: 13px; }
+.filter-bar .check { font-size: 13px; }
+.compare-grid .check { font-size: 14px; }
+textarea.form-control { font-family: inherit; font-size: 14px; }
+.gallery-section + .gallery-section { margin-top: 28px; }

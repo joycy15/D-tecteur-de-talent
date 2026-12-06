@@ -3,6 +3,7 @@
 @attribute [Authorize(Roles = "Recruteur,Admin")]
 @using System.Security.Claims
 @using Microsoft.AspNetCore.Authorization
+@using TalentScout.Web.Models
 @using TalentScout.Web.Services
 @inject AuthenticationStateProvider Auth
 @inject SuiviService Suivi
@@ -19,7 +20,7 @@ else
         <tbody>
         @foreach (var f in _favoris)
         {
-            <tr><td><a href="joueurs/@f.Joueur.Id">@f.Joueur.NomComplet</a></td><td>@f.Joueur.Poste</td>
+            <tr><td><a href="joueurs/@f.Joueur.Id">@f.Joueur.NomComplet</a></td><td>@f.Joueur.Poste.Libelle()</td>
                 <td>@(f.Joueur.Score?.ToString("0.#") ?? "–")</td><td>@TendanceView.Fleche(f.Joueur.Tendance)</td><td>@f.Note</td></tr>
         }
         </tbody></table></div>

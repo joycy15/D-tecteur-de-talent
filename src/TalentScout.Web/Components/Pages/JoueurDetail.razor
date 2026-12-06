@@ -30,17 +30,14 @@ else
     var r = _fiche.Resume;
     <section class="intro">
         <div>
-            <div class="eyebrow"><span class="eyebrow-line"></span> @r.Poste.ToString().ToUpperInvariant() · @r.Club.ToUpperInvariant()</div>
+            <div class="eyebrow"><span class="eyebrow-line"></span> @r.Poste.Libelle().ToUpperInvariant() · @r.Club.ToUpperInvariant()</div>
             <h1>@r.NomComplet@if (r.Verifie) { <span class="badge-verifie">✓ Profil vérifié</span> }</h1>
             <p class="intro-copy">@r.Age ans · pied @r.PiedFort.ToLowerInvariant() · @r.Ville</p>
         </div>
     </section>
 
-    <div class="page-actions no-print"><button class="button button-quiet" onclick="window.print()">Exporter en PDF</button></div>
-
-    @if (_peutModifier || _admin)
-    {
-        <div class="page-actions no-print">
+    <div class="page-actions no-print">
+        <button class="button button-quiet" onclick="window.print()">Exporter en PDF</button>
             @if (_peutModifier)
             {
                 <a class="button button-primary" href="joueurs/@Id/match/nouveau">+ Ajouter un match</a>
@@ -60,7 +57,7 @@ else
                 }
             }
         </div>
-    }
+
 
     <div class="detail-grid">
         <div class="stat-card">
@@ -72,7 +69,7 @@ else
         </div>
         <div class="stat-card">
             <div><small>NIVEAU</small><strong>@(_fiche.Rang is null ? "–" : $"{_fiche.Rang}e sur {_fiche.NbPairs}")</strong></div>
-            <span class="stat-note">@r.Poste @_fiche.TrancheLibelle@(_fiche.ScoreMoyenPairs is null ? "" : $" · moyenne {_fiche.ScoreMoyenPairs:0.#}")</span>
+            <span class="stat-note">@r.Poste.Libelle() @_fiche.TrancheLibelle@(_fiche.ScoreMoyenPairs is null ? "" : $" · moyenne {_fiche.ScoreMoyenPairs:0.#}")</span>
         </div>
     </div>
 

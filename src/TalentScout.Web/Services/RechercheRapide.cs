@@ -74,7 +74,7 @@ public static class RechercheRapide
     public static string Resume(Criteres c)
     {
         var parts = new List<string>();
-        if (c.Poste is not null) parts.Add(c.Poste.ToString()!);
+        if (c.Poste is not null) parts.Add(c.Poste.Value.Libelle());
         if (c.Pied is not null) parts.Add("pied " + c.Pied.ToLowerInvariant());
         if (c.AgeMin is not null && c.AgeMax is not null && c.AgeMin == c.AgeMax) parts.Add($"{c.AgeMin} ans");
         else

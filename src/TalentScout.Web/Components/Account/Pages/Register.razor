@@ -41,7 +41,7 @@
             <div class="field"><label for="naissance">Date de naissance</label><InputDate @bind-Value="Input.DateNaissance" id="naissance" /></div>
             <div class="field"><label for="poste">Poste</label>
                 <InputSelect @bind-Value="Input.Poste" id="poste">
-                    @foreach (var p in Enum.GetValues<Poste>()) { <option value="@p">@p</option> }
+                    @foreach (var p in Enum.GetValues<Poste>()) { <option value="@p">@p.Libelle()</option> }
                 </InputSelect></div>
             <div class="field"><label for="pied">Pied fort</label>
                 <InputSelect @bind-Value="Input.PiedFort" id="pied">

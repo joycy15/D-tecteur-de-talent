@@ -3,17 +3,31 @@
 Application web de détection de talents de footballeurs (projet de groupe).
 C# : ASP.NET Core Blazor Server, Entity Framework Core, PostgreSQL.
 
-## Ce que fait l'application
+## Ce que fait l'application, par rôle
 
-- **Connexion** avec trois rôles : Joueur, Recruteur, Admin (ASP.NET Identity).
-- **Joueurs** : liste avec filtres (poste, âge, ville, pied fort, score, tendance, avec médias) et fiche détaillée.
+| | Joueur | Recruteur | Admin |
+| --- | --- | --- | --- |
+| Voir sa propre fiche, son score, son évolution, son niveau | oui | – | – |
+| Parcourir tous les joueurs (recherche, filtres, recherche rapide en une phrase) | non | oui | oui |
+| Comparer 2 ou 3 joueurs (IA) et générer une fiche résumé IA | non | oui | oui |
+| Conseils personnalisés (IA) | oui | – | – |
+| Ajouter un match, modifier une fiche | la sienne | celles qu'il a créées | toutes |
+| Créer un joueur | non | oui | oui |
+| Photos, vidéos, liens YouTube | les siens | ceux de ses fiches | tous |
+| Signaler un média | – | oui | – |
+| Favoris, notes privées, demande de contact | non | oui (compte validé) | oui |
+| Accepter ou refuser une demande de contact | oui | – | – |
+| Valider un recruteur, désactiver un compte, badge « vérifié », supprimer un joueur | non | non | oui |
+| Tableau de bord, modération des médias, toutes les demandes de contact | non | non | oui |
+
+Autres points :
+
 - **Score** : formule du membre 4 (note 45 %, contribution 20 %, temps de jeu 10 %, résultats 15 %, discipline 10 %), tendance (3 derniers matchs contre les précédents), rang parmi les joueurs du même poste et de la même tranche d'âge.
-- **Compte** : connexion par e-mail et mot de passe, inscription (joueur ou recruteur), mot de passe oublié par lien, comptes désactivables par l'administrateur (déconnexion immédiate), recruteurs validés par l'administrateur.
+- **Compte** : connexion par e-mail et mot de passe, inscription (joueur ou recruteur), mot de passe oublié par lien, comptes désactivables par l'administrateur (déconnexion immédiate).
+- **Médias** : import depuis l'ordinateur ou le téléphone, capture avec la caméra du navigateur, liens YouTube.
+- **IA** : Gemini si une clé est configurée, sinon repli automatique sur la tendance (signalé par un badge).
+- **Export PDF** : bouton « Exporter en PDF » sur une fiche (le navigateur propose « Enregistrer au format PDF »).
 - **Application Windows (WPF)** : `FootTalent/` est la version bureau de Travis, conservée pour mémoire. **L'application à présenter est le site Blazor** (`src/TalentScout.Web`).
-- **Recruteur** : favoris, note privée (visible par lui seul) et demande de contact depuis la fiche joueur ; pages Favoris et Contacts.
-- **Joueur** : page « Mon espace » (score, tendance, niveau comparé, évolution match par match, demandes de contact à accepter ou refuser).
-- **Médias** : photos et vidéos importées depuis l'ordinateur ou le téléphone, capture avec la caméra du navigateur, liens YouTube.
-- **IA** : fiche résumé d'un joueur (points forts, points faibles, points à vérifier, prochains matchs). Gemini si une clé est configurée, sinon repli automatique sur la tendance.
 
 ## Lancer le projet
 

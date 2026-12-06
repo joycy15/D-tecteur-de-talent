@@ -30,7 +30,7 @@
         <option value="">Tous les postes</option>
         @foreach (var p in Enum.GetValues<Poste>())
         {
-            <option value="@p">@p</option>
+            <option value="@p">@p.Libelle()</option>
         }
     </select>
     <select @bind="_ville" aria-label="Ville">
@@ -68,7 +68,7 @@ else
                     <tr>
                         <td><a href="joueurs/@j.Id">@j.NomComplet</a>@if (j.Verifie) { <span class="badge-verifie">✓</span> }</td>
                         <td>@j.Age</td>
-                        <td>@j.Poste</td>
+                        <td>@j.Poste.Libelle()</td>
                         <td>@j.Ville</td>
                         <td>@j.Club</td>
                         <td>@j.PiedFort</td>
