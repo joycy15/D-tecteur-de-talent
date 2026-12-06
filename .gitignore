@@ -1,0 +1,6 @@
+bin/
+obj/
+.vs/
+*.user
+TalentScout.Web/wwwroot/uploads/*
+!TalentScout.Web/wwwroot/uploads/.gitkeep

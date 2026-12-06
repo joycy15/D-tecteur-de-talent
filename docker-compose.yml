@@ -1,0 +1,16 @@
+# Lance PostgreSQL pour le développement : docker compose up -d
+services:
+  db:
+    image: postgres:17
+    container_name: talentscout-db
+    environment:
+      POSTGRES_DB: talentscout
+      POSTGRES_USER: talentscout
+      POSTGRES_PASSWORD: talentscout
+    ports:
+      - "5432:5432"
+    volumes:
+      - talentscout-data:/var/lib/postgresql/data
+
+volumes:
+  talentscout-data:
