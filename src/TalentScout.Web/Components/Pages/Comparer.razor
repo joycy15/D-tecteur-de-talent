@@ -1,0 +1,76 @@
+@page "/comparer"
+@rendermode InteractiveServer
+@attribute [Authorize(Roles = "Recruteur,Admin")]
+@using Microsoft.AspNetCore.Authorization
+@using TalentScout.Ai.Contracts
+@using TalentScout.Web.Services
+@inject JoueurService JoueurSvc
+@inject JoueurAiService Ia
+
+<PageTitle>Comparer des joueurs · Détecteur de talents</PageTitle>
+
+<section class="intro"><div><div class="eyebrow"><span class="eyebrow-line"></span> IA</div><h1>Comparer des <span>joueurs.</span></h1>
+    <p class="intro-copy">Choisissez 2 ou 3 joueurs : le score, la tendance et une synthèse de l'IA.</p></div></section>
+
+@if (_joueurs is null) { <p>Chargement…</p> }
+else
+{
+    <div class="compare-grid">
+        @foreach (var j in _joueurs)
+        {
+            <label class="check"><input type="checkbox" checked="@_choisis.Contains(j.Id)" disabled="@(!_choisis.Contains(j.Id) && _choisis.Count >= 3)" @onchange="e => Basculer(j.Id, (bool)e.Value!)" /> @j.NomComplet <small>(@j.Poste)</small></label>
+        }
+    </div>
+    <p class="quick-summary">@_choisis.Count joueur@(_choisis.Count > 1 ? "s" : "") choisi@(_choisis.Count > 1 ? "s" : "")</p>
+    <button class="button button-primary" disabled="@(_choisis.Count < 2 || _enCours)" @onclick="ComparerAsync">@(_enCours ? "Comparaison…" : "Comparer")</button>
+
+    @if (_selection.Count >= 2)
+    {
+        <div class="table-wrap" style="margin-top:18px"><table class="data-table">
+            <thead><tr><th></th>@foreach (var j in _selection) { <th>@j.NomComplet.ToUpperInvariant()</th> }</tr></thead>
+            <tbody>
+                <tr><td>Poste</td>@foreach (var j in _selection) { <td>@j.Poste</td> }</tr>
+                <tr><td>Âge</td>@foreach (var j in _selection) { <td>@j.Age ans</td> }</tr>
+                <tr><td>Pied fort</td>@foreach (var j in _selection) { <td>@j.PiedFort</td> }</tr>
+                <tr><td>Score</td>@foreach (var j in _selection) { <td><span class="score-pill">@(j.Score?.ToString("0.#") ?? "–")</span></td> }</tr>
+                <tr><td>Tendance</td>@foreach (var j in _selection) { <td>@TendanceView.Fleche(j.Tendance)</td> }</tr>
+                <tr><td>Matchs</td>@foreach (var j in _selection) { <td>@j.NbMatchs</td> }</tr>
+            </tbody></table></div>
+    }
+
+    @if (_rapport is not null)
+    {
+        <section class="ai-card">
+            <h3>Synthèse <span class="ai-badge">@(_rapport.IsFallback ? "calculée sur les scores" : "générée par l'IA")</span></h3>
+            <p>@_rapport.Synthesis</p>
+            <strong>Différences clés</strong>
+            <ul>@foreach (var d in _rapport.KeyDifferences) { <li>@d</li> }</ul>
+        </section>
+    }
+    @if (_message != "") { <div class="notice notice-error">@_message</div> }
+}
+
+@code {
+    private IReadOnlyList<JoueurResume>? _joueurs;
+    private readonly HashSet<int> _choisis = [];
+    private List<JoueurResume> _selection = [];
+    private PlayerComparisonReport? _rapport;
+    private bool _enCours;
+    private string _message = "";
+
+    protected override async Task OnInitializedAsync() => _joueurs = (await JoueurSvc.ListerAsync()).OrderBy(j => j.NomComplet).ToList();
+
+    private void Basculer(int id, bool coche) { if (coche) _choisis.Add(id); else _choisis.Remove(id); _rapport = null; _selection = []; }
+
+    private async Task ComparerAsync()
+    {
+        _enCours = true; _message = "";
+        try
+        {
+            _selection = _joueurs!.Where(j => _choisis.Contains(j.Id)).ToList();
+            _rapport = await Ia.ComparerAsync(_selection.Select(j => j.Id).ToList());
+            if (_rapport is null) _message = "Impossible de comparer ces joueurs.";
+        }
+        finally { _enCours = false; }
+    }
+}

@@ -8,6 +8,7 @@
 @inject AuthenticationStateProvider Auth
 @inject SuiviService Suivi
 @inject JoueurService JoueurSvc
+@inject JoueurAiService Ia
 
 <PageTitle>Mon espace · Détecteur de talents</PageTitle>
 
@@ -30,6 +31,26 @@ else
         <div class="stat-card"><div><small>NIVEAU</small><strong>@(_fiche.Rang is null ? "–" : $"{_fiche.Rang}e sur {_fiche.NbPairs}")</strong></div>
             <span class="stat-note">comparé aux @r.Poste.ToString().ToLowerInvariant()s @_fiche.TrancheLibelle@(_fiche.ScoreMoyenPairs is null ? "" : $" · moyenne {_fiche.ScoreMoyenPairs:0.#}")</span></div>
     </div>
+
+    <section class="ai-card">
+        <h3>Mes conseils
+            @if (_conseils is not null) { <span class="ai-badge">@(_conseils.IsFallback ? "calculés sur ma tendance" : "générés par l'IA")</span> }
+        </h3>
+        @if (_conseils is null)
+        {
+            <p class="intro-copy">Mes points forts, ce que je peux améliorer et mes prochains matchs.</p>
+            <button class="button button-primary" disabled="@_iaEnCours" @onclick="ConseilsAsync">@(_iaEnCours ? "Analyse…" : "Obtenir mes conseils")</button>
+        }
+        else
+        {
+            <strong>Mes points forts</strong>
+            <ul>@foreach (var x in _conseils.Strengths) { <li>@x</li> }</ul>
+            <strong>À améliorer</strong>
+            <ul>@foreach (var x in _conseils.Weaknesses) { <li>@x</li> }</ul>
+            <strong>Mes prochains matchs</strong>
+            <p>@_conseils.NextMatchesForecast</p>
+        }
+    </section>
 
     <section class="gallery-section">
         <div class="gallery-heading"><div><h2>Mon évolution</h2><p>Note de chaque match, du plus ancien au plus récent</p></div></div>
@@ -71,7 +92,15 @@ else
     private FicheJoueur? _fiche;
     private int _joueurId;
     private IReadOnlyList<DemandeContact> _demandes = [];
-    private bool _chargement = true;
+    private bool _chargement = true, _iaEnCours;
+    private TalentScout.Ai.Contracts.PlayerSummaryReport? _conseils;
+
+    private async Task ConseilsAsync()
+    {
+        _iaEnCours = true;
+        try { _conseils = await Ia.FicheResumeAsync(_joueurId); }
+        finally { _iaEnCours = false; }
+    }
 
     protected override async Task OnInitializedAsync()
     {

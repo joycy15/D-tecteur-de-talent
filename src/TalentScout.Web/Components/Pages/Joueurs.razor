@@ -17,6 +17,13 @@
     <a class="button button-primary add-button" href="joueurs/nouveau">+ Nouveau joueur</a>
 </section>
 
+<form class="quick-search" @onsubmit="AppliquerPhrase" @onsubmit:preventDefault>
+    <input @bind="_phrase" @bind:event="oninput" placeholder="Recherche rapide : milieu gaucher de moins de 17 ans à Douala, score d'au moins 60…" aria-label="Recherche rapide" />
+    <button type="submit" class="button button-primary">Rechercher</button>
+    @if (_resume != "") { <button type="button" class="button button-quiet" @onclick="Reinitialiser">Effacer</button> }
+</form>
+@if (_resume != "") { <p class="quick-summary">Filtres appliqués : <strong>@_resume</strong></p> }
+
 <div class="filter-bar">
     <input @bind="_recherche" @bind:event="oninput" placeholder="Rechercher un nom, un club…" aria-label="Rechercher" />
     <select @bind="_poste" aria-label="Poste">
@@ -82,6 +89,23 @@ else
     private double? _scoreMin;
     private int? _ageMin, _ageMax;
     private bool _hausse, _avecMedias;
+    private string _phrase = "", _resume = "";
+
+    private void AppliquerPhrase()
+    {
+        var c = RechercheRapide.Analyser(_phrase, _villes);
+        Reinitialiser();
+        _poste = c.Poste?.ToString() ?? ""; _pied = c.Pied ?? ""; _ville = c.Ville ?? "";
+        _ageMin = c.AgeMin; _ageMax = c.AgeMax; _scoreMin = c.ScoreMin; _hausse = c.Hausse; _avecMedias = c.AvecMedias;
+        _recherche = c.Texte;
+        _resume = c.EstVide ? "" : RechercheRapide.Resume(c);
+    }
+
+    private void Reinitialiser()
+    {
+        _poste = _pied = _ville = _recherche = _resume = "";
+        _ageMin = _ageMax = null; _scoreMin = null; _hausse = _avecMedias = false;
+    }
 
     protected override async Task OnInitializedAsync()
     {
