@@ -22,9 +22,10 @@ public static class Services
     /// <summary>Utilisateur connecté (null avant la connexion).</summary>
     public static Utilisateur? Moi { get; set; }
 
-    public static async Task InitialiserAsync()
+    public static async Task InitialiserAsync(string? chaine = null)
     {
         Config = Configuration.Charger();
+        if (chaine is not null) Config = new Configuration { ChaineConnexion = chaine, GeminiCle = Config.GeminiCle, GeminiModele = Config.GeminiModele };
         var options = new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(Config.ChaineConnexion, o => o.CommandTimeout(60)).Options;
         Db = () => new AppDbContext(options);
         await using (var ctx = Db()) await DonneesDemo.InitialiserAsync(ctx);

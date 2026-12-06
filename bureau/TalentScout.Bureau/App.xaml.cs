@@ -63,20 +63,26 @@ public partial class App : Application
             },
         };
         attente.Show();
-        try
+        // Connexion par défaut ; si elle échoue, on demande les réglages PostgreSQL (mot de passe de pgAdmin…)
+        // et on les mémorise pour ce PC (%LOCALAPPDATA%\TalentScout\connexion.txt).
+        string? chaine = null;
+        while (true)
         {
-            await Services.InitialiserAsync();
-        }
-        catch (Exception ex)
-        {
-            Noter(ex);
-            attente.Close();
-            MessageBox.Show(
-                "Impossible de joindre la base PostgreSQL centrale.\n\n" +
-                "Vérifie que PostgreSQL est démarré (docker compose up -d) et la chaîne « ConnectionStrings:Central » dans appsettings.json.\n\n" +
-                ex.GetBaseException().Message + $"\n\nDétails dans : {Journal}", "éclosion", MessageBoxButton.OK, MessageBoxImage.Error);
-            Shutdown();
-            return;
+            try
+            {
+                await Services.InitialiserAsync(chaine);
+                if (chaine is not null) Core.Configuration.EnregistrerConnexion(chaine);
+                break;
+            }
+            catch (Exception ex)
+            {
+                Noter(ex);
+                attente.Hide();
+                var reglage = new BaseWindow("Connexion impossible : " + ex.GetBaseException().Message);
+                if (reglage.ShowDialog() != true) { Shutdown(); return; }
+                chaine = reglage.Chaine;
+                attente.Show();
+            }
         }
         try
         {

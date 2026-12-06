@@ -15,13 +15,14 @@ un club, un recruteur ou un joueur voit les mêmes données depuis son propre PC
 
 ## Lancer (PowerShell, Windows)
 
-1. Démarrer PostgreSQL. Le plus simple, à la racine du dépôt : `docker compose up -d`
-   (utilisateur/mot de passe `talentscout`). Sinon, adapter la chaîne de connexion.
+1. Avoir PostgreSQL qui tourne : soit PostgreSQL installé sur le PC (avec pgAdmin), soit Docker (`docker compose up -d` à la racine).
 2. Lancer l'application :
    ```powershell
    dotnet run --project bureau/TalentScout.Bureau
    ```
-   Au premier lancement, la base `talentscout_bureau` est créée et remplie avec des données de démonstration.
+   Si la connexion par défaut échoue, une fenêtre demande le serveur, l'utilisateur (`postgres`) et son mot de passe
+   (celui choisi à l'installation de PostgreSQL). La base `eclosion` et les données de démonstration sont alors créées
+   automatiquement, et ces réglages sont mémorisés pour ce PC (`%LOCALAPPDATA%\TalentScout\connexion.txt`, à supprimer pour les redemander).
 
 La chaîne de connexion est dans `bureau/TalentScout.Bureau/appsettings.json`
 (`ConnectionStrings:Central`), ou dans la variable d'environnement `TALENTSCOUT_DB`.

@@ -29,10 +29,23 @@ public sealed class Configuration
         var defaut = new Configuration();
         return new Configuration
         {
-            ChaineConnexion = Env("TALENTSCOUT_DB") ?? Vide(chaine) ?? defaut.ChaineConnexion,
+            ChaineConnexion = Env("TALENTSCOUT_DB") ?? LireConnexionUtilisateur() ?? Vide(chaine) ?? defaut.ChaineConnexion,
             GeminiCle = Env("GEMINI_API_KEY") ?? cle ?? "",
             GeminiModele = Vide(modele) ?? defaut.GeminiModele,
         };
+    }
+
+    /// <summary>Connexion saisie dans l'appli au premier lancement (propre à ce PC, hors du dépôt).</summary>
+    public static readonly string FichierConnexion = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "TalentScout", "connexion.txt");
+
+    private static string? LireConnexionUtilisateur() =>
+        File.Exists(FichierConnexion) ? Vide(File.ReadAllText(FichierConnexion).Trim()) : null;
+
+    public static void EnregistrerConnexion(string chaine)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(FichierConnexion)!);
+        File.WriteAllText(FichierConnexion, chaine);
     }
 
     private static string? Lire(JsonElement racine, string section, string cle) =>
