@@ -1,6 +1,7 @@
 <UserControl x:Class="TalentScout.Bureau.Pages.FicheJoueurPage"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:o="clr-namespace:TalentScout.Bureau.Outils">
     <DockPanel>
         <!-- En-tête de la fiche -->
         <Border DockPanel.Dock="Top" Style="{StaticResource Carte}">
@@ -21,6 +22,31 @@
         </Border>
 
         <TabControl x:Name="Onglets" Margin="0,0,14,0" Background="White" BorderBrush="{StaticResource Bord}">
+            <TabItem Header="Score et classement">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="12">
+                        <WrapPanel x:Name="TuilesScore"/>
+                        <WrapPanel x:Name="TuilesRang"/>
+                        <TextBlock Text="Comparé à son club et à toute la base" Style="{StaticResource SousTitre}" Margin="0,6,0,10"/>
+                        <StackPanel x:Name="Comparaison" MaxWidth="720" HorizontalAlignment="Left" Width="720"/>
+                        <TextBlock Style="{StaticResource Discret}" FontSize="12" Margin="0,10,0,0"
+                                   Text="Score talent /100 = 70 % matchs (note 45 %, contribution 20 %, minutes 10 %, résultats 15 %, discipline 10 %) + 30 % tests physiques (dernier résultat de chaque critère)."/>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+            <TabItem Header="Courbes">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="12">
+                        <TextBlock Text="Matchs : note et forme" Style="{StaticResource SousTitre}"/>
+                        <o:Courbe x:Name="CourbeMatchs"/>
+                        <StackPanel Orientation="Horizontal" Margin="0,18,0,8">
+                            <TextBlock Text="Tests physiques :" Style="{StaticResource SousTitre}" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                            <ComboBox x:Name="CritereCourbe" Width="220" DisplayMemberPath="Libelle" SelectionChanged="CritereCourbe_Changed" Margin="0"/>
+                        </StackPanel>
+                        <o:Courbe x:Name="CourbeTests"/>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
             <TabItem Header="Matchs joués">
                 <DataGrid x:Name="GrilleMatchs" Margin="8">
                     <DataGrid.Columns>

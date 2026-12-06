@@ -1,5 +1,6 @@
 using System.Windows.Controls;
 using TalentScout.Bureau.Core.Models;
+using TalentScout.Bureau.Core.Services;
 using TalentScout.Bureau.Outils;
 
 namespace TalentScout.Bureau.Pages;
@@ -22,6 +23,22 @@ public partial class AccueilPage : UserControl
         {
             var c = await Services.Admin.ChiffresAsync();
             Tuiles.Children.Clear();
+            if (moi.Role == Role.Joueur && moi.JoueurId is { } id && await Services.Joueurs.ChargerAsync(id) is { } j)
+            {
+                var score = Classements.Calculer(j);
+                var pos = await Services.Classement.PositionAsync(id);
+                Tuiles.Children.Add(Ui.Tuile("Mon score talent", score.Talent?.ToString("0.0") ?? "—", "Rouge", "sur 100"));
+                Tuiles.Children.Add(Ui.Tuile("Rang dans mon club", pos.RangClub is { } rc ? $"{rc} / {pos.TailleClub}" : "—", "Bleu"));
+                Tuiles.Children.Add(Ui.Tuile("Rang dans la base", pos.RangBase is { } rb ? $"{rb} / {pos.TailleBase}" : "—", "Rouge"));
+                Tuiles.Children.Add(Ui.Tuile("Parmi mes pairs", pos.RangPairs is { } rp ? $"{rp} / {pos.TaillePairs}" : "—", "Bleu", pos.LibellePairs));
+                return;
+            }
+            if (moi.Role == Role.Club)
+            {
+                var top = (await Services.Classement.ClassementAsync(moi, new FiltreClassement(moi.ClubId))).Take(3).ToList();
+                foreach (var (l, i) in top.Select((l, i) => (l, i)))
+                    Tuiles.Children.Add(Ui.Tuile($"Top {i + 1} du club", l.TalentTexte, i % 2 == 0 ? "Rouge" : "Bleu", l.Nom));
+            }
             Tuiles.Children.Add(Ui.Tuile("Clubs", c.Clubs.ToString(), "Bleu"));
             Tuiles.Children.Add(Ui.Tuile("Joueurs", c.Joueurs.ToString(), "Rouge"));
             Tuiles.Children.Add(Ui.Tuile("Matchs joués", c.Matchs.ToString(), "Bleu"));

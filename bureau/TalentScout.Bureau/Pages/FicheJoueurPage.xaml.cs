@@ -25,6 +25,8 @@ public partial class FicheJoueurPage : UserControl
         InitializeComponent();
         _id = joueurId;
         TypeTest.ItemsSource = CriteresTests.Tous;
+        CritereCourbe.ItemsSource = CriteresTests.Tous;
+        CritereCourbe.SelectedIndex = 0;
         TypeTest.SelectedIndex = 0;
         DateTest.SelectedDate = DateTime.Today;
         Loaded += async (_, _) => await ChargerAsync();
@@ -57,8 +59,76 @@ public partial class FicheJoueurPage : UserControl
         await ApresChargementAsync(j);
     }
 
-    /// <summary>Complété aux étapes suivantes (score, classements, courbes, propositions).</summary>
-    private Task ApresChargementAsync(Joueur j) => Task.CompletedTask;
+    /// <summary>Score, rangs, comparaison et courbes.</summary>
+    private async Task ApresChargementAsync(Joueur j)
+    {
+        var score = Classements.Calculer(j);
+        TuilesScore.Children.Clear();
+        TuilesScore.Children.Add(Ui.Tuile("Score talent", Texte(score.Talent), "Rouge", "sur 100"));
+        TuilesScore.Children.Add(Ui.Tuile("Score des matchs", Texte(score.Matchs), "Bleu", $"{score.NbMatchs} matchs · {score.Buts} buts · {score.Passes} passes D."));
+        TuilesScore.Children.Add(Ui.Tuile("Tests physiques", Texte(score.Tests), "Bleu", "dernier test de chaque critère"));
+        TuilesScore.Children.Add(Ui.Tuile("Tendance", score.Tendance switch { Tendance.Hausse => "▲", Tendance.Baisse => "▼", _ => "—" },
+            score.Tendance == Tendance.Baisse ? "Rouge" : "Bleu",
+            score.Tendance switch { Tendance.Hausse => "en hausse sur les derniers matchs", Tendance.Baisse => "en baisse sur les derniers matchs", _ => "au moins 4 matchs nécessaires" }));
+
+        var pos = await Services.Classement.PositionAsync(j.Id);
+        TuilesRang.Children.Clear();
+        TuilesRang.Children.Add(Ui.Tuile("Rang dans son club", Rang(pos.RangClub, pos.TailleClub), "Rouge", j.Club?.Nom));
+        TuilesRang.Children.Add(Ui.Tuile("Rang dans toute la base", Rang(pos.RangBase, pos.TailleBase), "Bleu", "tous les joueurs"));
+        TuilesRang.Children.Add(Ui.Tuile("Rang parmi ses pairs", Rang(pos.RangPairs, pos.TaillePairs), "Rouge", pos.LibellePairs));
+
+        var (club, toute) = await Services.Classement.MoyennesAsync(j.ClubId);
+        Comparaison.Children.Clear();
+        Comparaison.Children.Add(Legende());
+        Barres("Score talent", score.Talent, club.Talent, toute.Talent, 100);
+        Barres("Score des matchs", score.Matchs, club.Matchs, toute.Matchs, 100);
+        Barres("Tests physiques", score.Tests, club.Tests, toute.Tests, 100);
+        Barres("Note moyenne /10", score.NoteMoyenne, club.NoteMoyenne, toute.NoteMoyenne, 10);
+        Barres("Buts", score.Buts, club.Buts, toute.Buts, Math.Max(1, new[] { score.Buts, club.Buts, toute.Buts }.Max()));
+        Barres("Passes décisives", score.Passes, club.Passes, toute.Passes, Math.Max(1, new[] { score.Passes, club.Passes, toute.Passes }.Max()));
+
+        CourbeMatchs.Afficher([
+            new Serie("Note du match (x10)", Classements.CourbeNotes(j).Select(p => p with { Valeur = p.Valeur * 10 }).ToList(), Ui.Pinceau("Rouge")),
+            new Serie("Score de forme (5 derniers matchs)", Classements.CourbeScoreMatchs(j), Ui.Pinceau("Bleu")),
+        ], 0, 100);
+        CritereCourbe_Changed(this, null!);
+    }
+
+    private static string Texte(double? v) => v?.ToString("0.0") ?? "—";
+    private static string Rang(int? rang, int taille) => rang is null ? "—" : $"{rang}{(rang == 1 ? "er" : "e")} / {taille}";
+
+    private static StackPanel Legende()
+    {
+        var p = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 10) };
+        foreach (var (nom, couleur) in new[] { ("Joueur", "Rouge"), ("Moyenne du club", "Bleu"), ("Moyenne de la base", "Discret") })
+            p.Children.Add(new TextBlock { Text = "■ " + nom, Foreground = Ui.Pinceau(couleur), Margin = new Thickness(0, 0, 18, 0), FontWeight = FontWeights.SemiBold });
+        return p;
+    }
+
+    /// <summary>Trois barres horizontales : joueur, moyenne du club, moyenne de la base.</summary>
+    private void Barres(string titre, double? joueur, double? club, double? toute, double max)
+    {
+        var bloc = new StackPanel { Margin = new Thickness(0, 0, 0, 12) };
+        bloc.Children.Add(new TextBlock { Text = titre, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 4) });
+        foreach (var (valeur, couleur) in new[] { (joueur, "Rouge"), (club, "Bleu"), (toute, "Discret") })
+        {
+            var ligne = new DockPanel { Margin = new Thickness(0, 1, 0, 1) };
+            var texte = new TextBlock { Text = valeur?.ToString("0.#") ?? "—", Width = 50, TextAlignment = TextAlignment.Right, FontSize = 12 };
+            DockPanel.SetDock(texte, Dock.Right);
+            ligne.Children.Add(texte);
+            var largeur = Math.Clamp((valeur ?? 0) / max, 0, 1) * 640;
+            ligne.Children.Add(new Border { Height = 10, Width = Math.Max(2, largeur), CornerRadius = new CornerRadius(5), Background = Ui.Pinceau(couleur), HorizontalAlignment = HorizontalAlignment.Left });
+            bloc.Children.Add(ligne);
+        }
+        Comparaison.Children.Add(bloc);
+    }
+
+    private void CritereCourbe_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (_joueur is null || CritereCourbe.SelectedItem is not CritereTest c) return;
+        CourbeTests.Afficher([new Serie($"{c.Libelle} ({c.Unite}{(c.PlusPetitEstMieux ? ", plus bas = mieux" : "")})",
+            Classements.CourbeTest(_joueur, c.Type), Ui.Pinceau("Bleu"))], unite: c.Unite);
+    }
 
     private static Border Badge(string texte, string fond, string couleur) => new()
     {

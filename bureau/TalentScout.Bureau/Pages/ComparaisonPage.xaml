@@ -1,0 +1,35 @@
+<UserControl x:Class="TalentScout.Bureau.Pages.ComparaisonPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:o="clr-namespace:TalentScout.Bureau.Outils">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel>
+            <Border Style="{StaticResource Carte}">
+                <WrapPanel>
+                    <StackPanel Margin="0,0,14,0"><Label Content="Joueur A" Foreground="{StaticResource Rouge}"/><ComboBox x:Name="JoueurA" Width="240" DisplayMemberPath="Libelle" SelectionChanged="Comparer"/></StackPanel>
+                    <StackPanel Margin="0,0,14,0"><Label Content="Joueur B" Foreground="{StaticResource Bleu}"/><ComboBox x:Name="JoueurB" Width="240" DisplayMemberPath="Libelle" SelectionChanged="Comparer"/></StackPanel>
+                    <StackPanel x:Name="ZoneIa" Orientation="Horizontal" VerticalAlignment="Center"/>
+                </WrapPanel>
+            </Border>
+            <Border Style="{StaticResource Carte}">
+                <DataGrid x:Name="Grille" HeadersVisibility="Column">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Critère" Binding="{Binding Critere}" Width="2*"/>
+                        <DataGridTextColumn Header="Joueur A" Binding="{Binding A}" Width="*" FontWeight="SemiBold"/>
+                        <DataGridTextColumn Header="Joueur B" Binding="{Binding B}" Width="*" FontWeight="SemiBold"/>
+                        <DataGridTextColumn Header="Avantage" Binding="{Binding Avantage}" Width="1.5*"/>
+                    </DataGrid.Columns>
+                </DataGrid>
+            </Border>
+            <Border Style="{StaticResource Carte}">
+                <StackPanel>
+                    <TextBlock Text="Notes de match (x10)" Style="{StaticResource SousTitre}"/>
+                    <o:Courbe x:Name="CourbeNotes"/>
+                </StackPanel>
+            </Border>
+            <Border x:Name="CarteIa" Style="{StaticResource Carte}" Visibility="Collapsed">
+                <TextBlock x:Name="TexteIa" TextWrapping="Wrap"/>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>
