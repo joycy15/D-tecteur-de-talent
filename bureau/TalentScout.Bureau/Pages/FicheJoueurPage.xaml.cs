@@ -109,6 +109,11 @@ public partial class FicheJoueurPage : UserControl
             };
             ActionsExternes.Children.Add(proposer);
         }
+        var conseils = _moi.JoueurId == j.Id || Droits.EstStaffDuClub(_moi, j.ClubId);
+        var ia = new Button { Content = conseils ? "✨ Conseils IA" : "✨ Fiche résumé IA", Margin = new Thickness(0, 0, 0, 8) };
+        ia.Click += async (_, _) => Ui.AfficherIa(conseils ? $"Conseils pour {j.NomComplet}" : $"Fiche résumé de {j.NomComplet}",
+            await Ui.AvecAttente(() => conseils ? Services.Ia.ConseilsJoueurAsync(j) : Services.Ia.FicheResumeAsync(j)));
+        ActionsExternes.Children.Add(ia);
         if (_moi.Role == Role.Recruteur)
         {
             var favori = new Button { Style = (Style)FindResource("BoutonClair"), Margin = new Thickness(0) };

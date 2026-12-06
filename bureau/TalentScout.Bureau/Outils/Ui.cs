@@ -23,6 +23,35 @@ public static class Ui
         return new Border { Style = (Style)Application.Current.FindResource("Carte"), Width = 210, Child = pile };
     }
 
+    /// <summary>Fenêtre de réponse de l'IA (avec la mention « réponse de secours » si l'IA n'est pas configurée).</summary>
+    public static void AfficherIa(string titre, TalentScout.Bureau.Core.Services.ReponseIa r)
+    {
+        var pile = new StackPanel { Margin = new Thickness(22) };
+        pile.Children.Add(new TextBlock { Text = "✨ " + titre, Style = (Style)Application.Current.FindResource("SousTitre") });
+        pile.Children.Add(new TextBlock { Text = r.Texte, TextWrapping = TextWrapping.Wrap, LineHeight = 22 });
+        pile.Children.Add(new TextBlock
+        {
+            Text = r.Repli ? "Réponse de secours calculée par des règles (aucune clé Gemini configurée ou IA injoignable)."
+                           : "Réponse générée par l'IA (Gemini). Elle aide à décider : vérifie toujours avec les données.",
+            Style = (Style)Application.Current.FindResource("Discret"), FontSize = 12, Margin = new Thickness(0, 16, 0, 0),
+        });
+        new Window
+        {
+            Title = "Assistant IA", Width = 560, SizeToContent = SizeToContent.Height, MaxHeight = 700,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner, Owner = MainWindow.Courante,
+            Background = Pinceau("Page"), FontFamily = new FontFamily("Segoe UI"), FontSize = 14,
+            Content = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Content = new Border { Style = (Style)Application.Current.FindResource("Carte"), Margin = new Thickness(16), Child = pile } },
+        }.ShowDialog();
+    }
+
+    /// <summary>Lance une demande à l'IA avec le curseur d'attente.</summary>
+    public static async Task<T> AvecAttente<T>(Func<Task<T>> action)
+    {
+        System.Windows.Input.Mouse.OverrideCursor = System.Windows.Input.Cursors.Wait;
+        try { return await action(); }
+        finally { System.Windows.Input.Mouse.OverrideCursor = null; }
+    }
+
     public static void Info(string message) => MessageBox.Show(message, "TalentScout", MessageBoxButton.OK, MessageBoxImage.Information);
     public static void Erreur(string message) => MessageBox.Show(message, "TalentScout", MessageBoxButton.OK, MessageBoxImage.Warning);
     public static bool Confirmer(string question) =>

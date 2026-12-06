@@ -40,12 +40,42 @@ Pour une vraie base centrale, chaque poste met l'adresse du même serveur Postgr
 
 Un joueur crée son compte avec l'e-mail que son club a saisi sur sa fiche.
 
+## Ce que fait chaque écran
+
+- **Joueurs** (club) : inscription avec photo, visibilité pour les recruteurs, fiche avec matchs joués, tests physiques datés
+  (vitesse 30 m, endurance, détente, frappe, passes, dribble), score, rangs et courbes.
+- **Matchs** : un match oppose deux clubs. Liste filtrable (championnat, saison, club, dates, état) ; détail en onglets :
+  feuille de match (seuls les joueurs qui ont joué ont une ligne), chronologie (buts, passes décisives, cartons avec motif…),
+  statistiques des deux équipes face à face, vidéos (lien YouTube ou fichier importé), notes.
+- **Classement** : score talent par club ou sur toute la base, filtres poste / âge / score minimum.
+- **Comparer** : deux joueurs côte à côte (statistiques, tests, courbes).
+- **Propositions** : un club ou un recruteur (même indépendant) envoie un essai, un prêt, un transfert ou une prise de contact ;
+  le joueur accepte, refuse ou signale ; l'admin modère les signalements.
+
+**Score talent /100** = 70 % score des matchs (formule du membre 4 : note 45 %, contribution 20 %, minutes 10 %,
+résultats 15 %, discipline 10 %) + 30 % tests physiques (dernier résultat de chaque critère, noté sur 100).
+
+## IA (Gemini)
+
+Mettre la clé dans `appsettings.json` (`Gemini:ApiKey`) ou dans la variable d'environnement `GEMINI_API_KEY`.
+Sans clé, chaque bouton ✨ donne une **réponse de secours** calculée par des règles (l'appli marche quand même).
+
+| Rôle | Aide de l'IA |
+|---|---|
+| Joueur | conseils d'entraînement et potentiel (fiche ou « Ma fiche ») |
+| Club | résumé de l'effectif (« Mes joueurs »), comparaison commentée (« Comparer ») |
+| Recruteur | recherche en langage naturel (« Classement »), fiche résumé d'un joueur |
+| Admin | analyse du risque d'une proposition signalée (« Modération ») |
+
+L'IA aide la décision, elle ne la prend pas : elle remplit des filtres ou écrit un avis, l'utilisateur décide.
+
 ## Générer le .exe
 
 ```powershell
-dotnet publish bureau/TalentScout.Bureau -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o publication
+dotnet publish bureau/TalentScout.Bureau -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publication
 ```
 Le fichier `publication/TalentScout.exe` (avec `appsettings.json` à côté) se lance sans installer .NET.
+Pour l'installer sur un autre PC, copier le dossier `publication` et mettre dans `appsettings.json` l'adresse du serveur PostgreSQL commun.
 
 ## Tests
 

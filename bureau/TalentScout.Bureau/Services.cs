@@ -17,6 +17,7 @@ public static class Services
     public static MatchService Matchs { get; private set; } = null!;
     public static ClassementService Classement { get; private set; } = null!;
     public static PropositionService Propositions { get; private set; } = null!;
+    public static IaService Ia { get; private set; } = null!;
 
     /// <summary>Utilisateur connecté (null avant la connexion).</summary>
     public static Utilisateur? Moi { get; set; }
@@ -33,5 +34,6 @@ public static class Services
         Matchs = new MatchService(Db);
         Classement = new ClassementService(Db);
         Propositions = new PropositionService(Db);
+        Ia = new IaService(Config);
     }
 }

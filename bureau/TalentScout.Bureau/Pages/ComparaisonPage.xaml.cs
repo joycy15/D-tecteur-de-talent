@@ -18,6 +18,15 @@ public partial class ComparaisonPage : UserControl
     public ComparaisonPage()
     {
         InitializeComponent();
+        var bouton = new Button { Content = "✨ Commentaire IA", Margin = new Thickness(0, 18, 0, 0) };
+        bouton.Click += async (_, _) =>
+        {
+            if (A is null || B is null) return;
+            var r = await Ui.AvecAttente(() => Services.Ia.ComparerAsync(A, B));
+            TexteIa.Text = "✨ " + r.Texte + (r.Repli ? "\n\n(Réponse de secours : aucune clé Gemini configurée.)" : "\n\n(Généré par l'IA : à vérifier avec les données.)");
+            CarteIa.Visibility = Visibility.Visible;
+        };
+        ZoneIa.Children.Add(bouton);
         Loaded += async (_, _) =>
         {
             if (JoueurA.ItemsSource is not null) return;

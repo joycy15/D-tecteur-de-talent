@@ -89,6 +89,12 @@ public partial class PropositionsPage : UserControl
         await ChargerAsync();
     }
 
+    private async void AnalyseIa_Click(object sender, RoutedEventArgs e)
+    {
+        if (Selection is not { } p) return;
+        Ui.AfficherIa("Aide à la modération", await Ui.AvecAttente(() => Services.Ia.AnalyseModerationAsync(p.Message, p.Expediteur)));
+    }
+
     private void Fiche_Click(object sender, RoutedEventArgs e)
     {
         if (Selection is { } p) FicheJoueurPage.Ouvrir(p.JoueurId);

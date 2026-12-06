@@ -21,6 +21,7 @@ public partial class JoueursPage : UserControl
         Poste.ItemsSource = new[] { "Tous" }.Concat(JoueurService.Postes).ToList();
         Poste.SelectedIndex = 0;
         BoutonAjouter.Visibility = _moi.Role is Role.Club or Role.Admin ? Visibility.Visible : Visibility.Collapsed;
+        BoutonResumeIa.Visibility = monEffectif ? Visibility.Visible : Visibility.Collapsed;
         BlocClub.Visibility = monEffectif ? Visibility.Collapsed : Visibility.Visible;
         Loaded += async (_, _) =>
         {
@@ -53,6 +54,13 @@ public partial class JoueursPage : UserControl
     {
         if (Grille.SelectedItem is Joueur j) FicheJoueurPage.Ouvrir(j.Id);
         else if (sender is Button) Ui.Erreur("Sélectionne un joueur dans la liste.");
+    }
+
+    private async void ResumeIa_Click(object sender, RoutedEventArgs e)
+    {
+        var effectif = await Services.Classement.ClassementAsync(_moi, new FiltreClassement(_moi.ClubId));
+        Ui.AfficherIa($"Résumé de l'effectif — {_moi.Club?.Nom}",
+            await Ui.AvecAttente(() => Services.Ia.ResumeEffectifAsync(_moi.Club?.Nom ?? "", effectif)));
     }
 
     private async void Ajouter_Click(object sender, RoutedEventArgs e)

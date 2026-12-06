@@ -17,6 +17,7 @@ public partial class ClassementPage : UserControl
         InitializeComponent();
         Poste.ItemsSource = new[] { "Tous" }.Concat(JoueurService.Postes).ToList();
         Poste.SelectedIndex = 0;
+        BlocIa.Visibility = _moi.Role == Role.Joueur ? Visibility.Collapsed : Visibility.Visible;
         Loaded += async (_, _) =>
         {
             if (!_pret)
@@ -46,6 +47,21 @@ public partial class ClassementPage : UserControl
     private async void Filtrer(object sender, RoutedEventArgs e)
     {
         if (_pret) await ChargerAsync();
+    }
+
+    /// <summary>Recherche en langage naturel : l'IA remplit les filtres, le recruteur garde la main.</summary>
+    private async void RechercheIa_Click(object sender, RoutedEventArgs e)
+    {
+        if (string.IsNullOrWhiteSpace(DemandeIa.Text)) return;
+        var r = await Ui.AvecAttente(() => Services.Ia.RechercheNaturelleAsync(DemandeIa.Text));
+        _pret = false;
+        Poste.SelectedItem = r.Poste ?? "Tous";
+        AgeMin.Text = r.AgeMin?.ToString() ?? ""; AgeMax.Text = r.AgeMax?.ToString() ?? ""; ScoreMin.Text = r.ScoreMin?.ToString() ?? "";
+        Perimetre.SelectedIndex = 0;
+        _pret = true;
+        ExplicationIa.Text = "✨ " + r.Explication + (r.Repli ? " (analyse simple, sans clé Gemini)" : "");
+        ExplicationIa.Visibility = Visibility.Visible;
+        await ChargerAsync();
     }
 
     private void Ouvrir_Click(object sender, RoutedEventArgs e)
