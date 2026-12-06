@@ -1,0 +1,48 @@
+@page "/notifications"
+@rendermode InteractiveServer
+@attribute [Authorize]
+@using System.Security.Claims
+@using Microsoft.AspNetCore.Authorization
+@using TalentScout.Web.Models
+@using TalentScout.Web.Services
+@inject AuthenticationStateProvider Auth
+@inject NotificationService Notifications
+@inject NavigationManager Nav
+
+<PageTitle>Notifications · Détecteur de talents</PageTitle>
+<section class="intro"><div><div class="eyebrow"><span class="eyebrow-line"></span> MESSAGES</div><h1>Notifications</h1>
+    <p class="intro-copy">Ce qui s'est passé sur votre compte.</p></div>
+    @if (_liste.Any(n => !n.Lue)) { <button class="button button-quiet add-button" @onclick="TouteLuesAsync">Tout marquer comme lu</button> }
+</section>
+
+@if (_liste.Count == 0) { <div class="notice">Aucune notification pour le moment.</div> }
+else
+{
+    <ul class="notif-list">
+        @foreach (var n in _liste)
+        {
+            <li class="@(n.Lue ? "" : "non-lue")">
+                <div><strong>@n.Texte</strong><small>@n.Date.ToLocalTime().ToString("dd/MM/yyyy HH:mm")</small></div>
+                <div class="row-actions">
+                    @if (n.Lien is not null) { <button class="button button-quiet" @onclick="() => OuvrirAsync(n)">Ouvrir</button> }
+                    @if (!n.Lue) { <button class="button button-quiet" @onclick="() => LireAsync(n)">Marquer comme lu</button> }
+                </div>
+            </li>
+        }
+    </ul>
+}
+
+@code {
+    private IReadOnlyList<Notification> _liste = [];
+    private string _id = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        _id = (await Auth.GetAuthenticationStateAsync()).User.FindFirstValue(ClaimTypes.NameIdentifier) ?? "";
+        _liste = await Notifications.ListerAsync(_id);
+    }
+
+    private async Task LireAsync(Notification n) { await Notifications.MarquerLueAsync(_id, n.Id); _liste = await Notifications.ListerAsync(_id); Nav.Refresh(forceReload: true); }
+    private async Task OuvrirAsync(Notification n) { await Notifications.MarquerLueAsync(_id, n.Id); Nav.NavigateTo(n.Lien!, forceLoad: true); }
+    private async Task TouteLuesAsync() { await Notifications.MarquerToutesLuesAsync(_id); Nav.Refresh(forceReload: true); }
+}

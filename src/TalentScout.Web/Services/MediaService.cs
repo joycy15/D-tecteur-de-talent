@@ -9,7 +9,7 @@ namespace TalentScout.Web.Services;
 /// <summary>Un média tel que l'affiche la galerie.</summary>
 public sealed record MediaAsset(string Id, string PlayerName, string Title, MediaKind Kind, string Url, DateTimeOffset CreatedAtUtc, bool Signale = false);
 
-public sealed class MediaService(IDbContextFactory<ApplicationDbContext> factory, IWebHostEnvironment environment)
+public sealed class MediaService(IDbContextFactory<ApplicationDbContext> factory, IWebHostEnvironment environment, NotificationService notifications)
 {
     private const long MaxPhotoBytes = 15 * 1024 * 1024;
     private const long MaxVideoBytes = 200 * 1024 * 1024;
@@ -100,6 +100,7 @@ public sealed class MediaService(IDbContextFactory<ApplicationDbContext> factory
         if (media is null) return;
         media.Signale = true;
         await db.SaveChangesAsync();
+        await notifications.CreerPourRoleAsync(Roles.Admin, $"Un média a été signalé : « {media.Titre} ».", "admin/moderation");
     }
 
     /// <summary>Administrateur : le signalement est écarté, le média reste en ligne.</summary>

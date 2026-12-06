@@ -1387,3 +1387,10 @@ h1:focus { outline: none; }
 .compare-grid .check { font-size: 14px; }
 textarea.form-control { font-family: inherit; font-size: 14px; }
 .gallery-section + .gallery-section { margin-top: 28px; }
+
+/* ===== Notifications ===== */
+.badge-count { margin-left: auto; min-width: 20px; padding: 1px 7px; border-radius: 999px; background: var(--pink); color: #1a0b12; font-size: 11px; font-weight: 700; text-align: center; }
+.notif-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; max-width: 860px; }
+.notif-list li { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 14px 16px; background: var(--panel); border: 1px solid var(--border); border-radius: 12px; }
+.notif-list li.non-lue { border-color: var(--pink); background: #1d1519; }
+.notif-list small { display: block; color: var(--muted); font-size: 12px; margin-top: 4px; font-weight: 400; }

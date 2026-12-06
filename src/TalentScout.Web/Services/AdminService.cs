@@ -9,7 +9,7 @@ public sealed record LigneUtilisateur(string Id, string Nom, string Email, strin
 public sealed record StatsAdmin(int Joueurs, int Recruteurs, int RecruteursAValider, int ComptesDesactives, int Matchs, int Medias, int MediasSignales, int DemandesEnAttente);
 
 /// <summary>Gestion des comptes par l'administrateur (activer / désactiver, valider un recruteur).</summary>
-public sealed class AdminService(UserManager<ApplicationUser> users, IDbContextFactory<ApplicationDbContext> factory)
+public sealed class AdminService(UserManager<ApplicationUser> users, IDbContextFactory<ApplicationDbContext> factory, NotificationService notifications)
 {
     public async Task<IReadOnlyList<LigneUtilisateur>> ListerAsync()
     {
@@ -31,6 +31,7 @@ public sealed class AdminService(UserManager<ApplicationUser> users, IDbContextF
         user.Actif = actif;
         await users.UpdateAsync(user);
         if (!actif) await users.UpdateSecurityStampAsync(user); // invalide les sessions ouvertes
+        else await notifications.CreerAsync(user.Id, "Votre compte a été réactivé par un administrateur.");
         return (true, actif ? $"{user.NomAffiche} peut de nouveau se connecter." : $"{user.NomAffiche} ne peut plus se connecter.");
     }
 
@@ -55,6 +56,7 @@ public sealed class AdminService(UserManager<ApplicationUser> users, IDbContextF
         if (user is null || !await users.IsInRoleAsync(user, Roles.Recruteur)) return false;
         user.Valide = true;
         await users.UpdateAsync(user);
+        await notifications.CreerAsync(user.Id, "Votre compte recruteur a été validé : vous pouvez maintenant demander des contacts.", "joueurs");
         return true;
     }
 }

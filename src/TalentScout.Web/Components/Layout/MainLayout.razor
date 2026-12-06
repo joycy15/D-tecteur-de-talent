@@ -1,6 +1,8 @@
 @inherits LayoutComponentBase
 @implements IDisposable
 @inject NavigationManager NavigationManager
+@inject AuthenticationStateProvider AuthState
+@inject TalentScout.Web.Services.NotificationService Notifications
 
 <div class="app-shell">
     <aside class="sidebar">
@@ -26,6 +28,9 @@
         <AuthorizeView Roles="Recruteur,Admin">
             <NavLink class="side-link" href="favoris"><span class="side-icon">★</span> Favoris</NavLink>
             <NavLink class="side-link" href="contacts"><span class="side-icon">✉</span> Contacts</NavLink>
+        </AuthorizeView>
+        <AuthorizeView>
+            <NavLink class="side-link" href="notifications"><span class="side-icon">🔔</span> Notifications @if (_nonLues > 0) { <span class="badge-count">@_nonLues</span> }</NavLink>
         </AuthorizeView>
         <AuthorizeView Roles="Admin">
             <div class="side-label">GESTION</div>
@@ -71,16 +76,27 @@
 @code {
     private string? currentUrl;
 
-    protected override void OnInitialized()
+    private int _nonLues;
+
+    protected override async Task OnInitializedAsync()
     {
         currentUrl = NavigationManager.ToBaseRelativePath(NavigationManager.Uri);
         NavigationManager.LocationChanged += OnLocationChanged;
+        await ActualiserAsync();
     }
 
-    private void OnLocationChanged(object? sender, LocationChangedEventArgs e)
+    private async void OnLocationChanged(object? sender, LocationChangedEventArgs e)
     {
         currentUrl = NavigationManager.ToBaseRelativePath(e.Location);
-        StateHasChanged();
+        await ActualiserAsync();
+        await InvokeAsync(StateHasChanged);
+    }
+
+    private async Task ActualiserAsync()
+    {
+        var user = (await AuthState.GetAuthenticationStateAsync()).User;
+        var id = user.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+        _nonLues = id is null ? 0 : await Notifications.NombreNonLuesAsync(id);
     }
 
     private static string Espace(System.Security.Claims.ClaimsPrincipal u) =>

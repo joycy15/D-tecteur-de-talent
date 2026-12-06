@@ -73,6 +73,7 @@ builder.Services.AddScoped<MediaService>();
 builder.Services.AddScoped<JoueurAiService>();
 builder.Services.AddScoped<SuiviService>();
 builder.Services.AddScoped<AdminService>();
+builder.Services.AddScoped<NotificationService>();
 builder.Services.AddScoped<EditionService>();
 builder.Services.Configure<FormOptions>(options => options.MultipartBodyLengthLimit = 210L * 1024 * 1024);
 

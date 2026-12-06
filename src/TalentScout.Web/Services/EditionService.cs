@@ -36,7 +36,7 @@ public sealed class MatchForm
 }
 
 /// <summary>Création et modification des joueurs et de leurs matchs, avec contrôle des droits et des valeurs.</summary>
-public sealed class EditionService(IDbContextFactory<ApplicationDbContext> factory)
+public sealed class EditionService(IDbContextFactory<ApplicationDbContext> factory, NotificationService notifications)
 {
     public static readonly string[] Pieds = ["Droit", "Gauche", "Les deux"];
 
@@ -149,6 +149,7 @@ public sealed class EditionService(IDbContextFactory<ApplicationDbContext> facto
         if (j is null) return false;
         j.Verifie = verifie;
         await db.SaveChangesAsync();
+        if (verifie) await notifications.CreerAsync(j.UserId, "Votre profil a reçu le badge « vérifié ».", "mon-espace");
         return true;
     }
 

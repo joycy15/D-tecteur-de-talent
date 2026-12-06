@@ -465,6 +465,38 @@ namespace TalentScout.Web.Data.Migrations
                     b.ToTable("Notes");
                 });
 
+            modelBuilder.Entity("TalentScout.Web.Models.Notification", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("Date")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Lien")
+                        .HasColumnType("text");
+
+                    b.Property<bool>("Lue")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Texte")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "Lue");
+
+                    b.ToTable("Notifications");
+                });
+
             modelBuilder.Entity("TalentScout.Web.Models.PerformanceMatch", b =>
                 {
                     b.Property<int>("Id")

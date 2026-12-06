@@ -7,7 +7,7 @@ namespace TalentScout.Web.Services;
 public sealed record LigneFavori(JoueurResume Joueur, string Note, DateTime Date);
 
 /// <summary>Favoris, notes privées et demandes de contact. Tout est filtré par utilisateur.</summary>
-public sealed class SuiviService(IDbContextFactory<ApplicationDbContext> factory, JoueurService joueurs)
+public sealed class SuiviService(IDbContextFactory<ApplicationDbContext> factory, JoueurService joueurs, NotificationService notifications)
 {
     public async Task<bool> EstFavoriAsync(string recruteurId, int joueurId)
     {
@@ -69,11 +69,13 @@ public sealed class SuiviService(IDbContextFactory<ApplicationDbContext> factory
         var demandeur = await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == recruteurId);
         if (demandeur is null || !demandeur.Actif) return (false, "Compte introuvable ou désactivé.");
         if (!demandeur.Valide) return (false, "Votre compte recruteur n'a pas encore été validé par l'administrateur.");
-        if (!await db.Joueurs.AnyAsync(j => j.Id == joueurId)) return (false, "Joueur introuvable.");
+        var cible = await db.Joueurs.AsNoTracking().FirstOrDefaultAsync(j => j.Id == joueurId);
+        if (cible is null) return (false, "Joueur introuvable.");
         if (await db.Demandes.AnyAsync(d => d.RecruteurId == recruteurId && d.JoueurId == joueurId && d.Statut == StatutContact.EnAttente))
             return (false, "Une demande est déjà en attente pour ce joueur.");
         db.Demandes.Add(new DemandeContact { RecruteurId = recruteurId, JoueurId = joueurId, Message = message });
         await db.SaveChangesAsync();
+        await notifications.CreerAsync(cible.UserId, $"{demandeur.NomAffiche} souhaite vous contacter.", "mon-espace");
         return (true, "Demande envoyée.");
     }
 
@@ -106,7 +108,9 @@ public sealed class SuiviService(IDbContextFactory<ApplicationDbContext> factory
         var d = await db.Demandes.FirstOrDefaultAsync(x => x.Id == demandeId && x.JoueurId == joueurId);
         if (d is null || d.Statut != StatutContact.EnAttente) return false;
         d.Statut = accepter ? StatutContact.Accepte : StatutContact.Refuse;
+        var joueur = await db.Joueurs.AsNoTracking().FirstOrDefaultAsync(j => j.Id == joueurId);
         await db.SaveChangesAsync();
+        await notifications.CreerAsync(d.RecruteurId, $"{joueur?.Prenom} {joueur?.Nom} a {(accepter ? "accepté" : "refusé")} votre demande de contact.".Replace("  ", " "), "contacts");
         return true;
     }
 

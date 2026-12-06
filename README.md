@@ -24,6 +24,7 @@ Autres points :
 
 - **Score** : formule du membre 4 (note 45 %, contribution 20 %, temps de jeu 10 %, résultats 15 %, discipline 10 %), tendance (3 derniers matchs contre les précédents), rang parmi les joueurs du même poste et de la même tranche d'âge.
 - **Compte** : connexion par e-mail et mot de passe, inscription (joueur ou recruteur), mot de passe oublié par lien, comptes désactivables par l'administrateur (déconnexion immédiate).
+- **Notifications** : cloche 🔔 dans le menu avec le nombre de non lues (nouvelle demande de contact et réponse, compte validé ou réactivé, fiche vérifiée, média signalé, nouveau recruteur à valider).
 - **Médias** : import depuis l'ordinateur ou le téléphone, capture avec la caméra du navigateur, liens YouTube.
 - **IA** : Gemini si une clé est configurée, sinon repli automatique sur la tendance (signalé par un badge).
 - **Export PDF** : bouton « Exporter en PDF » sur une fiche (le navigateur propose « Enregistrer au format PDF »).

@@ -10,6 +10,7 @@
 @inject SignInManager<ApplicationUser> SignInManager
 @inject IDbContextFactory<ApplicationDbContext> DbFactory
 @inject IdentityRedirectManager RedirectManager
+@inject TalentScout.Web.Services.NotificationService Notifications
 
 <PageTitle>Créer un compte · Détecteur de talents</PageTitle>
 
@@ -94,6 +95,8 @@
         var result = await UserManager.CreateAsync(user, Input.Password);
         if (!result.Succeeded) { errorMessage = TalentScout.Web.Services.FrenchIdentityErrors.Format(result.Errors); return; }
         await UserManager.AddToRoleAsync(user, joueur ? Roles.Joueur : Roles.Recruteur);
+
+        if (!joueur) await Notifications.CreerPourRoleAsync(Roles.Admin, $"Nouveau recruteur à valider : {nomAffiche}.", "admin/utilisateurs");
 
         if (joueur)
         {
