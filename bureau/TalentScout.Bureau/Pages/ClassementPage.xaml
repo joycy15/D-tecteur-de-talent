@@ -7,7 +7,8 @@
                 <StackPanel Margin="0,0,10,0"><Label Content="Périmètre"/><ComboBox x:Name="Perimetre" Width="200" DisplayMemberPath="Nom" SelectionChanged="Filtrer"/></StackPanel>
                 <StackPanel Margin="0,0,10,0"><Label Content="Poste"/><ComboBox x:Name="Poste" Width="140" SelectionChanged="Filtrer"/></StackPanel>
                 <StackPanel Margin="0,0,10,0"><Label Content="Âge min."/><TextBox x:Name="AgeMin" Width="60" TextChanged="Filtrer"/></StackPanel>
-                <StackPanel Margin="0,0,20,0"><Label Content="Âge max."/><TextBox x:Name="AgeMax" Width="60" TextChanged="Filtrer"/></StackPanel>
+                <StackPanel Margin="0,0,10,0"><Label Content="Âge max."/><TextBox x:Name="AgeMax" Width="60" TextChanged="Filtrer"/></StackPanel>
+                <StackPanel Margin="0,0,20,0"><Label Content="Score min."/><TextBox x:Name="ScoreMin" Width="60" TextChanged="Filtrer"/></StackPanel>
                 <Button Content="Ouvrir la fiche" Click="Ouvrir_Click" VerticalAlignment="Center" Margin="0,8,0,0"/>
             </WrapPanel>
             <DataGrid x:Name="Grille" MouseDoubleClick="Ouvrir_Click">

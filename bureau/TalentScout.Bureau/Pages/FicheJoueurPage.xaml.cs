@@ -71,6 +71,7 @@ public partial class FicheJoueurPage : UserControl
             score.Tendance == Tendance.Baisse ? "Rouge" : "Bleu",
             score.Tendance switch { Tendance.Hausse => "en hausse sur les derniers matchs", Tendance.Baisse => "en baisse sur les derniers matchs", _ => "au moins 4 matchs nécessaires" }));
 
+        await ActionsExternesAsync(j);
         var pos = await Services.Classement.PositionAsync(j.Id);
         TuilesRang.Children.Clear();
         TuilesRang.Children.Add(Ui.Tuile("Rang dans son club", Rang(pos.RangClub, pos.TailleClub), "Rouge", j.Club?.Nom));
@@ -92,6 +93,30 @@ public partial class FicheJoueurPage : UserControl
             new Serie("Score de forme (5 derniers matchs)", Classements.CourbeScoreMatchs(j), Ui.Pinceau("Bleu")),
         ], 0, 100);
         CritereCourbe_Changed(this, null!);
+    }
+
+    /// <summary>Boutons pour un club adverse ou un recruteur : proposition de recrutement et favoris.</summary>
+    private async Task ActionsExternesAsync(Joueur j)
+    {
+        ActionsExternes.Children.Clear();
+        if (Droits.PeutProposer(_moi, j))
+        {
+            var proposer = new Button { Content = "Envoyer une proposition", Style = (Style)FindResource("BoutonRouge"), Margin = new Thickness(0, 0, 0, 8) };
+            proposer.Click += (_, _) =>
+            {
+                if (new PropositionWindow(j) { Owner = Window.GetWindow(this) }.ShowDialog() == true)
+                    Ui.Info("Proposition envoyée. Le joueur la verra dans ses propositions.");
+            };
+            ActionsExternes.Children.Add(proposer);
+        }
+        if (_moi.Role == Role.Recruteur)
+        {
+            var favori = new Button { Style = (Style)FindResource("BoutonClair"), Margin = new Thickness(0) };
+            void Libelle(bool estFavori) => favori.Content = estFavori ? "★ Dans mes favoris" : "☆ Ajouter aux favoris";
+            Libelle(await Services.Propositions.EstFavoriAsync(_moi.Id, j.Id));
+            favori.Click += async (_, _) => Libelle(await Services.Propositions.BasculerFavoriAsync(_moi.Id, j.Id));
+            ActionsExternes.Children.Add(favori);
+        }
     }
 
     private static string Texte(double? v) => v?.ToString("0.0") ?? "—";

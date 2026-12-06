@@ -30,6 +30,8 @@ public partial class AccueilPage : UserControl
                 Tuiles.Children.Add(Ui.Tuile("Mon score talent", score.Talent?.ToString("0.0") ?? "—", "Rouge", "sur 100"));
                 Tuiles.Children.Add(Ui.Tuile("Rang dans mon club", pos.RangClub is { } rc ? $"{rc} / {pos.TailleClub}" : "—", "Bleu"));
                 Tuiles.Children.Add(Ui.Tuile("Rang dans la base", pos.RangBase is { } rb ? $"{rb} / {pos.TailleBase}" : "—", "Rouge"));
+                var attente = await Services.Propositions.EnAttenteAsync(id);
+                Tuiles.Children.Add(Ui.Tuile("Propositions en attente", attente.ToString(), "Rouge", attente > 0 ? "à lire dans « Propositions »" : null));
                 Tuiles.Children.Add(Ui.Tuile("Parmi mes pairs", pos.RangPairs is { } rp ? $"{rp} / {pos.TaillePairs}" : "—", "Bleu", pos.LibellePairs));
                 return;
             }
@@ -47,6 +49,8 @@ public partial class AccueilPage : UserControl
             {
                 Tuiles.Children.Add(Ui.Tuile("Comptes à valider", c.EnAttente.ToString(), "Rouge"));
                 Tuiles.Children.Add(Ui.Tuile("Comptes désactivés", c.Desactives.ToString(), "Bleu"));
+                Tuiles.Children.Add(Ui.Tuile("Propositions envoyées", c.Propositions.ToString(), "Bleu"));
+                Tuiles.Children.Add(Ui.Tuile("Signalements à traiter", c.Signalements.ToString(), "Rouge"));
             }
         };
     }

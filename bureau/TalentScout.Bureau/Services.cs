@@ -16,6 +16,7 @@ public static class Services
     public static JoueurService Joueurs { get; private set; } = null!;
     public static MatchService Matchs { get; private set; } = null!;
     public static ClassementService Classement { get; private set; } = null!;
+    public static PropositionService Propositions { get; private set; } = null!;
 
     /// <summary>Utilisateur connecté (null avant la connexion).</summary>
     public static Utilisateur? Moi { get; set; }
@@ -31,5 +32,6 @@ public static class Services
         Joueurs = new JoueurService(Db);
         Matchs = new MatchService(Db);
         Classement = new ClassementService(Db);
+        Propositions = new PropositionService(Db);
     }
 }

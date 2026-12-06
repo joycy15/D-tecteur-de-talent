@@ -1,0 +1,21 @@
+<Window x:Class="TalentScout.Bureau.Fenetres.PropositionWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Proposition de recrutement" Width="520" SizeToContent="Height" ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner" Background="{StaticResource Page}" FontFamily="Segoe UI" FontSize="14">
+    <Border Style="{StaticResource Carte}" Margin="18">
+        <StackPanel>
+            <TextBlock x:Name="Titre" Style="{StaticResource SousTitre}"/>
+            <Label Content="Type de proposition"/>
+            <ComboBox x:Name="TypeProp"/>
+            <Label Content="Message au joueur"/>
+            <TextBox x:Name="Message" Height="140" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"/>
+            <StackPanel x:Name="ZoneIa" Orientation="Horizontal" Margin="0,0,0,8"/>
+            <TextBlock x:Name="Erreur" Foreground="{StaticResource Rouge}" TextWrapping="Wrap" Margin="0,0,0,10"/>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button Content="Annuler" IsCancel="True" Style="{StaticResource BoutonClair}"/>
+                <Button Content="Envoyer" Click="Envoyer_Click" Style="{StaticResource BoutonRouge}" Margin="0"/>
+            </StackPanel>
+        </StackPanel>
+    </Border>
+</Window>

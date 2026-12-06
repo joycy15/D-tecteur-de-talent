@@ -38,6 +38,7 @@ public partial class ClassementPage : UserControl
             int.TryParse(AgeMin.Text, out var min) ? min : null, int.TryParse(AgeMax.Text, out var max) ? max : null,
             SeulementVisibles: _moi.Role == Role.Recruteur);
         var lignes = await Services.Classement.ClassementAsync(_moi, f);
+        if (double.TryParse(ScoreMin.Text, out var scoreMin)) lignes = lignes.Where(l => l.Talent >= scoreMin).ToList();
         Grille.ItemsSource = lignes;
         if (_moi.JoueurId is { } id) Grille.SelectedItem = lignes.FirstOrDefault(l => l.JoueurId == id);
     }
