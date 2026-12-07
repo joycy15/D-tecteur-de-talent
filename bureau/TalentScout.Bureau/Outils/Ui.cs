@@ -70,6 +70,22 @@ public static class Ui
         catch (Exception ex) { Erreur("Impossible d'ouvrir la vidéo : " + ex.Message); }
     }
 
+    /// <summary>Ouvre la messagerie de l'ordinateur avec un e-mail prérempli ; sans messagerie, copie le texte pour le coller dans Gmail.</summary>
+    public static void Courriel(IReadOnlyList<string> destinataires, string sujet, string corps)
+    {
+        if (destinataires.Count == 0) { Erreur("Aucune adresse e-mail connue pour ce destinataire."); return; }
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(
+                TalentScout.Bureau.Core.Services.PropositionService.Mailto(destinataires, sujet, corps)) { UseShellExecute = true });
+        }
+        catch (Exception)
+        {
+            Clipboard.SetText($"À : {string.Join(", ", destinataires)}\nObjet : {sujet}\n\n{corps}");
+            Info("Aucune messagerie n'est configurée sur ce PC. L'e-mail (adresse, objet et texte) a été copié : colle-le dans Gmail ou Outlook.");
+        }
+    }
+
     public static void Info(string message) => MessageBox.Show(message, "éclosion", MessageBoxButton.OK, MessageBoxImage.Information);
     public static void Erreur(string message) => MessageBox.Show(message, "éclosion", MessageBoxButton.OK, MessageBoxImage.Warning);
     public static bool Confirmer(string question) =>

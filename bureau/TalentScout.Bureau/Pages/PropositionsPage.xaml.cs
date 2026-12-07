@@ -59,6 +59,19 @@ public partial class PropositionsPage : UserControl
         ZoneReponse.Visibility = _moi.Role == Role.Joueur && p.Statut == StatutProposition.EnAttente ? Visibility.Visible : Visibility.Collapsed;
         ZoneModeration.Visibility = _moi.Role == Role.Admin ? Visibility.Visible : Visibility.Collapsed;
         BoutonFiche.Visibility = _moi.Role == Role.Joueur ? Visibility.Collapsed : Visibility.Visible;
+        BoutonEmail.Visibility = _moi.Role == Role.Admin ? Visibility.Collapsed : Visibility.Visible;
+        BoutonEmail.Content = _moi.Role == Role.Joueur ? "✉ Répondre par e-mail" : "✉ Écrire au joueur par e-mail";
+    }
+
+    /// <summary>Le joueur répond à l'expéditeur ; l'expéditeur écrit au joueur et à son club.</summary>
+    private async void Email_Click(object sender, RoutedEventArgs e)
+    {
+        if (Selection is not { } p) return;
+        var a = _moi.Role == Role.Joueur
+            ? (await Services.Propositions.EmailExpediteurAsync(p.Id) is { } x ? new List<string> { x } : [])
+            : await Services.Propositions.EmailsPourJoueurAsync(p.JoueurId);
+        Ui.Courriel(a, $"Re : {p.TypeTexte} — {p.Joueur} (éclosion)",
+            $"Bonjour,\n\n\n\n{_moi.Nom}\n{_moi.Email}\n\n— Message d'origine ({p.EnvoyeeLe:dd/MM/yyyy}) :\n{p.Message}");
     }
 
     private async Task Repondre(bool accepte)

@@ -39,7 +39,10 @@
                     <Button Content="Rien à signaler" Click="Garder_Click" Style="{StaticResource BoutonClair}" Margin="0,0,8,8"/>
                     <Button Content="✨ Analyse IA" Click="AnalyseIa_Click" Margin="0,0,8,8"/>
                 </WrapPanel>
-                <Button x:Name="BoutonFiche" Content="Voir la fiche du joueur" Click="Fiche_Click" Style="{StaticResource BoutonClair}" HorizontalAlignment="Left"/>
+                <WrapPanel>
+                    <Button x:Name="BoutonFiche" Content="Voir la fiche du joueur" Click="Fiche_Click" Style="{StaticResource BoutonClair}" Margin="0,0,8,8"/>
+                    <Button x:Name="BoutonEmail" Content="✉ Écrire par e-mail" Click="Email_Click" Style="{StaticResource BoutonClair}" Margin="0,0,8,8"/>
+                </WrapPanel>
             </StackPanel>
         </Border>
     </Grid>

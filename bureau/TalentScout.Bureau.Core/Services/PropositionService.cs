@@ -42,6 +42,29 @@ public sealed class PropositionService(Func<AppDbContext> db)
         return null;
     }
 
+    /// <summary>Adresses e-mail pour contacter un joueur : son compte (ou l'e-mail saisi par son club) et le staff de son club.</summary>
+    public async Task<List<string>> EmailsPourJoueurAsync(int joueurId)
+    {
+        await using var ctx = db();
+        var j = await ctx.Joueurs.FindAsync(joueurId);
+        if (j is null) return [];
+        var emails = await ctx.Utilisateurs.Where(u => u.Actif && (u.JoueurId == joueurId || (u.Role == Role.Club && j.ClubId != null && u.ClubId == j.ClubId)))
+            .OrderBy(u => u.Role).Select(u => u.Email).ToListAsync();
+        if (!string.IsNullOrWhiteSpace(j.Email)) emails.Insert(0, j.Email);
+        return emails.Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+    }
+
+    /// <summary>Adresse de l'expéditeur d'une proposition (pour que le joueur lui réponde par e-mail).</summary>
+    public async Task<string?> EmailExpediteurAsync(int propositionId)
+    {
+        await using var ctx = db();
+        return await ctx.Propositions.Where(p => p.Id == propositionId).Select(p => p.Expediteur!.Email).FirstOrDefaultAsync();
+    }
+
+    /// <summary>Lien mailto: qui ouvre la messagerie de l'utilisateur (Outlook, Gmail…) avec le message prérempli.</summary>
+    public static string Mailto(IEnumerable<string> destinataires, string sujet, string corps) =>
+        $"mailto:{string.Join(",", destinataires.Select(d => d.Trim()))}?subject={Uri.EscapeDataString(sujet)}&body={Uri.EscapeDataString(corps)}";
+
     /// <summary>Joueur : propositions reçues. Club : celles reçues par ses joueurs. Recruteur : celles qu'il a envoyées.</summary>
     public async Task<List<LigneProposition>> RecuesParJoueurAsync(int joueurId)
     {

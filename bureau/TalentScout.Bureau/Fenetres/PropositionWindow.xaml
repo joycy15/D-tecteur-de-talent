@@ -12,6 +12,8 @@
             <Label Content="Message au joueur"/>
             <TextBox x:Name="Message" Height="140" AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"/>
             <StackPanel x:Name="ZoneIa" Orientation="Horizontal" Margin="0,0,0,8"/>
+            <CheckBox x:Name="ParEmail" Content="Envoyer aussi par e-mail" IsChecked="True" Margin="0,4,0,2"/>
+            <TextBlock x:Name="Destinataires" Style="{StaticResource Discret}" FontSize="12" Margin="0,0,0,10"/>
             <TextBlock x:Name="Erreur" Foreground="{StaticResource Rouge}" TextWrapping="Wrap" Margin="0,0,0,10"/>
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                 <Button Content="Annuler" IsCancel="True" Style="{StaticResource BoutonClair}"/>

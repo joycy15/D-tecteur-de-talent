@@ -145,6 +145,14 @@ public partial class FicheJoueurPage : UserControl
             };
             ActionsExternes.Children.Add(proposer);
         }
+        if (_moi.Role is Role.Recruteur or Role.Club && !Droits.EstStaffDuClub(_moi, j.ClubId))
+        {
+            var email = new Button { Content = "✉ Contacter par e-mail", Style = (Style)FindResource("BoutonClair"), Margin = new Thickness(0, 0, 0, 8) };
+            email.Click += async (_, _) => Ui.Courriel(await Services.Propositions.EmailsPourJoueurAsync(j.Id),
+                $"Prise de contact — {j.NomComplet} (éclosion)",
+                $"Bonjour,\n\nJ'ai vu le profil de {j.NomComplet} ({j.Poste}, {j.Age} ans) sur éclosion et je souhaiterais échanger avec vous.\n\n{PropositionService.NomExpediteur(_moi)}\n{_moi.Email}");
+            ActionsExternes.Children.Add(email);
+        }
         var conseils = _moi.JoueurId == j.Id || Droits.EstStaffDuClub(_moi, j.ClubId);
         var ia = new Button { Content = conseils ? "✨ Conseils IA" : "✨ Fiche résumé IA", Margin = new Thickness(0, 0, 0, 8) };
         ia.Click += async (_, _) => Ui.AfficherIa(conseils ? $"Conseils pour {j.NomComplet}" : $"Fiche résumé de {j.NomComplet}",

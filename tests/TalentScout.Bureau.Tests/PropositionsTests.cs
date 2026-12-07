@@ -66,4 +66,17 @@ public class PropositionsTests
         Assert.False(await service.BasculerFavoriAsync(recruteur.Id, joueur.Id));
         Assert.Equal(avant, (await service.FavorisAsync(recruteur.Id)).Count);
     }
+
+    [Fact]
+    public async Task Les_emails_du_joueur_et_de_son_club_sont_trouves_et_le_lien_mailto_est_encode()
+    {
+        var db = Base.Demo();
+        await using var ctx = db();
+        var compte = await ctx.Utilisateurs.SingleAsync(u => u.Email == "joueur@demo.com");
+        var emails = await new PropositionService(db).EmailsPourJoueurAsync(compte.JoueurId!.Value);
+        Assert.Contains("joueur@demo.com", emails);
+        Assert.Contains(emails, e => e.StartsWith("club"));
+        var lien = PropositionService.Mailto(["a@b.fr"], "Essai & test", "Ligne 1\nLigne 2");
+        Assert.Equal("mailto:a@b.fr?subject=Essai%20%26%20test&body=Ligne%201%0ALigne%202", lien);
+    }
 }
