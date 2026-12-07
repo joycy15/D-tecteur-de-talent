@@ -348,41 +348,115 @@
         </Setter>
     </Style>
 
-    <!-- Sélecteur de date : champ sombre (le calendrier qui s'ouvre garde le style Windows) -->
+    <!-- Sélecteur de date : champ sombre arrondi, indice « jj/mm/aaaa », icône calendrier intégrée -->
     <Style TargetType="DatePicker">
         <Setter Property="Margin" Value="0,0,0,10"/>
-        <Setter Property="MinWidth" Value="150"/>
-        <Setter Property="BorderThickness" Value="0"/>
-        <Setter Property="Background" Value="{StaticResource FondChamp}"/>
+        <Setter Property="MinWidth" Value="140"/>
         <Setter Property="Foreground" Value="{StaticResource Texte}"/>
-        <Setter Property="BorderBrush" Value="{StaticResource Bord}"/>
+        <Setter Property="IsTodayHighlighted" Value="True"/>
+        <Setter Property="SelectedDateFormat" Value="Short"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="DatePicker">
+                    <Border x:Name="Cadre" Background="{StaticResource FondChamp}" BorderBrush="{StaticResource Bord}" BorderThickness="1" CornerRadius="8">
+                        <Grid x:Name="PART_Root">
+                            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                            <DatePickerTextBox x:Name="PART_TextBox" Foreground="{TemplateBinding Foreground}"/>
+                            <Button x:Name="PART_Button" Grid.Column="1" Focusable="False" Cursor="Hand" Width="34" Margin="0" Padding="0">
+                                <Button.Template>
+                                    <ControlTemplate TargetType="Button">
+                                        <Border x:Name="Fond" Background="Transparent" CornerRadius="0,8,8,0">
+                                            <TextBlock Text="&#xE787;" FontFamily="Segoe MDL2 Assets" FontSize="15" Foreground="{StaticResource BleuVif}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        </Border>
+                                        <ControlTemplate.Triggers>
+                                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Fond" Property="Background" Value="{StaticResource Survol}"/></Trigger>
+                                        </ControlTemplate.Triggers>
+                                    </ControlTemplate>
+                                </Button.Template>
+                            </Button>
+                            <Popup x:Name="PART_Popup" AllowsTransparency="True" Placement="Bottom" PlacementTarget="{Binding ElementName=PART_TextBox}" StaysOpen="False"/>
+                        </Grid>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter TargetName="Cadre" Property="BorderBrush" Value="{StaticResource Bleu}"/></Trigger>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Cadre" Property="BorderBrush" Value="{StaticResource BleuVif}"/></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
     </Style>
     <Style TargetType="DatePickerTextBox">
         <Setter Property="Foreground" Value="{StaticResource Texte}"/>
         <Setter Property="CaretBrush" Value="{StaticResource Texte}"/>
-        <Setter Property="VerticalContentAlignment" Value="Center"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="DatePickerTextBox">
-                    <Border Background="{StaticResource FondChamp}" BorderBrush="{StaticResource Bord}" BorderThickness="1" CornerRadius="8" Padding="8,7">
-                        <VisualStateManager.VisualStateGroups>
-                            <VisualStateGroup x:Name="WatermarkStates">
-                                <VisualState x:Name="Unwatermarked"/>
-                                <VisualState x:Name="Watermarked">
-                                    <Storyboard>
-                                        <DoubleAnimation Storyboard.TargetName="PART_Watermark" Storyboard.TargetProperty="Opacity" To="1" Duration="0"/>
-                                    </Storyboard>
-                                </VisualState>
-                            </VisualStateGroup>
-                        </VisualStateManager.VisualStateGroups>
-                        <Grid>
-                            <ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="Center"/>
-                            <ContentControl x:Name="PART_Watermark" Content="jj/mm/aaaa" Opacity="0" Foreground="#66728F" IsHitTestVisible="False" Focusable="False" Margin="3,0,0,0" VerticalAlignment="Center"/>
-                        </Grid>
+                    <Grid Background="Transparent" Margin="10,7,4,7">
+                        <ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="Center"/>
+                        <!-- Le texte « Sélectionner une date » de Windows est masqué ; on affiche un indice court à la place -->
+                        <ContentControl x:Name="PART_Watermark" Visibility="Collapsed" Focusable="False" IsHitTestVisible="False"/>
+                        <TextBlock x:Name="Indice" Text="jj/mm/aaaa" Foreground="#66728F" IsHitTestVisible="False" Margin="2,0,0,0" VerticalAlignment="Center" Visibility="Collapsed"/>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="Text" Value=""><Setter TargetName="Indice" Property="Visibility" Value="Visible"/></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Barres de défilement fines et sombres (bleu nuit) -->
+    <Style x:Key="PouceDefilement" TargetType="Thumb">
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Thumb">
+                    <Border x:Name="Pouce" Background="#2A3A5E" CornerRadius="4"/>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Pouce" Property="Background" Value="#3B5288"/></Trigger>
+                        <Trigger Property="IsDragging" Value="True"><Setter TargetName="Pouce" Property="Background" Value="{StaticResource Bleu}"/></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style TargetType="ScrollBar">
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="Width" Value="8"/>
+        <Setter Property="MinWidth" Value="8"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ScrollBar">
+                    <Border Background="Transparent" Padding="1">
+                        <Track x:Name="PART_Track" IsDirectionReversed="True">
+                            <Track.DecreaseRepeatButton><RepeatButton Command="ScrollBar.PageUpCommand" Opacity="0" Focusable="False"/></Track.DecreaseRepeatButton>
+                            <Track.IncreaseRepeatButton><RepeatButton Command="ScrollBar.PageDownCommand" Opacity="0" Focusable="False"/></Track.IncreaseRepeatButton>
+                            <Track.Thumb><Thumb Style="{StaticResource PouceDefilement}"/></Track.Thumb>
+                        </Track>
                     </Border>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>
+        <Style.Triggers>
+            <Trigger Property="Orientation" Value="Horizontal">
+                <Setter Property="Width" Value="Auto"/>
+                <Setter Property="MinWidth" Value="0"/>
+                <Setter Property="Height" Value="8"/>
+                <Setter Property="MinHeight" Value="8"/>
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="ScrollBar">
+                            <Border Background="Transparent" Padding="1">
+                                <Track x:Name="PART_Track" IsDirectionReversed="False">
+                                    <Track.DecreaseRepeatButton><RepeatButton Command="ScrollBar.PageLeftCommand" Opacity="0" Focusable="False"/></Track.DecreaseRepeatButton>
+                                    <Track.IncreaseRepeatButton><RepeatButton Command="ScrollBar.PageRightCommand" Opacity="0" Focusable="False"/></Track.IncreaseRepeatButton>
+                                    <Track.Thumb><Thumb Style="{StaticResource PouceDefilement}"/></Track.Thumb>
+                                </Track>
+                            </Border>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Trigger>
+        </Style.Triggers>
     </Style>
 
     <!-- Tableaux -->
