@@ -34,6 +34,8 @@ public class Club
     public string Championnat { get; set; } = "";
     /// <summary>Validé par l'admin : seul un club validé apparaît dans l'application.</summary>
     public bool Valide { get; set; }
+    /// <summary>Adversaire saisi à la main (club qui n'utilise pas l'application) : sans compte ni joueurs.</summary>
+    public bool HorsAppli { get; set; }
     public DateTime CreeLe { get; set; } = DateTime.UtcNow;
     public List<Joueur> Joueurs { get; set; } = [];
 }

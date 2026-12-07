@@ -96,4 +96,24 @@ public class MatchsEtJoueursTests
         Assert.All(liste, j => Assert.True(j.VisibleRecruteurs));
         Assert.True(await ctx.Joueurs.AnyAsync(j => !j.VisibleRecruteurs));
     }
+
+    [Fact]
+    public async Task Un_adversaire_hors_appli_est_cree_et_cache_des_listes_de_clubs()
+    {
+        var (db, staff, _, _) = await PreparerAsync();
+        var matchs = new MatchService(db);
+        var adv = await matchs.ClubAdversaireAsync("  FC Inconnu ");
+        Assert.True(adv.HorsAppli);
+        Assert.Equal(adv.Id, (await matchs.ClubAdversaireAsync("fc inconnu")).Id);
+
+        var r = await matchs.EnregistrerAsync(new Match { ClubDomicileId = staff.ClubId!.Value, ClubExterieurId = adv.Id, Competition = "Amical", Date = new DateOnly(2026, 12, 1) }, staff);
+        Assert.True(r.Ok);
+        var auth = new AuthService(db);
+        Assert.DoesNotContain(await auth.ClubsValidesAsync(), c => c.Id == adv.Id);
+        Assert.Contains(await auth.ClubsValidesAsync(avecHorsAppli: true), c => c.Id == adv.Id);
+
+        Assert.Null(await matchs.AjouterVideoAsync(new VideoMatch { MatchId = r.Valeur!.Id, Url = "youtube.com/watch?v=abc" }, staff));
+        Assert.StartsWith("https://youtube.com", (await matchs.VideosAsync(r.Valeur.Id)).Single().Url);
+        Assert.NotNull(await matchs.AjouterVideoAsync(new VideoMatch { MatchId = r.Valeur.Id, Url = "pas un lien" }, staff));
+    }
 }

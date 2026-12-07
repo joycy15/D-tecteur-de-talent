@@ -37,6 +37,9 @@ namespace TalentScout.Bureau.Core.Data.Migrations
                     b.Property<DateTime>("CreeLe")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<bool>("HorsAppli")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("Nom")
                         .IsRequired()
                         .HasColumnType("text");

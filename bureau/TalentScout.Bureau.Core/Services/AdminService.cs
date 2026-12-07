@@ -54,7 +54,7 @@ public sealed class AdminService(Func<AppDbContext> db)
     {
         await using var ctx = db();
         return new ChiffresAdmin(
-            await ctx.Clubs.CountAsync(c => c.Valide),
+            await ctx.Clubs.CountAsync(c => c.Valide && !c.HorsAppli),
             await ctx.Joueurs.CountAsync(),
             await ctx.Matchs.CountAsync(),
             await ctx.Utilisateurs.CountAsync(u => u.Role == Role.Recruteur && u.Valide),

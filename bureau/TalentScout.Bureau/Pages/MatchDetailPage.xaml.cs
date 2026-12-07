@@ -171,15 +171,17 @@ public partial class MatchDetailPage : UserControl
         if (await Services.Matchs.AjouterVideoAsync(v, _moi) is { } erreur) { Ui.Erreur(erreur); return; }
         TitreVideo.Clear(); UrlVideo.Clear();
         await ChargerAsync();
+        Ui.Info("Lien vidéo ajouté.");
     }
 
     private async void ImporterVideo_Click(object sender, RoutedEventArgs e)
     {
-        var dialogue = new OpenFileDialog { Title = "Vidéo du match", Filter = "Vidéos|*.mp4;*.mov;*.avi;*.mkv;*.wmv" };
+        var dialogue = new OpenFileDialog { Title = "Vidéo du match", Filter = "Vidéos|*.mp4;*.mov;*.avi;*.mkv;*.wmv;*.m4v;*.webm|Tous les fichiers|*.*" };
         if (dialogue.ShowDialog() != true) return;
         var info = new FileInfo(dialogue.FileName);
         if (info.Length > MatchService.TailleMaxVideo) { Ui.Erreur("La vidéo dépasse 200 Mo : mets-la sur YouTube et ajoute le lien."); return; }
         System.Windows.Input.Mouse.OverrideCursor = System.Windows.Input.Cursors.Wait;
+        string? erreur;
         try
         {
             var v = new VideoMatch
@@ -187,26 +189,33 @@ public partial class MatchDetailPage : UserControl
                 MatchId = _id, Titre = string.IsNullOrWhiteSpace(TitreVideo.Text) ? info.Name : TitreVideo.Text.Trim(),
                 NomFichier = info.Name, Contenu = await File.ReadAllBytesAsync(info.FullName),
             };
-            if (await Services.Matchs.AjouterVideoAsync(v, _moi) is { } erreur) { Ui.Erreur(erreur); return; }
+            erreur = await Services.Matchs.AjouterVideoAsync(v, _moi);
         }
+        catch (Exception ex) { erreur = "Lecture du fichier impossible : " + ex.Message; }
         finally { System.Windows.Input.Mouse.OverrideCursor = null; }
+        if (erreur is not null) { Ui.Erreur(erreur); return; }
         TitreVideo.Clear();
         await ChargerAsync();
+        Ui.Info($"Vidéo « {info.Name} » importée.");
     }
 
     /// <summary>Un lien s'ouvre dans le navigateur ; un fichier est copié dans le dossier temporaire puis lu par le lecteur vidéo de Windows.</summary>
     private async void OuvrirVideo_Click(object sender, RoutedEventArgs e)
     {
         if (GrilleVideos.SelectedItem is not InfoVideo v) { if (sender is Button) Ui.Erreur("Sélectionne une vidéo."); return; }
-        var cible = v.Url;
-        if (cible is null)
+        try
         {
-            var (nom, contenu) = await Services.Matchs.ContenuVideoAsync(v.Id);
-            if (contenu is null) return;
-            cible = Path.Combine(Path.GetTempPath(), $"talentscout-{v.Id}-{nom}");
-            if (!File.Exists(cible)) await File.WriteAllBytesAsync(cible, contenu);
+            var cible = v.Url;
+            if (cible is null)
+            {
+                var (nom, contenu) = await Services.Matchs.ContenuVideoAsync(v.Id);
+                if (contenu is null) { Ui.Erreur("Le fichier de cette vidéo est introuvable."); return; }
+                cible = Path.Combine(Path.GetTempPath(), $"eclosion-video-{v.Id}-{nom}");
+                if (!File.Exists(cible)) await File.WriteAllBytesAsync(cible, contenu);
+            }
+            Process.Start(new ProcessStartInfo(cible) { UseShellExecute = true });
         }
-        Process.Start(new ProcessStartInfo(cible) { UseShellExecute = true });
+        catch (Exception ex) { Ui.Erreur("Impossible d'ouvrir la vidéo : " + ex.Message); }
     }
 
     private async void SupprimerVideo_Click(object sender, RoutedEventArgs e)

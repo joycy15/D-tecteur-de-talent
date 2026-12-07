@@ -51,7 +51,8 @@ public sealed class MatchService(Func<AppDbContext> db)
 
     public async Task<Resultat<Match>> EnregistrerAsync(Match m, Utilisateur moi)
     {
-        if (m.ClubDomicileId == m.ClubExterieurId) return Resultat<Match>.Echec("Un match oppose deux clubs différents.");
+        if (m.ClubDomicileId == 0 || m.ClubExterieurId == 0) return Resultat<Match>.Echec("Choisis les deux équipes.");
+        if (m.ClubDomicileId == m.ClubExterieurId) return Resultat<Match>.Echec("Un match oppose deux équipes différentes.");
         if (string.IsNullOrWhiteSpace(m.Competition)) return Resultat<Match>.Echec("La compétition est obligatoire.");
         if (m.ButsDomicile < 0 || m.ButsExterieur < 0) return Resultat<Match>.Echec("Le score ne peut pas être négatif.");
         if (!Droits.PeutModifierMatch(moi, m)) return Resultat<Match>.Echec("Ton club doit être l'un des deux clubs du match.");
@@ -69,6 +70,19 @@ public sealed class MatchService(Func<AppDbContext> db)
         }
         await ctx.SaveChangesAsync();
         return Resultat<Match>.Reussite(m);
+    }
+
+    /// <summary>Retrouve un club par son nom, ou crée un adversaire « hors application » (validé, sans compte).</summary>
+    public async Task<Club> ClubAdversaireAsync(string nom)
+    {
+        nom = nom.Trim();
+        await using var ctx = db();
+        var existant = await ctx.Clubs.FirstOrDefaultAsync(c => c.Nom.ToLower() == nom.ToLower());
+        if (existant is not null) return existant;
+        var club = new Club { Nom = nom, Valide = true, HorsAppli = true };
+        ctx.Clubs.Add(club);
+        await ctx.SaveChangesAsync();
+        return club;
     }
 
     public async Task<string?> SupprimerAsync(int id, Utilisateur moi)
@@ -233,22 +247,44 @@ public sealed class MatchService(Func<AppDbContext> db)
             .Select(v => new InfoVideo(v.Id, v.Titre, v.Url, v.NomFichier, v.AjouteLe)).ToListAsync();
     }
 
+    /// <summary>Accepte « youtube.com/… » ou « www… » sans https:// ; renvoie null si ce n'est pas un lien web.</summary>
+    public static string? NormaliserLien(string? lien)
+    {
+        lien = lien?.Trim();
+        if (string.IsNullOrEmpty(lien)) return null;
+        if (!lien.Contains("://")) lien = "https://" + lien;
+        return Uri.TryCreate(lien, UriKind.Absolute, out var uri) && (uri.Scheme == "https" || uri.Scheme == "http") && uri.Host.Contains('.')
+            ? uri.ToString() : null;
+    }
+
     public async Task<string?> AjouterVideoAsync(VideoMatch v, Utilisateur moi)
     {
-        if (string.IsNullOrWhiteSpace(v.Titre)) v.Titre = v.NomFichier ?? "Vidéo du match";
         if (v.Contenu is null)
         {
-            if (!Uri.TryCreate(v.Url, UriKind.Absolute, out var uri) || (uri.Scheme != "https" && uri.Scheme != "http"))
-                return "Le lien doit commencer par https:// (par exemple un lien YouTube).";
+            if (string.IsNullOrWhiteSpace(v.Url)) return "Colle un lien (YouTube, Drive…) ou importe un fichier vidéo.";
+            v.Url = NormaliserLien(v.Url);
+            if (v.Url is null) return "Ce lien n'est pas valide. Exemple : https://www.youtube.com/watch?v=…";
         }
+        else if (v.Contenu.Length == 0) return "Le fichier vidéo est vide.";
         else if (v.Contenu.Length > TailleMaxVideo) return "La vidéo dépasse 200 Mo : mets-la sur YouTube et colle le lien.";
-        await using var ctx = db();
-        var m = await ctx.Matchs.FindAsync(v.MatchId);
-        if (m is null || !Droits.PeutModifierMatch(moi, m)) return "Seuls les clubs du match peuvent ajouter une vidéo.";
-        v.AjouteParId = moi.Id;
-        ctx.Videos.Add(v);
-        await ctx.SaveChangesAsync();
-        return null;
+        if (string.IsNullOrWhiteSpace(v.Titre)) v.Titre = v.NomFichier ?? "Vidéo du match";
+        try
+        {
+            await using var ctx = db();
+            var m = await ctx.Matchs.FindAsync(v.MatchId);
+            if (m is null) return "Enregistre d'abord le match.";
+            if (!Droits.PeutModifierMatch(moi, m)) return "Seuls les clubs du match (ou l'admin) peuvent ajouter une vidéo.";
+            if (ctx.Database.IsRelational()) ctx.Database.SetCommandTimeout(TimeSpan.FromMinutes(10)); // gros fichiers
+            v.AjouteParId = moi.Id;
+            v.Match = null;
+            ctx.Videos.Add(v);
+            await ctx.SaveChangesAsync();
+            return null;
+        }
+        catch (Exception ex)
+        {
+            return "La vidéo n'a pas pu être enregistrée dans la base : " + (ex.InnerException?.Message ?? ex.Message);
+        }
     }
 
     public async Task<(string? NomFichier, byte[]? Contenu)> ContenuVideoAsync(int videoId)

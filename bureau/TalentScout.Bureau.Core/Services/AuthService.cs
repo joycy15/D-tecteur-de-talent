@@ -87,10 +87,11 @@ public sealed class AuthService(Func<AppDbContext> db)
         return null;
     }
 
-    public async Task<List<Club>> ClubsValidesAsync()
+    /// <summary>Clubs validés ; les adversaires hors application ne sont inclus que pour les matchs.</summary>
+    public async Task<List<Club>> ClubsValidesAsync(bool avecHorsAppli = false)
     {
         await using var ctx = db();
-        return await ctx.Clubs.Where(c => c.Valide).OrderBy(c => c.Nom).ToListAsync();
+        return await ctx.Clubs.Where(c => c.Valide && (avecHorsAppli || !c.HorsAppli)).OrderBy(c => c.Nom).ToListAsync();
     }
 
     public static string Normaliser(string email) => email.Trim().ToLowerInvariant();
