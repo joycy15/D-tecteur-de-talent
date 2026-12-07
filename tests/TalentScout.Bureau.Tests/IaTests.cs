@@ -49,3 +49,29 @@ public class IaTests
         Assert.True((await SansCle.AnalyseModerationAsync("Bonjour", "Test")).Repli);
     }
 }
+
+public class AssistantTests
+{
+    private static async Task<(AssistantService A, TalentScout.Bureau.Core.Models.Utilisateur Club, TalentScout.Bureau.Core.Models.Utilisateur Joueur)> PreparerAsync()
+    {
+        var db = Base.Demo();
+        await using var ctx = db();
+        var club = await ctx.Utilisateurs.Include(u => u.Club).SingleAsync(u => u.Email == "club@demo.com");
+        var joueur = await ctx.Utilisateurs.SingleAsync(u => u.Email == "joueur@demo.com");
+        var ia = new IaService(new TalentScout.Bureau.Core.Configuration());
+        return (new AssistantService(ia, new JoueurService(db), new MatchService(db), new ClassementService(db)), club, joueur);
+    }
+
+    [Fact]
+    public async Task Sans_cle_l_assistant_propose_une_composition_et_des_conseils()
+    {
+        var (a, club, joueur) = await PreparerAsync();
+        var compo = await a.RepondreAsync(club, [], "Propose une composition pour samedi");
+        Assert.True(compo.Repli);
+        Assert.Contains("4-3-3", compo.Texte);
+        Assert.Contains("Paramètres", compo.Texte);
+        var conseils = await a.RepondreAsync(joueur, [], "Quelles méthodes de travail pour m'améliorer ?");
+        Assert.Contains("conseils", conseils.Texte);
+        Assert.Contains("EFFECTIF", await a.ContexteAsync(club));
+    }
+}

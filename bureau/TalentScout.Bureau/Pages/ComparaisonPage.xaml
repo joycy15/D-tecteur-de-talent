@@ -10,6 +10,9 @@
                     <StackPanel x:Name="ZoneIa" Orientation="Horizontal" VerticalAlignment="Center"/>
                 </WrapPanel>
             </Border>
+            <Border x:Name="CarteIa" Style="{StaticResource Carte}" BorderBrush="{StaticResource Bleu}" BorderThickness="1" Visibility="Collapsed">
+                <StackPanel><TextBlock Text="✨ Commentaire IA" Style="{StaticResource SousTitre}"/><TextBlock x:Name="TexteIa" TextWrapping="Wrap" LineHeight="22"/></StackPanel>
+            </Border>
             <Border Style="{StaticResource Carte}">
                 <DataGrid x:Name="Grille" HeadersVisibility="Column">
                     <DataGrid.Columns>
@@ -25,9 +28,6 @@
                     <TextBlock Text="Notes de match (x10)" Style="{StaticResource SousTitre}"/>
                     <ContentControl x:Name="ZoneCourbeNotes"/>
                 </StackPanel>
-            </Border>
-            <Border x:Name="CarteIa" Style="{StaticResource Carte}" Visibility="Collapsed">
-                <TextBlock x:Name="TexteIa" TextWrapping="Wrap"/>
             </Border>
         </StackPanel>
     </ScrollViewer>

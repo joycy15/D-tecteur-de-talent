@@ -35,26 +35,71 @@ public sealed class IaService
 
     public bool Active => !string.IsNullOrWhiteSpace(_config.GeminiCle);
 
+    /// <summary>Dernier problème rencontré avec Gemini (clé refusée, quota, pas d'internet…), affiché à l'utilisateur.</summary>
+    public string? DernierProbleme { get; private set; }
+
+    public const string SansCle = "L'IA en ligne n'est pas activée : aucune clé Gemini. Va dans « Paramètres » (menu de gauche), " +
+        "colle une clé gratuite créée sur https://aistudio.google.com/apikey puis clique sur « Tester la clé ». " +
+        "En attendant, la réponse ci-dessous est calculée par des règles simples.";
+
     /// <summary>Envoie une consigne à Gemini ; null si pas de clé ou en cas d'erreur (on bascule alors sur le repli).</summary>
-    private async Task<string?> DemanderAsync(string consigne)
+    private Task<string?> DemanderAsync(string consigne) => DemanderAsync(null, [("user", consigne)]);
+
+    /// <summary>Appel multi-tours : consigne système + historique (rôles « user » / « model »).</summary>
+    public async Task<string?> DemanderAsync(string? systeme, IReadOnlyList<(string Role, string Texte)> tours)
     {
-        if (!Active) return null;
-        try
+        if (!Active) { DernierProbleme = SansCle; return null; }
+        foreach (var modele in new[] { _config.GeminiModele, "gemini-2.5-flash" }.Distinct())
         {
-            using var requete = new HttpRequestMessage(HttpMethod.Post,
-                $"https://generativelanguage.googleapis.com/v1beta/models/{_config.GeminiModele}:generateContent");
-            requete.Headers.Add("x-goog-api-key", _config.GeminiCle);
-            requete.Content = JsonContent.Create(new { contents = new[] { new { parts = new[] { new { text = consigne } } } } });
-            using var reponse = await _http.SendAsync(requete);
-            if (!reponse.IsSuccessStatusCode) return null;
-            using var doc = JsonDocument.Parse(await reponse.Content.ReadAsStringAsync());
-            var texte = doc.RootElement.GetProperty("candidates")[0].GetProperty("content").GetProperty("parts")[0].GetProperty("text").GetString();
-            return string.IsNullOrWhiteSpace(texte) ? null : texte.Trim();
+            try
+            {
+                using var requete = new HttpRequestMessage(HttpMethod.Post,
+                    $"https://generativelanguage.googleapis.com/v1beta/models/{modele}:generateContent");
+                requete.Headers.Add("x-goog-api-key", _config.GeminiCle);
+                var contenu = tours.Select(t => new { role = t.Role, parts = new[] { new { text = t.Texte } } }).ToArray();
+                object corps = systeme is null
+                    ? new { contents = contenu }
+                    : new { systemInstruction = new { parts = new[] { new { text = systeme } } }, contents = contenu };
+                requete.Content = JsonContent.Create(corps);
+                using var reponse = await _http.SendAsync(requete);
+                var brut = await reponse.Content.ReadAsStringAsync();
+                if ((int)reponse.StatusCode == 404) { DernierProbleme = $"Le modèle « {modele} » n'existe pas (ou plus)."; continue; }
+                if (!reponse.IsSuccessStatusCode) { DernierProbleme = Expliquer((int)reponse.StatusCode, brut); return null; }
+                using var doc = JsonDocument.Parse(brut);
+                var parts = doc.RootElement.GetProperty("candidates")[0].GetProperty("content").GetProperty("parts");
+                var texte = string.Concat(parts.EnumerateArray().Select(p => p.TryGetProperty("text", out var t) ? t.GetString() : ""));
+                if (string.IsNullOrWhiteSpace(texte)) { DernierProbleme = "Gemini a renvoyé une réponse vide."; return null; }
+                DernierProbleme = null;
+                return texte.Trim();
+            }
+            catch (TaskCanceledException) { DernierProbleme = "Gemini n'a pas répondu à temps (connexion lente ?)."; return null; }
+            catch (HttpRequestException ex) { DernierProbleme = "Pas d'accès à internet ou à Google : " + ex.Message; return null; }
+            catch (Exception ex) { DernierProbleme = "Réponse de Gemini illisible : " + ex.Message; return null; }
         }
-        catch (Exception) { return null; }
+        return null;
     }
 
-    private const string Cadre = "Tu es l'assistant de TalentScout, une application de détection de talents au football. " +
+    private static string Expliquer(int code, string brut) => code switch
+    {
+        400 when brut.Contains("API_KEY_INVALID") || brut.Contains("API key not valid") => "La clé Gemini est invalide : vérifie-la dans « Paramètres ».",
+        400 when brut.Contains("location is not supported") || brut.Contains("FAILED_PRECONDITION") => "Gemini n'est pas disponible depuis ton pays/compte.",
+        401 or 403 => "La clé Gemini est refusée (clé invalide ou API non activée) : vérifie-la dans « Paramètres ».",
+        429 => "Quota Gemini atteint (trop de demandes) : réessaie dans une minute.",
+        >= 500 => "Le service Gemini a un souci temporaire : réessaie plus tard.",
+        _ => $"Gemini a répondu une erreur {code}.",
+    };
+
+    /// <summary>Petit appel pour vérifier la clé depuis l'écran « Paramètres ».</summary>
+    public async Task<(bool Ok, string Message)> TesterAsync()
+    {
+        var r = await DemanderAsync(null, [("user", "Réponds juste : OK")]);
+        return r is not null ? (true, "La clé fonctionne : l'IA en ligne est activée.") : (false, DernierProbleme ?? "Échec inconnu.");
+    }
+
+    /// <summary>Note ajoutée sous une réponse de secours pour expliquer pourquoi l'IA en ligne n'a pas répondu.</summary>
+    public string NoteRepli => "(Réponse de secours calculée par l'application. " + (DernierProbleme ?? SansCle) + ")";
+
+    private const string Cadre = "Tu es l'assistant de éclosion, une application de détection de talents au football. " +
         "Réponds en français, simplement, sans inventer de données. Tu aides la décision, tu ne la prends pas.\n\n";
 
     public static string Donnees(Joueur j, ScoreJoueur s)
@@ -140,8 +185,12 @@ public sealed class IaService
 
     public async Task<ReponseIa> ComparerAsync(Joueur a, Joueur b)
     {
+        var texte = await DemanderAsync(Cadre + "Compare ces deux joueurs pour un staff ou un recruteur : 3 à 5 différences clés " +
+            "(matchs, tests physiques, régularité), le profil de chacun, puis une conclusion prudente (qui choisir et pour quel besoin).\n\n" +
+            "JOUEUR A\n" + Donnees(a, Classements.Calculer(a)) + "\nJOUEUR B\n" + Donnees(b, Classements.Calculer(b)));
+        if (texte is not null) return new(texte, false);
         var r = await _bibliotheque.ComparePlayersAsync([Contexte(a), Contexte(b)]);
-        return new($"{r.Synthesis}\n\n" + string.Join("\n", r.KeyDifferences.Select(d => "• " + d)), r.IsFallback);
+        return new($"{r.Synthesis}\n\n" + string.Join("\n", r.KeyDifferences.Select(d => "• " + d)), true);
     }
 
     // ----- Club : résumé de l'effectif -----

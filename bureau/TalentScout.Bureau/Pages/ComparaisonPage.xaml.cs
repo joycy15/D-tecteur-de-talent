@@ -24,10 +24,16 @@ public partial class ComparaisonPage : UserControl
         var bouton = new Button { Content = "✨ Commentaire IA", Margin = new Thickness(0, 18, 0, 0) };
         bouton.Click += async (_, _) =>
         {
-            if (A is null || B is null) return;
-            var r = await Ui.AvecAttente(() => Services.Ia.ComparerAsync(A, B));
-            TexteIa.Text = "✨ " + r.Texte + (r.Repli ? "\n\n(Réponse de secours : aucune clé Gemini configurée.)" : "\n\n(Généré par l'IA : à vérifier avec les données.)");
+            if (A is null || B is null) { Ui.Erreur("Choisis deux joueurs à comparer."); return; }
+            if (A.Id == B.Id) { Ui.Erreur("Choisis deux joueurs différents."); return; }
+            TexteIa.Text = "L'IA réfléchit…";
             CarteIa.Visibility = Visibility.Visible;
+            try
+            {
+                var r = await Ui.AvecAttente(() => Services.Ia.ComparerAsync(A, B));
+                TexteIa.Text = r.Texte + "\n\n" + (r.Repli ? Services.Ia.NoteRepli : "(Généré par l'IA : à vérifier avec les données.)");
+            }
+            catch (Exception ex) { TexteIa.Text = "La comparaison IA a échoué : " + ex.Message; }
         };
         ZoneIa.Children.Add(bouton);
         Loaded += async (_, _) =>

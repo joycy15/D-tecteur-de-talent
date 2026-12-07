@@ -1,0 +1,32 @@
+<UserControl x:Class="TalentScout.Bureau.Pages.ParametresPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel MaxWidth="760" HorizontalAlignment="Left">
+            <Border Style="{StaticResource Carte}">
+                <StackPanel>
+                    <TextBlock Text="Intelligence artificielle (Gemini)" Style="{StaticResource SousTitre}"/>
+                    <TextBlock x:Name="Etat" FontWeight="SemiBold" Margin="0,0,0,10" TextWrapping="Wrap"/>
+                    <TextBlock TextWrapping="Wrap" Style="{StaticResource Discret}" LineHeight="21"
+                               Text="1. Ouvre Google AI Studio et connecte-toi avec un compte Google.&#10;2. Clique sur « Create API key » et copie la clé (elle commence souvent par AIza…).&#10;3. Colle-la ci-dessous, enregistre, puis teste. La clé reste sur ce PC (dossier %LOCALAPPDATA%\TalentScout), jamais dans git."/>
+                    <Button Content="Ouvrir Google AI Studio" Click="Studio_Click" Style="{StaticResource BoutonLien}" HorizontalAlignment="Left" Margin="0,6,0,6"/>
+                    <Label Content="Clé API Gemini"/>
+                    <TextBox x:Name="Cle" Tag="Colle ta clé ici"/>
+                    <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                        <Button Content="Enregistrer et tester" Click="Enregistrer_Click"/>
+                        <Button Content="Tester" Click="Tester_Click" Style="{StaticResource BoutonClair}"/>
+                        <Button Content="Effacer la clé" Click="Effacer_Click" Style="{StaticResource BoutonClair}"/>
+                    </StackPanel>
+                    <TextBlock x:Name="Resultat" TextWrapping="Wrap" Margin="0,12,0,0"/>
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource Carte}">
+                <StackPanel>
+                    <TextBlock Text="Sans clé" Style="{StaticResource SousTitre}"/>
+                    <TextBlock TextWrapping="Wrap" Style="{StaticResource Discret}" LineHeight="21"
+                               Text="L'application fonctionne quand même : l'assistant et les boutons IA donnent une réponse de secours calculée par des règles (conseils selon les tests physiques, composition 4-3-3, analyse du dernier match, recherche de joueurs)."/>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

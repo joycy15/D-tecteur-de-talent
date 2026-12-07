@@ -58,7 +58,9 @@ résultats 15 %, discipline 10 %) + 30 % tests physiques (dernier résultat de c
 
 ## IA (Gemini)
 
-Mettre la clé dans `appsettings.json` (`Gemini:ApiKey`) ou dans la variable d'environnement `GEMINI_API_KEY`.
+Le plus simple : menu **Paramètres** de l'appli → coller une clé créée sur https://aistudio.google.com/apikey → « Enregistrer et tester ». La clé est gardée sur le PC (`%LOCALAPPDATA%\TalentScout\gemini.txt`), jamais dans git. Autres possibilités : variable d'environnement `GEMINI_API_KEY` ou `appsettings.json` (`Gemini:ApiKey`).
+
+L'**Assistant IA** (menu de gauche, tous les rôles) est une conversation football qui répond à partir des données de l'utilisateur connecté (conseils pour un joueur, composition et analyse de match pour un club, recherche pour un recruteur). Sans clé, il donne des réponses de secours par règles.
 Sans clé, chaque bouton ✨ donne une **réponse de secours** calculée par des règles (l'appli marche quand même).
 
 | Rôle | Aide de l'IA |

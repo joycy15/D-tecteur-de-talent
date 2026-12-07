@@ -31,7 +31,7 @@ public static class Ui
         pile.Children.Add(new TextBlock { Text = r.Texte, TextWrapping = TextWrapping.Wrap, LineHeight = 22 });
         pile.Children.Add(new TextBlock
         {
-            Text = r.Repli ? "Réponse de secours calculée par des règles (aucune clé Gemini configurée ou IA injoignable)."
+            Text = r.Repli ? Services.Ia.NoteRepli
                            : "Réponse générée par l'IA (Gemini). Elle aide à décider : vérifie toujours avec les données.",
             Style = (Style)Application.Current.FindResource("Discret"), FontSize = 12, Margin = new Thickness(0, 16, 0, 0),
         });

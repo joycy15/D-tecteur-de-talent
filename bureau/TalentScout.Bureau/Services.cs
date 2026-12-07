@@ -18,6 +18,7 @@ public static class Services
     public static ClassementService Classement { get; private set; } = null!;
     public static PropositionService Propositions { get; private set; } = null!;
     public static IaService Ia { get; private set; } = null!;
+    public static AssistantService Assistant { get; private set; } = null!;
 
     /// <summary>Utilisateur connecté (null avant la connexion).</summary>
     public static Utilisateur? Moi { get; set; }
@@ -35,6 +36,15 @@ public static class Services
         Matchs = new MatchService(Db);
         Classement = new ClassementService(Db);
         Propositions = new PropositionService(Db);
+        RechargerIa();
+    }
+
+    /// <summary>Relit la clé Gemini (après « Paramètres ») et recrée les services IA.</summary>
+    public static void RechargerIa()
+    {
+        var lu = Configuration.Charger();
+        Config = new Configuration { ChaineConnexion = Config.ChaineConnexion, GeminiCle = lu.GeminiCle, GeminiModele = lu.GeminiModele };
         Ia = new IaService(Config);
+        Assistant = new AssistantService(Ia, Joueurs, Matchs, Classement);
     }
 }
