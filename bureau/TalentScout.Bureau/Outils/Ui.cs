@@ -60,9 +60,9 @@ public static class Ui
             var cible = v.Url;
             if (cible is null)
             {
-                var (nom, contenu) = await Services.Matchs.ContenuVideoAsync(v.Id);
+                var (nom, contenu) = v.DuJoueur ? await Services.Matchs.ContenuVideoJoueurAsync(v.Id) : await Services.Matchs.ContenuVideoAsync(v.Id);
                 if (contenu is null) { Erreur("Le fichier de cette vidéo est introuvable."); return; }
-                cible = System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"eclosion-video-{v.Id}-{nom}");
+                cible = System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"eclosion-video-{(v.DuJoueur ? "j" : "m")}{v.Id}-{nom}");
                 if (!System.IO.File.Exists(cible)) await System.IO.File.WriteAllBytesAsync(cible, contenu);
             }
             System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(cible) { UseShellExecute = true });

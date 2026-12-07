@@ -154,4 +154,27 @@ public class MatchsEtJoueursTests
         await using var ctx2 = db();
         Assert.Equal("brice.nkoulou@eclosion.app", (await ctx2.Joueurs.FirstAsync(j => j.Prenom == "Brice")).Email);
     }
+
+    [Fact]
+    public async Task Le_joueur_et_son_club_ajoutent_des_videos_d_entrainement_sur_sa_fiche()
+    {
+        var (db, staff, match, _) = await PreparerAsync();
+        var service = new MatchService(db);
+        var joueurId = match.Participations.First(p => p.ClubId == staff.ClubId).JoueurId;
+        Assert.Null(await service.AjouterVideoMatchJoueurPourTest(db, joueurId, staff));
+        Assert.Null(await service.AjouterVideoAsync(new VideoMatch { MatchId = match.Id, Titre = "Match", Url = "https://youtu.be/m" }, staff));
+        await using var ctx = db();
+        var recruteur = await ctx.Utilisateurs.SingleAsync(u => u.Email == "recruteur@demo.com");
+        Assert.NotNull(await service.AjouterVideoJoueurAsync(new VideoJoueur { JoueurId = joueurId, Url = "https://youtu.be/r" }, recruteur));
+        var videos = await service.ToutesVideosDuJoueurAsync(joueurId);
+        Assert.Equal("Entraînement", videos[0].Genre);
+        Assert.True(videos[0].DuJoueur);
+        Assert.Contains(videos, v => !v.DuJoueur && v.Titre == "Match");
+    }
+}
+
+file static class Aide
+{
+    public static Task<string?> AjouterVideoMatchJoueurPourTest(this MatchService s, Func<TalentScout.Bureau.Core.Data.AppDbContext> db, int joueurId, Utilisateur staff) =>
+        s.AjouterVideoJoueurAsync(new VideoJoueur { JoueurId = joueurId, Titre = "Séance de frappes", Genre = "Entraînement", Url = "youtube.com/watch?v=e" }, staff);
 }

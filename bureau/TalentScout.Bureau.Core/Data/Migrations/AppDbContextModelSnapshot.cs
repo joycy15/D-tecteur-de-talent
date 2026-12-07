@@ -436,6 +436,47 @@ namespace TalentScout.Bureau.Core.Data.Migrations
                     b.ToTable("Utilisateurs");
                 });
 
+            modelBuilder.Entity("TalentScout.Bureau.Core.Models.VideoJoueur", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("AjouteLe")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("AjouteParId")
+                        .HasColumnType("integer");
+
+                    b.Property<byte[]>("Contenu")
+                        .HasColumnType("bytea");
+
+                    b.Property<string>("Genre")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<int>("JoueurId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("NomFichier")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Titre")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Url")
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("JoueurId");
+
+                    b.ToTable("VideosJoueurs");
+                });
+
             modelBuilder.Entity("TalentScout.Bureau.Core.Models.VideoMatch", b =>
                 {
                     b.Property<int>("Id")
@@ -589,6 +630,17 @@ namespace TalentScout.Bureau.Core.Data.Migrations
                         .HasForeignKey("JoueurId");
 
                     b.Navigation("Club");
+
+                    b.Navigation("Joueur");
+                });
+
+            modelBuilder.Entity("TalentScout.Bureau.Core.Models.VideoJoueur", b =>
+                {
+                    b.HasOne("TalentScout.Bureau.Core.Models.Joueur", "Joueur")
+                        .WithMany()
+                        .HasForeignKey("JoueurId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
 
                     b.Navigation("Joueur");
                 });

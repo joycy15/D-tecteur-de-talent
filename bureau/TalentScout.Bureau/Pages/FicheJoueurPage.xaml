@@ -63,17 +63,26 @@
             <TabItem Header="Vidéos">
                 <DockPanel Margin="8">
                     <TextBlock DockPanel.Dock="Top" Style="{StaticResource Discret}" Margin="0,0,0,8"
-                               Text="Vidéos des matchs où ce joueur a joué. Double-clique pour regarder. Pour en ajouter : onglet « Vidéos » du match."/>
+                               Text="Toutes les vidéos du joueur : celles ajoutées sur sa fiche (entraînement, match, compilation…) et celles des matchs où il a joué. Double-clique pour regarder."/>
+                    <WrapPanel x:Name="SaisieVideo" DockPanel.Dock="Top" Margin="0,0,0,6">
+                        <StackPanel Margin="0,0,8,0"><Label Content="Titre"/><TextBox x:Name="TitreVideo" Width="180" Tag="Ex. : séance de frappes"/></StackPanel>
+                        <StackPanel Margin="0,0,8,0"><Label Content="Type"/><ComboBox x:Name="GenreVideo" Width="140"/></StackPanel>
+                        <StackPanel Margin="0,0,8,0"><Label Content="Lien (YouTube, Drive…)"/><TextBox x:Name="LienVideo" Width="260" Tag="https://…"/></StackPanel>
+                        <Button Content="Ajouter le lien" Click="AjouterLienVideo_Click" VerticalAlignment="Center" Margin="0,8,8,0"/>
+                        <Button Content="Importer un fichier" Click="ImporterVideo_Click" Style="{StaticResource BoutonClair}" VerticalAlignment="Center" Margin="0,8,8,0"/>
+                    </WrapPanel>
                     <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,8,0,0">
                         <Button Content="Regarder" Click="RegarderVideo_Click"/>
                         <Button Content="Ouvrir le match" Click="OuvrirMatchVideo_Click" Style="{StaticResource BoutonClair}"/>
+                        <Button x:Name="BoutonSupprimerVideo" Content="Supprimer" Click="SupprimerVideo_Click" Style="{StaticResource BoutonRouge}"/>
                     </StackPanel>
                     <TextBlock x:Name="AucuneVideo" DockPanel.Dock="Top" Text="Aucune vidéo pour l'instant." Style="{StaticResource Discret}" Visibility="Collapsed" Margin="0,0,0,8"/>
                     <DataGrid x:Name="GrilleVideos" MouseDoubleClick="RegarderVideo_Click">
                         <DataGrid.Columns>
-                            <DataGridTextColumn Header="Match" Binding="{Binding Match}" Width="2*" FontWeight="SemiBold"/>
+                            <DataGridTextColumn Header="Type" Binding="{Binding Genre}" Width="110" FontWeight="SemiBold"/>
                             <DataGridTextColumn Header="Titre" Binding="{Binding Titre}" Width="2*"/>
-                            <DataGridTextColumn Header="Source" Binding="{Binding Source}" Width="2*"/>
+                            <DataGridTextColumn Header="Origine" Binding="{Binding Origine}" Width="2*"/>
+                            <DataGridTextColumn Header="Ajoutée le" Binding="{Binding AjouteLe, StringFormat=dd/MM/yyyy}" Width="100"/>
                         </DataGrid.Columns>
                     </DataGrid>
                 </DockPanel>

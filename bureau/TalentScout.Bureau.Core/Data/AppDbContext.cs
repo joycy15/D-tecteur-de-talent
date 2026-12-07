@@ -13,6 +13,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<Participation> Participations => Set<Participation>();
     public DbSet<EvenementMatch> Evenements => Set<EvenementMatch>();
     public DbSet<VideoMatch> Videos => Set<VideoMatch>();
+    public DbSet<VideoJoueur> VideosJoueurs => Set<VideoJoueur>();
     public DbSet<TestPhysique> Tests => Set<TestPhysique>();
     public DbSet<Proposition> Propositions => Set<Proposition>();
     public DbSet<Favori> Favoris => Set<Favori>();

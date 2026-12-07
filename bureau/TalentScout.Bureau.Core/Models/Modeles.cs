@@ -158,6 +158,22 @@ public class VideoMatch
     public DateTime AjouteLe { get; set; } = DateTime.UtcNow;
 }
 
+/// <summary>Vidéo ajoutée directement sur la fiche d'un joueur (entraînement, match, compilation…).</summary>
+public class VideoJoueur
+{
+    public int Id { get; set; }
+    public int JoueurId { get; set; }
+    public Joueur? Joueur { get; set; }
+    public string Titre { get; set; } = "";
+    /// <summary>Match, Entraînement, Compilation, Autre.</summary>
+    public string Genre { get; set; } = "Entraînement";
+    public string? Url { get; set; }
+    public string? NomFichier { get; set; }
+    public byte[]? Contenu { get; set; }
+    public int? AjouteParId { get; set; }
+    public DateTime AjouteLe { get; set; } = DateTime.UtcNow;
+}
+
 /// <summary>Critères mesurés hors match, à une date donnée.</summary>
 public enum TypeTest { Vitesse30m, Endurance, Detente, Frappe, Passes, Dribble }
 

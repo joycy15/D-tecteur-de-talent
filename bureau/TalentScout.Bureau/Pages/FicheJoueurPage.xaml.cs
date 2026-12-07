@@ -47,7 +47,8 @@ public partial class FicheJoueurPage : UserControl
         NomJoueur.Text = j.NomComplet + (j.NumeroMaillot is { } n ? $"  #{n}" : "");
         Ligne1.Text = $"{j.Poste} · {j.Age} ans · {j.Club?.Nom ?? "Sans club"}";
         Ligne2.Text = $"Pied {j.PiedFort.ToLower()}" + (j.TailleCm is { } t ? $" · {t} cm" : "") + (j.PoidsKg is { } p ? $" · {p} kg" : "")
-                      + (string.IsNullOrEmpty(j.Nationalite) ? "" : $" · {j.Nationalite}");
+                      + (string.IsNullOrEmpty(j.Nationalite) ? "" : $" · {j.Nationalite}")
+                      + $" · né le {j.DateNaissance:dd/MM/yyyy}" + (string.IsNullOrEmpty(j.Email) ? "" : $" · ✉ {j.Email}");
         Badges.Children.Clear();
         if (!j.VisibleRecruteurs) Badges.Children.Add(Badge("Désactivé par l'administrateur", "RougeClair", "Rouge"));
         Actions.Visibility = modifiable ? Visibility.Visible : Visibility.Collapsed;
@@ -61,10 +62,61 @@ public partial class FicheJoueurPage : UserControl
             var c = CriteresTests.De(x.Type);
             return new LigneTest(x.Id, x.Date, c.Libelle, $"{x.Valeur} {c.Unite}", c.Note(x.Valeur), x.Commentaire);
         }).ToList();
-        var videos = await Services.Matchs.VideosDuJoueurAsync(j.Id);
+        await ChargerVideosAsync(j);
+        await ApresChargementAsync(j);
+    }
+
+    private async Task ChargerVideosAsync(Joueur j)
+    {
+        var videos = await Services.Matchs.ToutesVideosDuJoueurAsync(j.Id);
         GrilleVideos.ItemsSource = videos;
         AucuneVideo.Visibility = videos.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-        await ApresChargementAsync(j);
+        var gerer = MatchService.PeutGererVideosJoueur(_moi, j);
+        SaisieVideo.Visibility = gerer ? Visibility.Visible : Visibility.Collapsed;
+        BoutonSupprimerVideo.Visibility = gerer || _moi.Role == Role.Admin ? Visibility.Visible : Visibility.Collapsed;
+        if (GenreVideo.ItemsSource is null) { GenreVideo.ItemsSource = MatchService.GenresVideo; GenreVideo.SelectedIndex = 0; }
+    }
+
+    private async void AjouterLienVideo_Click(object sender, RoutedEventArgs e)
+    {
+        if (_joueur is null) return;
+        var v = new VideoJoueur { JoueurId = _joueur.Id, Titre = TitreVideo.Text.Trim(), Genre = GenreVideo.SelectedItem as string ?? "Autre", Url = LienVideo.Text };
+        if (await Services.Matchs.AjouterVideoJoueurAsync(v, _moi) is { } erreur) { Ui.Erreur(erreur); return; }
+        TitreVideo.Clear(); LienVideo.Clear();
+        await ChargerVideosAsync(_joueur);
+    }
+
+    private async void ImporterVideo_Click(object sender, RoutedEventArgs e)
+    {
+        if (_joueur is null) return;
+        var dialogue = new Microsoft.Win32.OpenFileDialog { Title = "Vidéo du joueur", Filter = "Vidéos|*.mp4;*.mov;*.avi;*.mkv;*.wmv;*.m4v;*.webm|Tous les fichiers|*.*" };
+        if (dialogue.ShowDialog() != true) return;
+        var info = new System.IO.FileInfo(dialogue.FileName);
+        if (info.Length > MatchService.TailleMaxVideo) { Ui.Erreur("La vidéo dépasse 200 Mo : mets-la sur YouTube et ajoute le lien."); return; }
+        string? erreur;
+        System.Windows.Input.Mouse.OverrideCursor = System.Windows.Input.Cursors.Wait;
+        try
+        {
+            erreur = await Services.Matchs.AjouterVideoJoueurAsync(new VideoJoueur
+            {
+                JoueurId = _joueur.Id, Titre = string.IsNullOrWhiteSpace(TitreVideo.Text) ? info.Name : TitreVideo.Text.Trim(),
+                Genre = GenreVideo.SelectedItem as string ?? "Autre", NomFichier = info.Name, Contenu = await System.IO.File.ReadAllBytesAsync(info.FullName),
+            }, _moi);
+        }
+        catch (Exception ex) { erreur = "Lecture du fichier impossible : " + ex.Message; }
+        finally { System.Windows.Input.Mouse.OverrideCursor = null; }
+        if (erreur is not null) { Ui.Erreur(erreur); return; }
+        TitreVideo.Clear();
+        await ChargerVideosAsync(_joueur);
+    }
+
+    private async void SupprimerVideo_Click(object sender, RoutedEventArgs e)
+    {
+        if (_joueur is null || GrilleVideos.SelectedItem is not InfoVideo v) { Ui.Erreur("Sélectionne une vidéo."); return; }
+        if (!v.DuJoueur) { Ui.Erreur("Cette vidéo appartient au match : supprime-la depuis l'onglet « Vidéos » du match."); return; }
+        if (!Ui.Confirmer($"Supprimer la vidéo « {v.Titre} » ?")) return;
+        if (await Services.Matchs.SupprimerVideoJoueurAsync(v.Id, _moi) is { } erreur) { Ui.Erreur(erreur); return; }
+        await ChargerVideosAsync(_joueur);
     }
 
     private async void RegarderVideo_Click(object sender, RoutedEventArgs e)
@@ -75,8 +127,8 @@ public partial class FicheJoueurPage : UserControl
 
     private void OuvrirMatchVideo_Click(object sender, RoutedEventArgs e)
     {
-        if (GrilleVideos.SelectedItem is InfoVideo v) MatchDetailPage.Ouvrir(v.MatchId);
-        else Ui.Erreur("Sélectionne une vidéo.");
+        if (GrilleVideos.SelectedItem is InfoVideo { DuJoueur: false } v) MatchDetailPage.Ouvrir(v.MatchId);
+        else Ui.Erreur("Sélectionne une vidéo de match.");
     }
 
     /// <summary>Score, rangs, comparaison et courbes.</summary>

@@ -10,8 +10,11 @@ public sealed record FiltreMatchs(string? Competition = null, string? Saison = n
 /// <summary>Une ligne du tableau « comparaison des équipes ».</summary>
 public sealed record LigneComparaison(string Statistique, double Domicile, double Exterieur);
 
-public sealed record InfoVideo(int Id, string Titre, string? Url, string? NomFichier, DateTime AjouteLe, string Match = "", int MatchId = 0)
+public sealed record InfoVideo(int Id, string Titre, string? Url, string? NomFichier, DateTime AjouteLe, string Match = "", int MatchId = 0,
+    string Genre = "Match", bool DuJoueur = false)
 {
+    /// <summary>D'où vient la vidéo : le match (date et affiche) ou la fiche du joueur.</summary>
+    public string Origine => DuJoueur ? "Ajoutée sur la fiche" : Match;
     public string Source => Url ?? $"Fichier : {NomFichier}";
 }
 
@@ -271,6 +274,65 @@ public sealed class MatchService(Func<AppDbContext> db)
             .ToListAsync();
         return videos.OrderByDescending(v => v.Date)
             .Select(v => new InfoVideo(v.Id, v.Titre, v.Url, v.NomFichier, v.AjouteLe, $"{v.Date:dd/MM/yyyy} · {v.Dom} - {v.Ext}", v.MatchId)).ToList();
+    }
+
+    /// <summary>Toutes les vidéos d'un joueur : celles ajoutées sur sa fiche puis celles des matchs où il a joué.</summary>
+    public async Task<List<InfoVideo>> ToutesVideosDuJoueurAsync(int joueurId)
+    {
+        await using var ctx = db();
+        var propres = await ctx.VideosJoueurs.Where(v => v.JoueurId == joueurId).OrderByDescending(v => v.AjouteLe)
+            .Select(v => new InfoVideo(v.Id, v.Titre, v.Url, v.NomFichier, v.AjouteLe, "", 0, v.Genre, true)).ToListAsync();
+        return propres.Concat(await VideosDuJoueurAsync(joueurId)).ToList();
+    }
+
+    /// <summary>Le staff du club du joueur, ou le joueur lui-même, ajoute des vidéos sur sa fiche.</summary>
+    public static bool PeutGererVideosJoueur(Utilisateur moi, Joueur j) => Droits.EstStaffDuClub(moi, j.ClubId) || moi.JoueurId == j.Id;
+
+    public static readonly string[] GenresVideo = ["Entraînement", "Match", "Compilation", "Autre"];
+
+    public async Task<string?> AjouterVideoJoueurAsync(VideoJoueur v, Utilisateur moi)
+    {
+        if (v.Contenu is null)
+        {
+            if (string.IsNullOrWhiteSpace(v.Url)) return "Colle un lien (YouTube, Drive…) ou importe un fichier vidéo.";
+            v.Url = NormaliserLien(v.Url);
+            if (v.Url is null) return "Ce lien n'est pas valide. Exemple : https://www.youtube.com/watch?v=…";
+        }
+        else if (v.Contenu.Length == 0) return "Le fichier vidéo est vide.";
+        else if (v.Contenu.Length > TailleMaxVideo) return "La vidéo dépasse 200 Mo : mets-la sur YouTube et colle le lien.";
+        if (string.IsNullOrWhiteSpace(v.Titre)) v.Titre = v.NomFichier ?? v.Genre;
+        if (!GenresVideo.Contains(v.Genre)) v.Genre = "Autre";
+        try
+        {
+            await using var ctx = db();
+            var j = await ctx.Joueurs.FindAsync(v.JoueurId);
+            if (j is null) return "Joueur introuvable.";
+            if (!PeutGererVideosJoueur(moi, j)) return "Seuls le joueur et le staff de son club peuvent ajouter une vidéo sur sa fiche.";
+            if (ctx.Database.IsRelational()) ctx.Database.SetCommandTimeout(TimeSpan.FromMinutes(10));
+            v.AjouteParId = moi.Id; v.Joueur = null; v.AjouteLe = DateTime.UtcNow;
+            ctx.VideosJoueurs.Add(v);
+            await ctx.SaveChangesAsync();
+            return null;
+        }
+        catch (Exception ex) { return "La vidéo n'a pas pu être enregistrée : " + (ex.InnerException?.Message ?? ex.Message); }
+    }
+
+    public async Task<string?> SupprimerVideoJoueurAsync(int id, Utilisateur moi)
+    {
+        await using var ctx = db();
+        var v = await ctx.VideosJoueurs.Include(x => x.Joueur).FirstOrDefaultAsync(x => x.Id == id);
+        if (v is null) return "Vidéo introuvable.";
+        if (!PeutGererVideosJoueur(moi, v.Joueur!) && moi.Role != Role.Admin) return "Suppression refusée.";
+        ctx.VideosJoueurs.Remove(v);
+        await ctx.SaveChangesAsync();
+        return null;
+    }
+
+    public async Task<(string? NomFichier, byte[]? Contenu)> ContenuVideoJoueurAsync(int id)
+    {
+        await using var ctx = db();
+        var v = await ctx.VideosJoueurs.Where(x => x.Id == id).Select(x => new { x.NomFichier, x.Contenu }).FirstOrDefaultAsync();
+        return (v?.NomFichier, v?.Contenu);
     }
 
     public async Task<string?> AjouterVideoAsync(VideoMatch v, Utilisateur moi)
