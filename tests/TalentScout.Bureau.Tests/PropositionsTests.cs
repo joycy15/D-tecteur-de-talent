@@ -78,5 +78,6 @@ public class PropositionsTests
         Assert.Contains(emails, e => e.StartsWith("club"));
         var lien = PropositionService.Mailto(["a@b.fr"], "Essai & test", "Ligne 1\nLigne 2");
         Assert.Equal("mailto:a@b.fr?subject=Essai%20%26%20test&body=Ligne%201%0ALigne%202", lien);
+        Assert.Equal("https://mail.google.com/mail/?view=cm&fs=1&to=a%40b.fr%2Cc%40d.fr&su=Essai&body=Salut", PropositionService.Gmail(["a@b.fr", "c@d.fr"], "Essai", "Salut"));
     }
 }

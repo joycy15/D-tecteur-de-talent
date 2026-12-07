@@ -55,4 +55,10 @@ public partial class ComptesPage : UserControl
         if (await Services.Admin.ChangerActifAsync(l.Id, actif, Services.Moi!.Id) is { } erreur) Ui.Erreur(erreur);
         await ChargerAsync();
     }
+
+    private void Email_Click(object sender, RoutedEventArgs e)
+    {
+        if (Selection() is not { } l) return;
+        Ui.Courriel([l.Email], "éclosion — ton compte", $"Bonjour {l.Nom},\n\n\n\nL'équipe éclosion");
+    }
 }

@@ -61,7 +61,12 @@ public sealed class PropositionService(Func<AppDbContext> db)
         return await ctx.Propositions.Where(p => p.Id == propositionId).Select(p => p.Expediteur!.Email).FirstOrDefaultAsync();
     }
 
-    /// <summary>Lien mailto: qui ouvre la messagerie de l'utilisateur (Outlook, Gmail…) avec le message prérempli.</summary>
+    /// <summary>Lien qui ouvre Gmail dans le navigateur, avec destinataires, objet et message déjà remplis.</summary>
+    public static string Gmail(IEnumerable<string> destinataires, string sujet, string corps) =>
+        "https://mail.google.com/mail/?view=cm&fs=1" +
+        $"&to={Uri.EscapeDataString(string.Join(",", destinataires.Select(d => d.Trim())))}&su={Uri.EscapeDataString(sujet)}&body={Uri.EscapeDataString(corps)}";
+
+    /// <summary>Lien mailto: (messagerie installée sur le PC), en secours.</summary>
     public static string Mailto(IEnumerable<string> destinataires, string sujet, string corps) =>
         $"mailto:{string.Join(",", destinataires.Select(d => d.Trim()))}?subject={Uri.EscapeDataString(sujet)}&body={Uri.EscapeDataString(corps)}";
 

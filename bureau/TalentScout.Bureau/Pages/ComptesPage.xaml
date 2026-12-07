@@ -10,6 +10,7 @@
                 <Button Content="Valider" Click="Valider_Click" Margin="0,0,8,10"/>
                 <Button Content="Réactiver" Click="Activer_Click" Style="{StaticResource BoutonClair}" Margin="0,0,8,10"/>
                 <Button Content="Désactiver" Click="Desactiver_Click" Style="{StaticResource BoutonRouge}" Margin="0,0,8,10"/>
+                <Button Content="✉ Écrire un e-mail" Click="Email_Click" Style="{StaticResource BoutonClair}" Margin="0,0,8,10"/>
             </WrapPanel>
             <DataGrid x:Name="Grille">
                 <DataGrid.Columns>

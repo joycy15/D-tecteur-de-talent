@@ -26,7 +26,7 @@ public partial class PropositionWindow : Window
         {
             _emails = await Services.Propositions.EmailsPourJoueurAsync(joueur.Id);
             Destinataires.Text = _emails.Count == 0 ? "Aucune adresse e-mail connue : la proposition arrivera seulement dans l'application."
-                                                    : "Destinataires : " + string.Join(", ", _emails) + " (le joueur et son club). Ta messagerie s'ouvrira avec le message prêt.";
+                                                    : "Destinataires : " + string.Join(", ", _emails) + " (le joueur et son club). Gmail s'ouvrira avec le message prêt.";
             if (_emails.Count == 0) { ParEmail.IsChecked = false; ParEmail.IsEnabled = false; }
         };
     }
