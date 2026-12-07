@@ -47,7 +47,7 @@ public class AuthEtDroitsTests
 
         await using (var ctx = db())
         {
-            var fiche = await ctx.Joueurs.FirstAsync(j => j.Email == null);
+            var fiche = await ctx.Joueurs.FirstAsync(j => j.Email != "joueur@demo.com");
             fiche.Email = "nouveau.joueur@demo.com";
             await ctx.SaveChangesAsync();
         }

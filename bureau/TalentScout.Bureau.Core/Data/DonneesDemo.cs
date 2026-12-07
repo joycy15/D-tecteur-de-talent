@@ -15,8 +15,33 @@ public static class DonneesDemo
     public static async Task InitialiserAsync(AppDbContext ctx)
     {
         await ctx.Database.MigrateAsync();
-        if (await ctx.Utilisateurs.AnyAsync()) return;
+        if (await ctx.Utilisateurs.AnyAsync()) { await CompleterEmailsAsync(ctx); return; }
         Remplir(ctx);
+        await ctx.SaveChangesAsync();
+    }
+
+    /// <summary>prenom.nom@domaine, sans accents ni caractères spéciaux.</summary>
+    public static string EmailAuto(string prenom, string nom, string domaine)
+    {
+        static string Propre(string t) => new string(t.Normalize(System.Text.NormalizationForm.FormD)
+            .Where(c => char.IsAsciiLetterOrDigit(c)).ToArray()).ToLowerInvariant();
+        return $"{Propre(prenom)}.{Propre(nom)}@{domaine}";
+    }
+
+    /// <summary>L'e-mail est désormais obligatoire : les joueurs créés avant reçoivent celui de leur compte, sinon une adresse générée.</summary>
+    public static async Task CompleterEmailsAsync(AppDbContext ctx)
+    {
+        var sans = await ctx.Joueurs.Where(j => j.Email == null || j.Email == "").ToListAsync();
+        if (sans.Count == 0) return;
+        var prises = (await ctx.Joueurs.Where(j => j.Email != null).Select(j => j.Email!).ToListAsync()).ToHashSet();
+        foreach (var j in sans)
+        {
+            var compte = await ctx.Utilisateurs.Where(u => u.JoueurId == j.Id).Select(u => u.Email).FirstOrDefaultAsync();
+            var email = compte ?? EmailAuto(j.Prenom, j.Nom, "eclosion.app");
+            for (var n = 2; prises.Contains(email); n++) email = EmailAuto(j.Prenom, j.Nom + n, "eclosion.app");
+            j.Email = email;
+            prises.Add(email);
+        }
         await ctx.SaveChangesAsync();
     }
 
@@ -54,6 +79,7 @@ public static class DonneesDemo
                 VisibleRecruteurs = i != 5,
             });
         }
+        foreach (var j in joueurs) j.Email = EmailAuto(j.Prenom, j.Nom, "demo.com");
         joueurs[3].Email = "joueur@demo.com";
         ctx.Joueurs.AddRange(joueurs);
         ctx.SaveChanges(); // les identifiants des clubs et joueurs sont connus à partir d'ici
@@ -84,7 +110,7 @@ public static class DonneesDemo
                         PassesDecisives = attaquant && alea.Next(4) == 0 ? 1 : 0,
                         PassesCles = alea.Next(4), TaclesGagnes = alea.Next(5), Interceptions = alea.Next(4),
                         CartonsJaunes = alea.Next(6) == 0 ? 1 : 0,
-                        Note = Math.Round(5.5 + alea.NextDouble() * 3.5 + (j.Email is null ? 0 : 0.03 * m * 10), 1),
+                        Note = Math.Round(5.5 + alea.NextDouble() * 3.5 + (j.Email != "joueur@demo.com" ? 0 : 0.03 * m * 10), 1),
                     };
                     p.Note = Math.Min(10, p.Note);
                     if (p.CartonsJaunes > 0) p.MotifCartons = "Tacle en retard";

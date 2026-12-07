@@ -52,7 +52,8 @@ public sealed class JoueurService(Func<AppDbContext> db)
         if (!Postes.Contains(j.Poste)) return "Choisis un poste.";
         var age = Classements.Age(j.DateNaissance, DateOnly.FromDateTime(DateTime.Today));
         if (age < 8 || age > 45) return "La date de naissance semble incorrecte.";
-        if (!string.IsNullOrWhiteSpace(j.Email) && !j.Email.Contains('@')) return "L'e-mail du joueur est invalide.";
+        if (string.IsNullOrWhiteSpace(j.Email)) return "L'e-mail du joueur est obligatoire.";
+        if (!System.Text.RegularExpressions.Regex.IsMatch(j.Email.Trim(), @"^[^@\s]+@[^@\s]+\.[^@\s]{2,}$")) return "L'e-mail du joueur est invalide (exemple : prenom.nom@gmail.com).";
         if (j.Photo is { Length: > 5_000_000 }) return "La photo est trop lourde (5 Mo au maximum).";
         return null;
     }

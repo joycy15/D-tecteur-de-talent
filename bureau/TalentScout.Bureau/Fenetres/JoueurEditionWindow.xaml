@@ -30,7 +30,7 @@
                     <Label Content="Poste *"/><ComboBox x:Name="Poste"/>
                     <Label Content="Numéro de maillot"/><TextBox x:Name="Numero"/>
                     <Label Content="Poids (kg)"/><TextBox x:Name="Poids"/>
-                    <Label Content="E-mail (pour son compte joueur)"/><TextBox x:Name="Email"/>
+                    <Label Content="E-mail *"/><TextBox x:Name="Email" Tag="prenom.nom@gmail.com"/>
                 </StackPanel>
             </Grid>
             <TextBlock Style="{StaticResource Discret}" FontSize="12" Margin="0,8,0,12" Text="Le joueur est visible par les recruteurs et les autres clubs. Seul l'administrateur peut le désactiver."/>

@@ -79,6 +79,10 @@ public class MatchsEtJoueursTests
     {
         var (db, staff, _, _) = await PreparerAsync();
         var j = new Joueur { Prenom = "Léo", Nom = "Neuf", Poste = "Attaquant", DateNaissance = new DateOnly(2009, 3, 1), ClubId = 999, Photo = [1, 2, 3] };
+        Assert.Contains("obligatoire", await new JoueurService(db).EnregistrerAsync(j, staff));
+        j.Email = "leo@gmail";
+        Assert.Contains("invalide", await new JoueurService(db).EnregistrerAsync(j, staff));
+        j.Email = "leo.neuf@gmail.com";
         Assert.Null(await new JoueurService(db).EnregistrerAsync(j, staff));
         await using var ctx = db();
         var cree = await ctx.Joueurs.SingleAsync(x => x.Nom == "Neuf");
@@ -132,5 +136,22 @@ public class MatchsEtJoueursTests
         Assert.Null(await service.AjouterVideoAsync(new VideoMatch { MatchId = match.Id, Titre = "Résumé", Url = "https://youtu.be/x" }, staff));
         var videos = await service.VideosDuJoueurAsync(joueurId);
         Assert.Contains(videos, v => v.Titre == "Résumé" && v.MatchId == match.Id);
+    }
+
+    [Fact]
+    public async Task Les_joueurs_sans_email_en_recoivent_un_au_demarrage()
+    {
+        var db = Base.Demo();
+        await using (var ctx = db())
+        {
+            Assert.DoesNotContain(await ctx.Joueurs.ToListAsync(), j => string.IsNullOrEmpty(j.Email));
+            var brice = await ctx.Joueurs.FirstAsync(j => j.Prenom == "Brice");
+            Assert.Equal("brice.nkoulou@demo.com", brice.Email);
+            brice.Email = null;
+            await ctx.SaveChangesAsync();
+            await TalentScout.Bureau.Core.Data.DonneesDemo.CompleterEmailsAsync(ctx);
+        }
+        await using var ctx2 = db();
+        Assert.Equal("brice.nkoulou@eclosion.app", (await ctx2.Joueurs.FirstAsync(j => j.Prenom == "Brice")).Email);
     }
 }
