@@ -14,7 +14,7 @@
                     <WrapPanel x:Name="Suggestions" Margin="0,0,0,8"/>
                     <DockPanel>
                         <Button x:Name="BoutonEnvoyer" DockPanel.Dock="Right" Content="Envoyer" Click="Envoyer_Click" Margin="8,0,0,0" VerticalAlignment="Bottom"/>
-                        <TextBox x:Name="Question" Tag="Pose ta question football… (Entrée pour envoyer, Maj+Entrée pour aller à la ligne)"
+                        <TextBox x:Name="Question" Tag="Écris ton message… (Entrée pour envoyer, Maj+Entrée pour aller à la ligne)"
                                  AcceptsReturn="True" TextWrapping="Wrap" MaxHeight="120" VerticalScrollBarVisibility="Auto" PreviewKeyDown="Question_PreviewKeyDown"/>
                     </DockPanel>
                 </StackPanel>

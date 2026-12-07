@@ -29,8 +29,9 @@ public sealed class IaService
     public IaService(Configuration config, HttpClient? http = null)
     {
         _config = config;
-        _http = http ?? new HttpClient { Timeout = TimeSpan.FromSeconds(25) };
-        _bibliotheque = new GeminiTalentAiService(_http, new GeminiAiOptions { ApiKey = config.GeminiCle, Model = config.GeminiModele });
+        _http = http ?? new HttpClient { Timeout = Timeout.InfiniteTimeSpan }; // délais gérés par appel
+        // La bibliothèque du groupe ne sert plus qu'aux réponses de secours (pas de second appel réseau).
+        _bibliotheque = new GeminiTalentAiService(_http, new GeminiAiOptions { ApiKey = "", Model = config.GeminiModele });
     }
 
     public bool Active => !string.IsNullOrWhiteSpace(_config.GeminiCle);
@@ -45,48 +46,105 @@ public sealed class IaService
     /// <summary>Envoie une consigne à Gemini ; null si pas de clé ou en cas d'erreur (on bascule alors sur le repli).</summary>
     private Task<string?> DemanderAsync(string consigne) => DemanderAsync(null, [("user", consigne)]);
 
-    /// <summary>Appel multi-tours : consigne système + historique (rôles « user » / « model »).</summary>
-    public async Task<string?> DemanderAsync(string? systeme, IReadOnlyList<(string Role, string Texte)> tours, bool json = false)
+    /// <summary>Appel multi-tours : consigne système + historique (rôles « user » / « model »).
+    /// Si <paramref name="morceau"/> est donné, la réponse arrive en continu (streaming) et chaque morceau lui est passé.</summary>
+    public async Task<string?> DemanderAsync(string? systeme, IReadOnlyList<(string Role, string Texte)> tours, bool json = false,
+        Action<string>? morceau = null, CancellationToken annulation = default)
     {
         if (!Active) { DernierProbleme = SansCle; return null; }
         var essais = new List<string> { _modeleTrouve ?? _config.GeminiModele, "gemini-flash-latest" };
-        for (var i = 0; i < essais.Count && i < 4; i++)
+        var reessaiFait = false;
+        for (var i = 0; i < essais.Count && i < 5; i++)
         {
             var modele = essais[i];
-            try
+            var (code, texte, brut) = await AppelerAsync(modele, systeme, tours, json, _sansReflexion.Contains(modele) ? null : "low", morceau, annulation);
+            if (texte is not null) { DernierProbleme = null; _modeleTrouve = modele; return texte; }
+            switch (code)
             {
-                using var requete = new HttpRequestMessage(HttpMethod.Post,
-                    $"https://generativelanguage.googleapis.com/v1beta/models/{modele}:generateContent");
-                requete.Headers.Add("x-goog-api-key", _config.GeminiCle);
-                var contenu = tours.Select(t => new { role = t.Role, parts = new[] { new { text = t.Texte } } }).ToArray();
-                var reglages = json ? new { temperature = 0.1, responseMimeType = "application/json" } : (object)new { temperature = 0.6 };
-                object corps = systeme is null
-                    ? new { contents = contenu, generationConfig = reglages }
-                    : new { systemInstruction = new { parts = new[] { new { text = systeme } } }, contents = contenu, generationConfig = reglages };
-                requete.Content = JsonContent.Create(corps);
-                using var reponse = await _http.SendAsync(requete);
-                var brut = await reponse.Content.ReadAsStringAsync();
-                if ((int)reponse.StatusCode == 404)
-                {
-                    // Modèle retiré : on demande à Google la liste des modèles disponibles pour cette clé.
-                    DernierProbleme = $"Le modèle « {modele} » n'existe pas (ou plus) et aucun autre modèle « flash » n'a été trouvé pour ta clé.";
+                case 400 when brut.Contains("thinking", StringComparison.OrdinalIgnoreCase):
+                    _sansReflexion.Add(modele); i--; continue;               // ce modèle ne règle pas la réflexion : on renvoie sans
+                case 404:
+                    DernierProbleme = $"Le modèle « {modele} » n'existe pas (ou plus) et aucun autre modèle n'a été trouvé pour ta clé.";
                     if (await ChercherModeleAsync() is { } autre && !essais.Contains(autre)) essais.Add(autre);
                     continue;
-                }
-                if (!reponse.IsSuccessStatusCode) { DernierProbleme = Expliquer((int)reponse.StatusCode, brut); return null; }
-                using var doc = JsonDocument.Parse(brut);
-                var parts = doc.RootElement.GetProperty("candidates")[0].GetProperty("content").GetProperty("parts");
-                var texte = string.Concat(parts.EnumerateArray().Select(p => p.TryGetProperty("text", out var t) ? t.GetString() : ""));
-                if (string.IsNullOrWhiteSpace(texte)) { DernierProbleme = "Gemini a renvoyé une réponse vide."; return null; }
-                DernierProbleme = null;
-                _modeleTrouve = modele;
-                return texte.Trim();
+                case 429 or 500 or 502 or 503 or 504 or 0 when !reessaiFait:
+                    reessaiFait = true;                                       // surcharge passagère : un seul nouvel essai rapide,
+                    await Task.Delay(800, annulation);                        // puis un modèle plus léger
+                    if (code != 0 && await ChercherModeleAsync(leger: true) is { } leger && !essais.Contains(leger)) essais.Insert(i + 1, leger);
+                    else i--;
+                    continue;
             }
-            catch (TaskCanceledException) { DernierProbleme = "Gemini n'a pas répondu à temps (connexion lente ?)."; return null; }
-            catch (HttpRequestException ex) { DernierProbleme = "Pas d'accès à internet ou à Google : " + ex.Message; return null; }
-            catch (Exception ex) { DernierProbleme = "Réponse de Gemini illisible : " + ex.Message; return null; }
+            DernierProbleme = code <= 0 ? DernierProbleme : Expliquer(code, brut);
+            return null;
         }
         return null;
+    }
+
+    private static readonly HashSet<string> _sansReflexion = [];
+
+    /// <summary>Un appel HTTP. Renvoie (code HTTP ou 0 si réseau/délai, texte ou null, corps brut).</summary>
+    private async Task<(int Code, string? Texte, string Brut)> AppelerAsync(string modele, string? systeme, IReadOnlyList<(string Role, string Texte)> tours,
+        bool json, string? reflexion, Action<string>? morceau, CancellationToken annulation)
+    {
+        using var delai = CancellationTokenSource.CreateLinkedTokenSource(annulation);
+        delai.CancelAfter(TimeSpan.FromSeconds(morceau is null ? 30 : 60));
+        try
+        {
+            var action = morceau is null ? "generateContent" : "streamGenerateContent?alt=sse";
+            using var requete = new HttpRequestMessage(HttpMethod.Post, $"https://generativelanguage.googleapis.com/v1beta/models/{modele}:{action}");
+            requete.Headers.Add("x-goog-api-key", _config.GeminiCle);
+            var reglages = new Dictionary<string, object> { ["temperature"] = json ? 0.1 : 0.7, ["maxOutputTokens"] = json ? 400 : 1500 };
+            if (json) reglages["responseMimeType"] = "application/json";
+            if (reflexion is not null) reglages["thinkingConfig"] = new Dictionary<string, object> { ["thinkingLevel"] = reflexion };
+            var corps = new Dictionary<string, object>
+            {
+                ["contents"] = tours.Select(t => new { role = t.Role, parts = new[] { new { text = t.Texte } } }).ToArray(),
+                ["generationConfig"] = reglages,
+            };
+            if (systeme is not null) corps["systemInstruction"] = new { parts = new[] { new { text = systeme } } };
+            requete.Content = JsonContent.Create(corps);
+
+            using var reponse = await _http.SendAsync(requete, HttpCompletionOption.ResponseHeadersRead, delai.Token);
+            if (!reponse.IsSuccessStatusCode) return ((int)reponse.StatusCode, null, await reponse.Content.ReadAsStringAsync(delai.Token));
+
+            if (morceau is null)
+            {
+                var brut = await reponse.Content.ReadAsStringAsync(delai.Token);
+                var texte = TexteDe(brut);
+                if (string.IsNullOrWhiteSpace(texte)) { DernierProbleme = "Gemini a renvoyé une réponse vide."; return (0, null, brut); }
+                return (200, texte.Trim(), brut);
+            }
+
+            // Streaming : lignes « data: {json} » ; on affiche chaque morceau dès qu'il arrive.
+            var tout = new StringBuilder();
+            using var flux = await reponse.Content.ReadAsStreamAsync(delai.Token);
+            using var lecteur = new StreamReader(flux);
+            while (await lecteur.ReadLineAsync(delai.Token) is { } ligne)
+            {
+                if (!ligne.StartsWith("data:")) continue;
+                var bout = TexteDe(ligne[5..].Trim());
+                if (string.IsNullOrEmpty(bout)) continue;
+                tout.Append(bout);
+                morceau(bout);
+            }
+            if (tout.Length == 0) { DernierProbleme = "Gemini a renvoyé une réponse vide."; return (0, null, ""); }
+            return (200, tout.ToString().Trim(), "");
+        }
+        catch (OperationCanceledException) when (!annulation.IsCancellationRequested)
+        { DernierProbleme = "Gemini n'a pas répondu à temps (connexion lente ou service surchargé)."; return (0, null, ""); }
+        catch (HttpRequestException ex) { DernierProbleme = "Pas d'accès à internet ou à Google : " + ex.Message; return (-1, null, ""); }
+        catch (JsonException ex) { DernierProbleme = "Réponse de Gemini illisible : " + ex.Message; return (-1, null, ""); }
+    }
+
+    /// <summary>Texte d'une réponse Gemini, sans les « pensées » internes du modèle.</summary>
+    private static string TexteDe(string json)
+    {
+        using var doc = JsonDocument.Parse(json);
+        if (!doc.RootElement.TryGetProperty("candidates", out var c) || c.GetArrayLength() == 0) return "";
+        if (!c[0].TryGetProperty("content", out var contenu) || !contenu.TryGetProperty("parts", out var parts)) return "";
+        return string.Concat(parts.EnumerateArray()
+            .Where(p => !(p.TryGetProperty("thought", out var t) && t.ValueKind == JsonValueKind.True))
+            .Select(p => p.TryGetProperty("text", out var t) ? t.GetString() : ""));
     }
 
     /// <summary>Modèle qui a marché la dernière fois (gardé pour toute la session).</summary>
@@ -95,19 +153,22 @@ public sealed class IaService
     public string ModeleUtilise => _modeleTrouve ?? _config.GeminiModele;
 
     /// <summary>Liste les modèles de la clé (API ListModels) et choisit le meilleur « flash » stable qui sait générer du texte.</summary>
-    private async Task<string?> ChercherModeleAsync()
+    private async Task<string?> ChercherModeleAsync(bool leger = false)
     {
         try
         {
+            using var delai = new CancellationTokenSource(TimeSpan.FromSeconds(10));
             using var requete = new HttpRequestMessage(HttpMethod.Get, "https://generativelanguage.googleapis.com/v1beta/models?pageSize=200");
             requete.Headers.Add("x-goog-api-key", _config.GeminiCle);
-            using var reponse = await _http.SendAsync(requete);
+            using var reponse = await _http.SendAsync(requete, delai.Token);
             if (!reponse.IsSuccessStatusCode) return null;
             using var doc = JsonDocument.Parse(await reponse.Content.ReadAsStringAsync());
             var noms = doc.RootElement.GetProperty("models").EnumerateArray()
                 .Where(m => m.TryGetProperty("supportedGenerationMethods", out var g) && g.EnumerateArray().Any(x => x.GetString() == "generateContent"))
                 .Select(m => m.GetProperty("name").GetString()!.Replace("models/", ""))
                 .ToList();
+            if (leger && noms.Where(n => n.Contains("flash-lite") && !Regex.IsMatch(n, "image|tts|audio|live|preview|exp")).ToList() is { Count: > 0 } lites)
+                return ChoisirModele(lites);
             return ChoisirModele(noms);
         }
         catch (Exception) { return null; }
@@ -222,13 +283,16 @@ public sealed class IaService
 
     public async Task<ReponseIa> FicheResumeAsync(Joueur j)
     {
+        var texte = await DemanderAsync(Cadre + "Rédige une fiche résumé de recrutement pour ce joueur : points forts, points à surveiller, " +
+            "ce qu'il faut vérifier lors d'un essai, et une prévision prudente. Court, en listes.\n" + Donnees(j, Classements.Calculer(j)));
+        if (texte is not null) return new(texte, false);
         var r = await _bibliotheque.GeneratePlayerSummaryAsync(Contexte(j));
         static string Liste(IEnumerable<string> l) => string.Join("\n", l.Select(x => "• " + x));
         var physique = DerniersTests(j).OrderByDescending(t => t.Note).ToList();
         var tests = physique.Count == 0 ? "" : $"\n\nTests physiques : meilleur critère {physique[0].Critere.Libelle} ({physique[0].Note:0}/100), " +
                                                $"plus faible {physique[^1].Critere.Libelle} ({physique[^1].Note:0}/100).";
         return new($"Points forts :\n{Liste(r.Strengths)}\n\nPoints à surveiller :\n{Liste(r.Weaknesses)}\n\n" +
-                   $"À vérifier lors d'un essai :\n{Liste(r.TrialChecks)}\n\nPrévision : {r.NextMatchesForecast}{tests}", r.IsFallback);
+                   $"À vérifier lors d'un essai :\n{Liste(r.TrialChecks)}\n\nPrévision : {r.NextMatchesForecast}{tests}", true);
     }
 
     public async Task<ReponseIa> ComparerAsync(Joueur a, Joueur b)

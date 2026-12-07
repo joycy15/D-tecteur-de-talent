@@ -101,3 +101,62 @@ public class AssistantTests
         Assert.StartsWith("Ça va", (await a.RepondreAsync(club, [], "ca va??")).Texte);
     }
 }
+
+public class GeminiHttpTests
+{
+    private sealed class Faux(Func<HttpRequestMessage, string, HttpResponseMessage> repondre) : HttpMessageHandler
+    {
+        public List<string> Appels { get; } = [];
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage r, CancellationToken c)
+        {
+            var corps = r.Content is null ? "" : await r.Content.ReadAsStringAsync(c);
+            Appels.Add(r.RequestUri!.ToString() + " " + corps);
+            return repondre(r, corps);
+        }
+    }
+
+    private static HttpResponseMessage Json(int code, string texte) =>
+        new((System.Net.HttpStatusCode)code) { Content = new StringContent(texte) };
+
+    private static IaService Ia(Faux f) => new(new Configuration { GeminiCle = "cle", GeminiModele = "gemini-x-flash" }, new HttpClient(f));
+
+    [Fact]
+    public async Task Le_streaming_assemble_les_morceaux_sans_les_pensees()
+    {
+        var f = new Faux((_, _) => Json(200,
+            "data: {\"candidates\":[{\"content\":{\"parts\":[{\"text\":\"je pense\",\"thought\":true},{\"text\":\"Bon\"}]}}]}\n\n" +
+            "data: {\"candidates\":[{\"content\":{\"parts\":[{\"text\":\"jour !\"}]}}]}\n\n"));
+        var morceaux = new List<string>();
+        var r = await Ia(f).DemanderAsync(null, [("user", "salut")], morceau: morceaux.Add);
+        Assert.Equal("Bonjour !", r);
+        Assert.Equal(["Bon", "jour !"], morceaux);
+        Assert.Contains("streamGenerateContent", f.Appels[0]);
+        Assert.Contains("thinkingLevel", f.Appels[0]);
+    }
+
+    [Fact]
+    public async Task Un_modele_qui_refuse_le_reglage_de_reflexion_est_rappele_sans()
+    {
+        var f = new Faux((_, corps) => corps.Contains("thinkingLevel")
+            ? Json(400, "{\"error\":{\"message\":\"thinking level is not supported\"}}")
+            : Json(200, "{\"candidates\":[{\"content\":{\"parts\":[{\"text\":\"OK\"}]}}]}"));
+        Assert.Equal("OK", await Ia(f).DemanderAsync(null, [("user", "test")]));
+        Assert.Equal(2, f.Appels.Count);
+    }
+
+    [Fact]
+    public async Task Une_surcharge_passagere_est_reessayee_une_fois()
+    {
+        var n = 0;
+        var f = new Faux((r, _) => r.Method == HttpMethod.Get ? Json(500, "")
+            : n++ == 0 ? Json(503, "{}") : Json(200, "{\"candidates\":[{\"content\":{\"parts\":[{\"text\":\"Me revoilà\"}]}}]}"));
+        Assert.Equal("Me revoilà", await Ia(f).DemanderAsync(null, [("user", "test")]));
+    }
+
+    [Fact]
+    public void L_historique_alterne_et_commence_par_l_utilisateur()
+    {
+        var t = AssistantService.Tours([new(false, "Bienvenue"), new(true, "a"), new(false, "secours", true), new(true, "b")], "c");
+        Assert.Equal([("user", "a\nb\nc")], t);
+    }
+}

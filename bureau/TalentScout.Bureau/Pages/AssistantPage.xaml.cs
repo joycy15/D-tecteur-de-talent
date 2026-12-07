@@ -26,7 +26,7 @@ public partial class AssistantPage : UserControl
             Suggestions.Children.Add(b);
         }
         Statut.Text = Services.Ia.Active
-            ? "✨ IA en ligne (Gemini) : je réponds à partir de tes données."
+            ? "✨ IA en ligne (Gemini) : parle-moi de tout ; pour le foot, je connais tes données."
             : "⚠ Aucune clé Gemini : réponses de secours par règles. Ajoute une clé dans « Paramètres » pour une vraie conversation.";
         Statut.Foreground = Ui.Pinceau(Services.Ia.Active ? "Vert" : "Rouge");
         if (_historique.Count == 0)
@@ -35,7 +35,7 @@ public partial class AssistantPage : UserControl
         Loaded += (_, _) => { Question.Focus(); Defilement.ScrollToEnd(); };
     }
 
-    private void Bulle(MessageIa m, bool defiler = true)
+    private TextBlock Bulle(MessageIa m, bool defiler = true)
     {
         var texte = new TextBlock
         {
@@ -50,6 +50,7 @@ public partial class AssistantPage : UserControl
         };
         Fil.Children.Add(bord);
         if (defiler) Defilement.ScrollToEnd();
+        return texte;
     }
 
     private async Task EnvoyerAsync(string question)
@@ -61,17 +62,29 @@ public partial class AssistantPage : UserControl
         var q = new MessageIa(true, question);
         _historique.Add(q); Bulle(q);
         Question.Clear();
-        var attente = new TextBlock { Text = "L'assistant réfléchit…", Style = (Style)FindResource("Discret"), Margin = new Thickness(4, 0, 0, 10) };
-        Fil.Children.Add(attente); Defilement.ScrollToEnd();
+        // Bulle de réponse affichée tout de suite, remplie au fur et à mesure (streaming).
+        var bulle = Bulle(new MessageIa(false, "● ● ●"));
+        var recu = false;
+        var minuterie = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(400) };
+        var points = 0;
+        minuterie.Tick += (_, _) => { if (!recu) bulle.Text = new[] { "●", "● ●", "● ● ●" }[points++ % 3]; };
+        minuterie.Start();
         MessageIa r;
         try
         {
-            var rep = await Services.Assistant.RepondreAsync(Services.Moi!, avant, question);
+            var rep = await Services.Assistant.RepondreAsync(Services.Moi!, avant, question, bout => Dispatcher.Invoke(() =>
+            {
+                if (!recu) { recu = true; bulle.Text = ""; }
+                bulle.Text += bout;
+                Defilement.ScrollToEnd();
+            }));
             r = new MessageIa(false, rep.Texte, rep.Repli);
         }
         catch (Exception ex) { r = new MessageIa(false, "Désolé, une erreur est survenue : " + ex.Message, true); }
-        Fil.Children.Remove(attente);
-        _historique.Add(r); Bulle(r);
+        minuterie.Stop();
+        bulle.Text = r.Texte;
+        _historique.Add(r);
+        Defilement.ScrollToEnd();
         _occupe = false; BoutonEnvoyer.IsEnabled = true; Question.Focus();
     }
 

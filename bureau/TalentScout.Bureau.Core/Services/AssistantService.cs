@@ -16,18 +16,18 @@ public sealed record MessageIa(bool DeLUtilisateur, string Texte, bool Repli = f
 public sealed class AssistantService(IaService ia, JoueurService joueurs, MatchService matchs, ClassementService classement)
 {
     public const string Systeme = """
-        Tu es « éclosion IA », un assistant expert du football (entraînement, tactique, préparation physique, mental, recrutement)
-        intégré à éclosion, une application de gestion de club et de détection de talents.
+        Tu es « éclosion IA », un assistant conversationnel polyvalent, comme Gemini : tu peux discuter de tout et de rien
+        (salutations, culture générale, études, conseils, explications, humour léger…), en français, de façon naturelle et chaleureuse.
+        Tu es intégré à éclosion, une application de gestion de club et de détection de talents au football : tu es donc aussi
+        un expert du football (entraînement, tactique, préparation physique, mental, recrutement).
         Règles :
-        - Réponds toujours en français, de façon claire et concrète, avec des listes courtes (8 à 15 lignes en général).
-        - Appuie-toi sur les DONNÉES fournies ; cite les chiffres utiles. N'invente jamais de statistiques.
-          Si une donnée manque, dis-le et donne quand même un conseil général de bon sens.
-        - Joueur : méthodes de travail précises (exercices, fréquence, durée), adaptées à son poste, son âge et ses points faibles.
-        - Coach / club : compositions (système, rôle de chaque joueur nommé), analyse de match, gestion de la forme et des cartons.
+        - Adapte la longueur : une ou deux phrases pour une salutation ou une question simple, des listes courtes pour un conseil.
+        - Quand la question porte sur l'utilisateur, ses joueurs, ses matchs ou la base, appuie-toi sur les DONNÉES ci-dessous
+          et cite les chiffres utiles. N'invente jamais de statistiques ; si une donnée manque, dis-le.
+        - Joueur : méthodes de travail précises (exercices, fréquence, durée) selon son poste, son âge et ses points faibles.
+        - Coach / club : compositions (système, rôle de chaque joueur nommé), analyse de match, gestion de la forme.
         - Recruteur : profils à suivre parmi les joueurs fournis, comparaisons, points à vérifier lors d'un essai.
-        - Tu conseilles, la décision reste humaine. Pas de conseil médical : renvoie vers un médecin en cas de blessure.
-        - Salutations et petites phrases (« salut », « ça va ? », « merci ») : réponds naturellement en une ou deux phrases, puis propose ton aide.
-        - Hors football : réponds poliment que tu es spécialisé dans le football.
+        - Pas de diagnostic médical : renvoie vers un professionnel en cas de blessure.
         """;
 
     /// <summary>Phrases d'exemple proposées selon le rôle.</summary>
@@ -65,7 +65,7 @@ public sealed class AssistantService(IaService ia, JoueurService joueurs, MatchS
         {
             var base_ = await classement.ClassementAsync(moi, new FiltreClassement(SeulementVisibles: moi.Role != Role.Admin));
             sb.AppendLine("MEILLEURS JOUEURS DE LA BASE (nom, poste, âge, club, score talent, note moy., tendance) :");
-            foreach (var l in base_.Take(20)) sb.AppendLine($"- {l.Nom}, {l.Poste}, {l.Age} ans, {l.Club}, {l.TalentTexte}, {l.NoteTexte}, {l.TendanceTexte}");
+            foreach (var l in base_.Take(12)) sb.AppendLine($"- {l.Nom}, {l.Poste}, {l.Age} ans, {l.Club}, {l.TalentTexte}, {l.NoteTexte}, {l.TendanceTexte}");
         }
         return sb.ToString();
     }
@@ -87,15 +87,40 @@ public sealed class AssistantService(IaService ia, JoueurService joueurs, MatchS
 
     // ----- Conversation -----
 
-    public async Task<ReponseIa> RepondreAsync(Utilisateur moi, IReadOnlyList<MessageIa> historique, string question)
+    /// <summary>Contexte gardé 3 minutes par utilisateur : pas de recalcul (et de requêtes) à chaque message.</summary>
+    private readonly Dictionary<int, (DateTime Le, string Texte)> _cache = new();
+
+    private async Task<string> ContexteRapideAsync(Utilisateur moi)
     {
-        var contexte = await ContexteAsync(moi);
-        var tours = new List<(string, string)> { ("user", "DONNÉES DE L'UTILISATEUR (à utiliser pour répondre) :\n" + contexte), ("model", "Compris, je m'appuie sur ces données.") };
-        tours.AddRange(historique.TakeLast(10).Select(m => (m.DeLUtilisateur ? "user" : "model", m.Texte)));
-        tours.Add(("user", question));
-        var texte = await ia.DemanderAsync(Systeme, tours);
+        if (_cache.TryGetValue(moi.Id, out var c) && DateTime.UtcNow - c.Le < TimeSpan.FromMinutes(3)) return c.Texte;
+        var texte = await ContexteAsync(moi);
+        _cache[moi.Id] = (DateTime.UtcNow, texte);
+        return texte;
+    }
+
+    /// <param name="morceau">Reçoit la réponse au fur et à mesure (affichage en direct).</param>
+    public async Task<ReponseIa> RepondreAsync(Utilisateur moi, IReadOnlyList<MessageIa> historique, string question, Action<string>? morceau = null)
+    {
+        var contexte = ia.Active ? await ContexteRapideAsync(moi) : "";
+        var tours = Tours(historique, question);
+        var texte = await ia.DemanderAsync(Systeme + "\nDONNÉES DE L'UTILISATEUR :\n" + contexte, tours, morceau: morceau);
         if (texte is not null) return new(texte, false);
         return new(await RepliAsync(moi, question) + "\n\n" + ia.NoteRepli, true);
+    }
+
+    /// <summary>Historique pour Gemini : 8 derniers messages, sans les réponses de secours,
+    /// commence par l'utilisateur et alterne utilisateur / IA (deux messages de suite du même côté sont fusionnés).</summary>
+    public static List<(string Role, string Texte)> Tours(IReadOnlyList<MessageIa> historique, string question)
+    {
+        var tours = new List<(string Role, string Texte)>();
+        foreach (var m in historique.Where(m => !m.Repli).TakeLast(8).Append(new MessageIa(true, question)))
+        {
+            var role = m.DeLUtilisateur ? "user" : "model";
+            if (tours.Count == 0 && role == "model") continue;
+            if (tours.Count > 0 && tours[^1].Role == role) tours[^1] = (role, tours[^1].Texte + "\n" + m.Texte);
+            else tours.Add((role, m.Texte));
+        }
+        return tours;
     }
 
     /// <summary>Réponses par règles, selon les mots de la question et le rôle.</summary>
@@ -137,7 +162,7 @@ public sealed class AssistantService(IaService ia, JoueurService joueurs, MatchS
             return "À vérifier lors d'un essai :\n• le niveau dans un vrai match (pas seulement à l'entraînement)\n• la vitesse de prise de décision\n" +
                    "• le comportement après une erreur\n• la condition physique sur 90 minutes\n• les deux pieds et le jeu dos au but selon le poste";
 
-        return "Je peux t'aider sur : " + string.Join(" · ", Suggestions(moi.Role)) + ".";
+        return "Sans l'IA en ligne, je ne sais répondre qu'aux questions sur tes données foot. Essaie par exemple : " + string.Join(" · ", Suggestions(moi.Role)) + ".";
     }
 
     /// <summary>4-3-3 : meilleur gardien, 4 défenseurs, 3 milieux, 3 attaquants (par score talent).</summary>
