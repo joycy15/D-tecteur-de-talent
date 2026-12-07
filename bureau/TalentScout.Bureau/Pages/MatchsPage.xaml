@@ -7,8 +7,8 @@
                 <StackPanel Margin="0,0,10,0"><Label Content="Championnat"/><ComboBox x:Name="Competition" Width="160" SelectionChanged="Filtrer"/></StackPanel>
                 <StackPanel Margin="0,0,10,0"><Label Content="Saison"/><ComboBox x:Name="Saison" Width="110" SelectionChanged="Filtrer"/></StackPanel>
                 <StackPanel Margin="0,0,10,0"><Label Content="Club"/><ComboBox x:Name="Club" Width="160" DisplayMemberPath="Nom" SelectionChanged="Filtrer"/></StackPanel>
-                <StackPanel Margin="0,0,10,0"><Label Content="Du"/><DatePicker x:Name="Du" Width="125" SelectedDateChanged="Filtrer"/></StackPanel>
-                <StackPanel Margin="0,0,10,0"><Label Content="Au"/><DatePicker x:Name="Au" Width="125" SelectedDateChanged="Filtrer"/></StackPanel>
+                <StackPanel Margin="0,0,10,0"><Label Content="Du"/><DatePicker x:Name="Du" Width="160" SelectedDateChanged="Filtrer"/></StackPanel>
+                <StackPanel Margin="0,0,10,0"><Label Content="Au"/><DatePicker x:Name="Au" Width="160" SelectedDateChanged="Filtrer"/></StackPanel>
                 <StackPanel Margin="0,0,20,0"><Label Content="État"/><ComboBox x:Name="Etat" Width="100" SelectionChanged="Filtrer"/></StackPanel>
                                 <Button x:Name="BoutonNouveau" Content="+ Nouveau match" Click="Nouveau_Click" Style="{StaticResource BoutonRouge}" VerticalAlignment="Center" Margin="0,8,0,0"/>
             </WrapPanel>

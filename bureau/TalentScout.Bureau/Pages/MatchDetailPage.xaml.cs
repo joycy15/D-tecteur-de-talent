@@ -240,6 +240,6 @@ public partial class MatchDetailPage : UserControl
     {
         if (!Ui.Confirmer("Supprimer ce match, sa feuille de match, sa chronologie et ses vidéos ?")) return;
         if (await Services.Matchs.SupprimerAsync(_id, _moi) is { } erreur) { Ui.Erreur(erreur); return; }
-        MainWindow.Courante?.Afficher("Matchs", "", new MatchsPage());
+        if (MainWindow.Courante?.Revenir() != true) MainWindow.Courante?.Afficher("Matchs", "", new MatchsPage(), empiler: false);
     }
 }

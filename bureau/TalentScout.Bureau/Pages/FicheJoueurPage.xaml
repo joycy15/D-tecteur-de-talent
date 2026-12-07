@@ -64,7 +64,7 @@
                 <DockPanel Margin="8">
                     <WrapPanel x:Name="SaisieTest" DockPanel.Dock="Top" Margin="0,0,0,6">
                         <StackPanel Margin="0,0,10,0"><Label Content="Critère"/><ComboBox x:Name="TypeTest" Width="190" DisplayMemberPath="Libelle" SelectionChanged="TypeTest_Changed"/></StackPanel>
-                        <StackPanel Margin="0,0,10,0"><Label Content="Date"/><DatePicker x:Name="DateTest" Width="130"/></StackPanel>
+                        <StackPanel Margin="0,0,10,0"><Label Content="Date"/><DatePicker x:Name="DateTest" Width="160"/></StackPanel>
                         <StackPanel Margin="0,0,10,0"><Label x:Name="UniteTest" Content="Valeur"/><TextBox x:Name="ValeurTest" Width="90"/></StackPanel>
                         <StackPanel Margin="0,0,10,0"><Label Content="Commentaire"/><TextBox x:Name="CommentaireTest" Width="200"/></StackPanel>
                         <Button Content="Ajouter le test" Click="AjouterTest_Click" VerticalAlignment="Center" Margin="0,8,8,0"/>

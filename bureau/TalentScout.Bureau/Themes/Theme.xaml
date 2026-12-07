@@ -92,6 +92,34 @@
         <Setter Property="BorderThickness" Value="1"/>
     </Style>
 
+    <!-- Bouton en forme de lien -->
+    <Style TargetType="Button" x:Key="BoutonLien">
+        <Setter Property="Foreground" Value="{StaticResource BleuVif}"/>
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Padding" Value="6,2"/>
+        <Setter Property="FontFamily" Value="Segoe UI Semibold"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Button">
+                    <Border Background="Transparent" Padding="{TemplateBinding Padding}">
+                        <ContentPresenter x:Name="Contenu" VerticalAlignment="Center"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter Property="Foreground" Value="White"/></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Bouton « Retour » -->
+    <Style TargetType="Button" x:Key="BoutonRetour" BasedOn="{StaticResource BoutonLien}">
+        <Setter Property="Foreground" Value="{StaticResource GrisDiscret}"/>
+        <Setter Property="Padding" Value="0,2"/>
+        <Setter Property="Margin" Value="0,0,0,6"/>
+    </Style>
+
     <!-- Entrée du menu latéral : élément actif surligné avec une barre bordeaux -->
     <Style TargetType="RadioButton" x:Key="Nav">
         <Setter Property="Foreground" Value="{StaticResource DiscretNuit}"/>
@@ -149,21 +177,68 @@
     </Style>
 
     <!-- Champs (sombres et lisibles) -->
+    <!-- Champ texte sombre ; « Tag » sert d'indice (placeholder) lisible quand le champ est vide -->
     <Style TargetType="TextBox">
-        <Setter Property="Padding" Value="8,6"/>
+        <Setter Property="Padding" Value="8,7"/>
         <Setter Property="Background" Value="{StaticResource FondChamp}"/>
         <Setter Property="Foreground" Value="{StaticResource Texte}"/>
         <Setter Property="CaretBrush" Value="{StaticResource Texte}"/>
         <Setter Property="BorderBrush" Value="{StaticResource Bord}"/>
+        <Setter Property="SelectionBrush" Value="{StaticResource Bleu}"/>
+        <Setter Property="VerticalContentAlignment" Value="Center"/>
         <Setter Property="Margin" Value="0,0,0,10"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="TextBox">
+                    <Border x:Name="Cadre" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="8">
+                        <Grid>
+                            <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}" VerticalAlignment="{TemplateBinding VerticalContentAlignment}"/>
+                            <TextBlock x:Name="Indice" Text="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" Foreground="#6E6E78"
+                                       Margin="{TemplateBinding Padding}" Padding="3,0,0,0" IsHitTestVisible="False" Visibility="Collapsed"
+                                       VerticalAlignment="{TemplateBinding VerticalContentAlignment}"/>
+                        </Grid>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="Text" Value=""><Setter TargetName="Indice" Property="Visibility" Value="Visible"/></Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Cadre" Property="BorderBrush" Value="{StaticResource BleuVif}"/></Trigger>
+                        <Trigger Property="IsReadOnly" Value="True"><Setter TargetName="Cadre" Property="Opacity" Value="0.8"/></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+        <Style.Triggers>
+            <Trigger Property="AcceptsReturn" Value="True"><Setter Property="VerticalContentAlignment" Value="Top"/></Trigger>
+        </Style.Triggers>
     </Style>
     <Style TargetType="PasswordBox">
-        <Setter Property="Padding" Value="8,6"/>
+        <Setter Property="Padding" Value="8,7"/>
         <Setter Property="Background" Value="{StaticResource FondChamp}"/>
         <Setter Property="Foreground" Value="{StaticResource Texte}"/>
         <Setter Property="CaretBrush" Value="{StaticResource Texte}"/>
         <Setter Property="BorderBrush" Value="{StaticResource Bord}"/>
         <Setter Property="Margin" Value="0,0,0,10"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="PasswordBox">
+                    <Border x:Name="Cadre" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="8">
+                        <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}" VerticalAlignment="Center"/>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Cadre" Property="BorderBrush" Value="{StaticResource BleuVif}"/></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Listes (cartes de matchs…) : texte clair -->
+    <Style TargetType="ListBox">
+        <Setter Property="Foreground" Value="{StaticResource Texte}"/>
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="BorderThickness" Value="0"/>
+    </Style>
+    <Style TargetType="ListBoxItem">
+        <Setter Property="Foreground" Value="{StaticResource Texte}"/>
     </Style>
     <!-- Interrupteur (remplace la case à cocher) -->
     <Style TargetType="CheckBox">
@@ -264,14 +339,38 @@
     <!-- Sélecteur de date : champ sombre (le calendrier qui s'ouvre garde le style Windows) -->
     <Style TargetType="DatePicker">
         <Setter Property="Margin" Value="0,0,0,10"/>
+        <Setter Property="MinWidth" Value="150"/>
+        <Setter Property="BorderThickness" Value="0"/>
         <Setter Property="Background" Value="{StaticResource FondChamp}"/>
         <Setter Property="Foreground" Value="{StaticResource Texte}"/>
         <Setter Property="BorderBrush" Value="{StaticResource Bord}"/>
     </Style>
     <Style TargetType="DatePickerTextBox">
-        <Setter Property="Background" Value="{StaticResource FondChamp}"/>
         <Setter Property="Foreground" Value="{StaticResource Texte}"/>
         <Setter Property="CaretBrush" Value="{StaticResource Texte}"/>
+        <Setter Property="VerticalContentAlignment" Value="Center"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="DatePickerTextBox">
+                    <Border Background="{StaticResource FondChamp}" BorderBrush="{StaticResource Bord}" BorderThickness="1" CornerRadius="8" Padding="8,7">
+                        <VisualStateManager.VisualStateGroups>
+                            <VisualStateGroup x:Name="WatermarkStates">
+                                <VisualState x:Name="Unwatermarked"/>
+                                <VisualState x:Name="Watermarked">
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetName="PART_Watermark" Storyboard.TargetProperty="Opacity" To="1" Duration="0"/>
+                                    </Storyboard>
+                                </VisualState>
+                            </VisualStateGroup>
+                        </VisualStateManager.VisualStateGroups>
+                        <Grid>
+                            <ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="Center"/>
+                            <ContentControl x:Name="PART_Watermark" Content="jj/mm/aaaa" Opacity="0" Foreground="#6E6E78" IsHitTestVisible="False" Focusable="False" Margin="3,0,0,0" VerticalAlignment="Center"/>
+                        </Grid>
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
     </Style>
 
     <!-- Tableaux -->

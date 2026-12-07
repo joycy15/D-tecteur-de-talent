@@ -59,7 +59,9 @@ public partial class MatchsPage : UserControl
     /// <summary>Un clic sur une carte de match ouvre son détail.</summary>
     private void Liste_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (Grille.SelectedItem is Match m) MatchDetailPage.Ouvrir(m.Id);
+        if (Grille.SelectedItem is not Match m) return;
+        Grille.SelectedItem = null; // permet de rouvrir le même match au retour
+        MatchDetailPage.Ouvrir(m.Id);
     }
 
     private async void Nouveau_Click(object sender, RoutedEventArgs e)

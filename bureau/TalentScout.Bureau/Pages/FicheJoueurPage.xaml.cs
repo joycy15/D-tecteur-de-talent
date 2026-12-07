@@ -211,6 +211,6 @@ public partial class FicheJoueurPage : UserControl
     {
         if (_joueur is null || !Ui.Confirmer($"Supprimer {_joueur.NomComplet} et toutes ses statistiques ?")) return;
         if (await Services.Joueurs.SupprimerAsync(_id, _moi) is { } erreur) { Ui.Erreur(erreur); return; }
-        MainWindow.Courante?.Afficher("Joueurs", "", new JoueursPage(_moi.Role == Role.Club));
+        if (MainWindow.Courante?.Revenir() != true) MainWindow.Courante?.Afficher("Joueurs", "", new JoueursPage(_moi.Role == Role.Club), empiler: false);
     }
 }

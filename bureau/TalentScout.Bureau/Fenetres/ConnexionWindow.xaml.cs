@@ -30,8 +30,25 @@ public partial class ConnexionWindow : Window
         PanneauConnexion.Visibility = connexion ? Visibility.Visible : Visibility.Collapsed;
         PanneauInscription.Visibility = connexion ? Visibility.Collapsed : Visibility.Visible;
         Message.Text = "";
+        SousTitre.Text = connexion ? "Connecte-toi à ton espace" : "Crée ton compte";
         RoleInscription_SelectionChanged(this, null!);
     }
+
+    private void VersInscription_Click(object sender, RoutedEventArgs e) => OngletInscription.IsChecked = true;
+    private void VersConnexion_Click(object sender, RoutedEventArgs e) => OngletConnexion.IsChecked = true;
+
+    /// <summary>Afficher / masquer le mot de passe.</summary>
+    private void Oeil_Click(object sender, RoutedEventArgs e)
+    {
+        var afficher = MotDePasseVisible.Visibility != Visibility.Visible;
+        if (afficher) MotDePasseVisible.Text = MotDePasse.Password; else MotDePasse.Password = MotDePasseVisible.Text;
+        MotDePasseVisible.Visibility = afficher ? Visibility.Visible : Visibility.Collapsed;
+        MotDePasse.Visibility = afficher ? Visibility.Collapsed : Visibility.Visible;
+        BoutonOeil.Content = afficher ? "\uED1A" : "\uE7B3";
+        BoutonOeil.ToolTip = afficher ? "Masquer le mot de passe" : "Afficher le mot de passe";
+    }
+
+    private string MotDePasseSaisi => MotDePasseVisible.Visibility == Visibility.Visible ? MotDePasseVisible.Text : MotDePasse.Password;
 
     private Role RoleChoisi => Enum.Parse<Role>((string)((ComboBoxItem)RoleInscription.SelectedItem).Tag);
 
@@ -57,8 +74,8 @@ public partial class ConnexionWindow : Window
     private async void Connexion_Click(object sender, RoutedEventArgs e)
     {
         BoutonConnexion.IsEnabled = false;
-        Message.Foreground = (System.Windows.Media.Brush)FindResource("Rouge");
-        var r = await Services.Auth.ConnexionAsync(Email.Text, MotDePasse.Password);
+        Message.Foreground = (System.Windows.Media.Brush)FindResource("BleuVif");
+        var r = await Services.Auth.ConnexionAsync(Email.Text, MotDePasseSaisi);
         BoutonConnexion.IsEnabled = true;
         if (!r.Ok) { Message.Text = r.Erreur; return; }
         Services.Moi = r.Valeur;

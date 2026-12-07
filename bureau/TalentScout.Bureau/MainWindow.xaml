@@ -42,6 +42,7 @@
         <DockPanel Grid.Column="1">
             <Border DockPanel.Dock="Top" Padding="32,24,32,8">
                 <StackPanel>
+                    <Button x:Name="BoutonRetour" Content="←  Retour" Click="Retour_Click" Style="{StaticResource BoutonRetour}" HorizontalAlignment="Left" Visibility="Collapsed"/>
                     <TextBlock x:Name="TitrePage" Style="{StaticResource Titre}"/>
                     <TextBlock x:Name="SousTitrePage" Style="{StaticResource Discret}" Margin="0,4,0,0"/>
                 </StackPanel>
