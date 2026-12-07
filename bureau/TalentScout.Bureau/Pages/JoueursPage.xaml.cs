@@ -20,7 +20,7 @@ public partial class JoueursPage : UserControl
         _monEffectif = monEffectif;
         Poste.ItemsSource = new[] { "Tous" }.Concat(JoueurService.Postes).ToList();
         Poste.SelectedIndex = 0;
-        BoutonAjouter.Visibility = _moi.Role is Role.Club or Role.Admin ? Visibility.Visible : Visibility.Collapsed;
+        BoutonAjouter.Visibility = _moi.Role == Role.Club ? Visibility.Visible : Visibility.Collapsed;
         BoutonResumeIa.Visibility = monEffectif ? Visibility.Visible : Visibility.Collapsed;
         BlocClub.Visibility = monEffectif ? Visibility.Collapsed : Visibility.Visible;
         Loaded += async (_, _) =>

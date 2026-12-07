@@ -25,19 +25,9 @@ public partial class JoueurEditionWindow : Window
         Poste.SelectedItem = _joueur.Poste; Pied.SelectedItem = _joueur.PiedFort;
         Taille.Text = _joueur.TailleCm?.ToString(); Poids.Text = _joueur.PoidsKg?.ToString();
         Numero.Text = _joueur.NumeroMaillot?.ToString(); Nationalite.Text = _joueur.Nationalite;
-        Email.Text = _joueur.Email; Visible.IsChecked = _joueur.VisibleRecruteurs;
+        Email.Text = _joueur.Email;
         _photo = _joueur.Photo;
         AfficherPhoto();
-
-        var admin = Services.Moi!.Role == Role.Admin;
-        BlocClub.Visibility = admin ? Visibility.Visible : Visibility.Collapsed;
-        if (admin)
-            Loaded += async (_, _) =>
-            {
-                var clubs = await Services.Auth.ClubsValidesAsync();
-                Club.ItemsSource = clubs;
-                Club.SelectedItem = clubs.FirstOrDefault(c => c.Id == _joueur.ClubId) ?? clubs.FirstOrDefault();
-            };
     }
 
     private void AfficherPhoto() =>
@@ -68,8 +58,7 @@ public partial class JoueurEditionWindow : Window
         _joueur.Poste = Poste.SelectedItem as string ?? ""; _joueur.PiedFort = Pied.SelectedItem as string ?? "Droit";
         _joueur.TailleCm = Entier(Taille.Text); _joueur.PoidsKg = Entier(Poids.Text); _joueur.NumeroMaillot = Entier(Numero.Text);
         _joueur.Nationalite = Nationalite.Text.Trim(); _joueur.Email = Email.Text;
-        _joueur.VisibleRecruteurs = Visible.IsChecked == true; _joueur.Photo = _photo;
-        if (Club.SelectedItem is Club c) _joueur.ClubId = c.Id;
+        _joueur.Photo = _photo;
         _joueur.Club = null; _joueur.Participations = []; _joueur.Tests = [];
 
         var erreur = await Services.Joueurs.EnregistrerAsync(_joueur, Services.Moi!);

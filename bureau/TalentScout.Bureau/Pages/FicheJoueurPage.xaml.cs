@@ -49,7 +49,7 @@ public partial class FicheJoueurPage : UserControl
         Ligne2.Text = $"Pied {j.PiedFort.ToLower()}" + (j.TailleCm is { } t ? $" · {t} cm" : "") + (j.PoidsKg is { } p ? $" · {p} kg" : "")
                       + (string.IsNullOrEmpty(j.Nationalite) ? "" : $" · {j.Nationalite}");
         Badges.Children.Clear();
-        if (!j.VisibleRecruteurs) Badges.Children.Add(Badge("Masqué aux recruteurs", "RougeClair", "Rouge"));
+        if (!j.VisibleRecruteurs) Badges.Children.Add(Badge("Désactivé par l'administrateur", "RougeClair", "Rouge"));
         Actions.Visibility = modifiable ? Visibility.Visible : Visibility.Collapsed;
         SaisieTest.Visibility = modifiable ? Visibility.Visible : Visibility.Collapsed;
 
@@ -104,6 +104,22 @@ public partial class FicheJoueurPage : UserControl
     private async Task ActionsExternesAsync(Joueur j)
     {
         ActionsExternes.Children.Clear();
+        if (Droits.PeutActiverJoueur(_moi))
+        {
+            var bascule = new Button
+            {
+                Content = j.VisibleRecruteurs ? "Désactiver le joueur" : "Réactiver le joueur",
+                Style = (Style)FindResource(j.VisibleRecruteurs ? "BoutonRouge" : "Button"), Margin = new Thickness(0, 0, 0, 8),
+            };
+            bascule.Click += async (_, _) =>
+            {
+                var actif = !j.VisibleRecruteurs;
+                if (!actif && !Ui.Confirmer($"Désactiver {j.NomComplet} ? Il ne sera plus visible par les recruteurs et les autres clubs.")) return;
+                if (await Services.Joueurs.ActiverAsync(j.Id, actif, _moi) is { } err) { Ui.Erreur(err); return; }
+                await ChargerAsync();
+            };
+            ActionsExternes.Children.Add(bascule);
+        }
         if (Droits.PeutProposer(_moi, j))
         {
             var proposer = new Button { Content = "Envoyer une proposition", Style = (Style)FindResource("BoutonRouge"), Margin = new Thickness(0, 0, 0, 8) };

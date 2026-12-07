@@ -16,7 +16,7 @@ public partial class MatchsPage : UserControl
     public MatchsPage()
     {
         InitializeComponent();
-        BoutonNouveau.Visibility = _moi.Role is Role.Club or Role.Admin ? Visibility.Visible : Visibility.Collapsed;
+        BoutonNouveau.Visibility = _moi.Role == Role.Club ? Visibility.Visible : Visibility.Collapsed;
         Etat.ItemsSource = new[] { "Tous", "Prévu", "Terminé" };
         Etat.SelectedIndex = 0;
         Loaded += async (_, _) =>

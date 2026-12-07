@@ -33,9 +33,9 @@ public static class Navigation
                 break;
             case Role.Admin:
                 yield return new("ADMINISTRATION", "", "Comptes", "Valider les clubs et recruteurs, activer ou désactiver des comptes", () => new ComptesPage());
-                yield return new("ADMINISTRATION", "", "Modération", "Propositions signalées par les joueurs", () => new PropositionsPage());
-                yield return new("ADMINISTRATION", "", "Joueurs", "Tous les joueurs de la plateforme", () => new JoueursPage());
-                yield return new("ADMINISTRATION", "", "Matchs", "Tous les matchs entre clubs", () => new MatchsPage());
+                yield return new("ADMINISTRATION", "", "Signalements", "Propositions signalées par des joueurs comme suspectes (arnaque, demande d'argent) : à garder ou supprimer", () => new PropositionsPage());
+                yield return new("ADMINISTRATION", "", "Joueurs", "Tous les joueurs : consulter, activer ou désactiver", () => new JoueursPage());
+                yield return new("ADMINISTRATION", "", "Matchs", "Tous les matchs (consultation)", () => new MatchsPage());
                 break;
         }
         yield return new(Analyse, "", "Classement", "Classement par score talent, par club, poste et âge", () => new ClassementPage());

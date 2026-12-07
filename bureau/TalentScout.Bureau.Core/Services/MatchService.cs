@@ -98,10 +98,9 @@ public sealed class MatchService(Func<AppDbContext> db)
 
     // ----- Feuille de match : un joueur n'a une ligne que s'il a joué -----
 
-    /// <summary>Le staff ne saisit que les joueurs de son club ; l'admin saisit tout.</summary>
+    /// <summary>Le staff ne saisit que les joueurs de son club.</summary>
     public static bool PeutSaisirPour(Utilisateur moi, Match m, int clubId) =>
-        (clubId == m.ClubDomicileId || clubId == m.ClubExterieurId) &&
-        (moi.Role == Role.Admin || Droits.EstStaffDuClub(moi, clubId));
+        (clubId == m.ClubDomicileId || clubId == m.ClubExterieurId) && Droits.EstStaffDuClub(moi, clubId);
 
     public async Task<string?> EnregistrerParticipationAsync(Participation p, Utilisateur moi)
     {

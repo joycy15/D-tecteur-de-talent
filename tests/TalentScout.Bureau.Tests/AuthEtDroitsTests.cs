@@ -91,4 +91,24 @@ public class AuthEtDroitsTests
         Assert.True(Droits.PeutModifierMatch(staff1, new Match { ClubDomicileId = 3, ClubExterieurId = 1 }));
         Assert.False(Droits.PeutModifierMatch(staff1, new Match { ClubDomicileId = 3, ClubExterieurId = 2 }));
     }
+
+    [Fact]
+    public async Task L_admin_desactive_un_joueur_mais_ne_le_modifie_pas_et_le_club_ne_peut_pas_le_masquer()
+    {
+        var db = Base.Demo();
+        await using var ctx = db();
+        var admin = await ctx.Utilisateurs.SingleAsync(u => u.Email == "admin@demo.com");
+        var club = await ctx.Utilisateurs.SingleAsync(u => u.Email == "club@demo.com");
+        var joueur = await ctx.Joueurs.AsNoTracking().FirstAsync(j => j.ClubId == club.ClubId);
+        var service = new JoueurService(db);
+
+        Assert.NotNull(await service.EnregistrerAsync(joueur, admin));
+        joueur.VisibleRecruteurs = false;
+        Assert.Null(await service.EnregistrerAsync(joueur, club));
+        Assert.True((await service.ChargerAsync(joueur.Id))!.VisibleRecruteurs);
+
+        Assert.NotNull(await service.ActiverAsync(joueur.Id, false, club));
+        Assert.Null(await service.ActiverAsync(joueur.Id, false, admin));
+        Assert.False((await service.ChargerAsync(joueur.Id))!.VisibleRecruteurs);
+    }
 }

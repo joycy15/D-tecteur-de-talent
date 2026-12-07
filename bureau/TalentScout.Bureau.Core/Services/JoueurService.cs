@@ -70,6 +70,7 @@ public sealed class JoueurService(Func<AppDbContext> db)
             return "Un autre joueur utilise déjà cet e-mail.";
         if (j.Id == 0)
         {
+            j.VisibleRecruteurs = true; // actif par défaut ; seul l'admin peut le désactiver
             ctx.Joueurs.Add(j);
         }
         else
@@ -77,8 +78,21 @@ public sealed class JoueurService(Func<AppDbContext> db)
             var existant = await ctx.Joueurs.FindAsync(j.Id);
             if (existant is null) return "Joueur introuvable.";
             if (!Droits.PeutModifierJoueur(moi, existant)) return "Tu ne peux modifier que les joueurs de ton club.";
+            j.VisibleRecruteurs = existant.VisibleRecruteurs;
             ctx.Entry(existant).CurrentValues.SetValues(j);
         }
+        await ctx.SaveChangesAsync();
+        return null;
+    }
+
+    /// <summary>Admin : active ou désactive un joueur (désactivé = invisible pour les recruteurs et les autres clubs).</summary>
+    public async Task<string?> ActiverAsync(int id, bool actif, Utilisateur moi)
+    {
+        if (!Droits.PeutActiverJoueur(moi)) return "Seul l'administrateur peut activer ou désactiver un joueur.";
+        await using var ctx = db();
+        var j = await ctx.Joueurs.FindAsync(id);
+        if (j is null) return "Joueur introuvable.";
+        j.VisibleRecruteurs = actif;
         await ctx.SaveChangesAsync();
         return null;
     }

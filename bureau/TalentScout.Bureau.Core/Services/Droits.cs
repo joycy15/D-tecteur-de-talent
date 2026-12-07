@@ -4,7 +4,8 @@ namespace TalentScout.Bureau.Core.Services;
 
 /// <summary>
 /// Toutes les règles « qui a le droit de quoi » au même endroit (testées dans DroitsTests).
-/// joueur = sa fiche ; club = ses joueurs et ses matchs ; recruteur = joueurs visibles ; admin = tout.
+/// joueur = sa fiche ; club = ses joueurs et ses matchs ; recruteur = joueurs actifs ;
+/// admin = vue d'ensemble : il ne crée ni ne modifie joueurs et matchs, il active/désactive les comptes et les joueurs.
 /// </summary>
 public static class Droits
 {
@@ -20,11 +21,13 @@ public static class Droits
         _ => false,
     };
 
-    public static bool PeutModifierJoueur(Utilisateur u, Joueur j) =>
-        u.Role == Role.Admin || EstStaffDuClub(u, j.ClubId);
+    public static bool PeutModifierJoueur(Utilisateur u, Joueur j) => EstStaffDuClub(u, j.ClubId);
+
+    /// <summary>Seul l'admin active ou désactive un joueur (un club ne peut pas le cacher aux recruteurs).</summary>
+    public static bool PeutActiverJoueur(Utilisateur u) => u.Role == Role.Admin;
 
     public static bool PeutModifierMatch(Utilisateur u, Match m) =>
-        u.Role == Role.Admin || EstStaffDuClub(u, m.ClubDomicileId) || EstStaffDuClub(u, m.ClubExterieurId);
+        EstStaffDuClub(u, m.ClubDomicileId) || EstStaffDuClub(u, m.ClubExterieurId);
 
     /// <summary>Un club ou un recruteur validé peut proposer à un joueur visible, sauf un club à son propre joueur.</summary>
     public static bool PeutProposer(Utilisateur u, Joueur j) =>
