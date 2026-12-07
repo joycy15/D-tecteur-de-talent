@@ -46,7 +46,7 @@ public sealed class IaService
     private Task<string?> DemanderAsync(string consigne) => DemanderAsync(null, [("user", consigne)]);
 
     /// <summary>Appel multi-tours : consigne système + historique (rôles « user » / « model »).</summary>
-    public async Task<string?> DemanderAsync(string? systeme, IReadOnlyList<(string Role, string Texte)> tours)
+    public async Task<string?> DemanderAsync(string? systeme, IReadOnlyList<(string Role, string Texte)> tours, bool json = false)
     {
         if (!Active) { DernierProbleme = SansCle; return null; }
         foreach (var modele in new[] { _config.GeminiModele, "gemini-2.5-flash" }.Distinct())
@@ -57,9 +57,10 @@ public sealed class IaService
                     $"https://generativelanguage.googleapis.com/v1beta/models/{modele}:generateContent");
                 requete.Headers.Add("x-goog-api-key", _config.GeminiCle);
                 var contenu = tours.Select(t => new { role = t.Role, parts = new[] { new { text = t.Texte } } }).ToArray();
+                var reglages = json ? new { temperature = 0.1, responseMimeType = "application/json" } : (object)new { temperature = 0.6 };
                 object corps = systeme is null
-                    ? new { contents = contenu }
-                    : new { systemInstruction = new { parts = new[] { new { text = systeme } } }, contents = contenu };
+                    ? new { contents = contenu, generationConfig = reglages }
+                    : new { systemInstruction = new { parts = new[] { new { text = systeme } } }, contents = contenu, generationConfig = reglages };
                 requete.Content = JsonContent.Create(corps);
                 using var reponse = await _http.SendAsync(requete);
                 var brut = await reponse.Content.ReadAsStringAsync();
@@ -225,9 +226,17 @@ public sealed class IaService
 
     public async Task<RechercheIa> RechercheNaturelleAsync(string demande)
     {
-        var texte = await DemanderAsync(Cadre + "Transforme cette recherche de recruteur en critères. Réponds UNIQUEMENT par un objet JSON " +
-            "{\"poste\": \"Gardien|Défenseur|Milieu|Attaquant\" ou null, \"ageMin\": nombre ou null, \"ageMax\": nombre ou null, " +
-            "\"scoreMin\": nombre sur 100 ou null, \"explication\": \"phrase courte\"}.\nRecherche : " + demande);
+        const string consigne = """
+            Tu convertis une recherche de recruteur de football en filtres. Réponds UNIQUEMENT par un objet JSON :
+            {"poste": "Gardien" | "Défenseur" | "Milieu" | "Attaquant" | null, "ageMin": entier | null, "ageMax": entier | null,
+             "scoreMin": nombre entre 0 et 100 | null, "explication": "phrase courte en français"}
+            Règles : latéral, central, arrière = Défenseur ; ailier, avant-centre, buteur, numéro 9 = Attaquant ;
+            sentinelle, meneur, relayeur, numéro 10 = Milieu ; goal = Gardien.
+            « moins de 20 ans » → ageMax 19 ; « U19 » → ageMax 18 ; « jeune » ou « espoir » → ageMax 19 ;
+            « bon », « prometteur », « talentueux » → scoreMin 65 ; « très bon », « excellent », « meilleur » → scoreMin 75.
+            Exemple : « un attaquant rapide de moins de 18 ans prometteur » → {"poste":"Attaquant","ageMin":null,"ageMax":17,"scoreMin":65,"explication":"Attaquant, 17 ans maximum, score ≥ 65."}
+            """;
+        var texte = await DemanderAsync(consigne, [("user", demande)], json: true);
         if (texte is not null)
         {
             try
@@ -252,9 +261,9 @@ public sealed class IaService
         string? poste = d switch
         {
             _ when Regex.IsMatch(d, "gardien|goal") => "Gardien",
-            _ when Regex.IsMatch(d, "d[ée]fen|lat[ée]ral|central|arri[èe]re") => "Défenseur",
-            _ when Regex.IsMatch(d, "milieu|meneur|relayeur") => "Milieu",
-            _ when Regex.IsMatch(d, "attaqu|avant|buteur|ailier|striker") => "Attaquant",
+            _ when Regex.IsMatch(d, "d[ée]fen|lat[ée]ral|central|arri[èe]re|stoppeur") => "Défenseur",
+            _ when Regex.IsMatch(d, "milieu|meneur|relayeur|sentinelle|num[ée]ro 10|\\b10\\b") => "Milieu",
+            _ when Regex.IsMatch(d, "attaqu|avant|buteur|ailier|striker|num[ée]ro 9|\\b9\\b") => "Attaquant",
             _ => null,
         };
         int? ageMin = null, ageMax = null;
@@ -263,8 +272,12 @@ public sealed class IaService
         if (Regex.Match(d, @"plus de (\d{1,2}) ans") is { Success: true } m3) ageMin = int.Parse(m3.Groups[1].Value) + 1;
         if (Regex.Match(d, @"entre (\d{1,2}) et (\d{1,2}) ans") is { Success: true } m4) { ageMin = int.Parse(m4.Groups[1].Value); ageMax = int.Parse(m4.Groups[2].Value); }
         if (Regex.Match(d, @"\bu(\d{2})\b") is { Success: true } m5) ageMax = int.Parse(m5.Groups[1].Value) - 1;
+        if (Regex.Match(d, @"(?:<|-) ?(\d{2}) ?ans") is { Success: true } m7) ageMax = int.Parse(m7.Groups[1].Value) - 1;
+        if (ageMin is null && ageMax is null && Regex.Match(d, @"\b(\d{2}) ans\b") is { Success: true } m8) ageMin = ageMax = int.Parse(m8.Groups[1].Value);
+        if (ageMax is null && Regex.IsMatch(d, "jeune|espoir|p[ée]pite")) ageMax = 19;
         double? scoreMin = Regex.Match(d, @"score (?:de |d'au moins |minimum |sup[ée]rieur [àa] |> ?)?(\d{2})") is { Success: true } m6 ? double.Parse(m6.Groups[1].Value) : null;
-        if (scoreMin is null && Regex.IsMatch(d, "talent|prometteur|meilleur|tr[èe]s bon")) scoreMin = 65;
+        if (scoreMin is null && Regex.IsMatch(d, "excellent|meilleur|tr[èe]s bon|top")) scoreMin = 75;
+        if (scoreMin is null && Regex.IsMatch(d, "talent|prometteur|\\bbon\\b|fort")) scoreMin = 65;
 
         var morceaux = new List<string>();
         if (poste is not null) morceaux.Add($"poste {poste}");

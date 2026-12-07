@@ -59,9 +59,11 @@ public partial class ClassementPage : UserControl
         AgeMin.Text = r.AgeMin?.ToString() ?? ""; AgeMax.Text = r.AgeMax?.ToString() ?? ""; ScoreMin.Text = r.ScoreMin?.ToString() ?? "";
         Perimetre.SelectedIndex = 0;
         _pret = true;
-        ExplicationIa.Text = "✨ " + r.Explication + (r.Repli ? " (analyse simple, sans clé Gemini)" : "");
-        ExplicationIa.Visibility = Visibility.Visible;
         await ChargerAsync();
+        var nb = (Grille.ItemsSource as System.Collections.ICollection)?.Count ?? 0;
+        ExplicationIa.Text = "✨ " + r.Explication + $"  →  {nb} joueur(s) trouvé(s)." +
+            (nb == 0 ? " Élargis la recherche (âge ou score plus bas)." : "") + (r.Repli ? "\n" + Services.Ia.NoteRepli : "");
+        ExplicationIa.Visibility = Visibility.Visible;
     }
 
     private void Ouvrir_Click(object sender, RoutedEventArgs e)

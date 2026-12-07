@@ -50,6 +50,19 @@ public class IaTests
     }
 }
 
+public class RechercheTests
+{
+    [Theory]
+    [InlineData("un jeune ailier prometteur", "Attaquant", null, 19, 65.0)]
+    [InlineData("latéral de 17 ans", "Défenseur", 17, 17, null)]
+    [InlineData("meilleur numéro 10 U19", "Milieu", null, 18, 75.0)]
+    public void Le_repli_comprend_les_recherches_courantes(string demande, string poste, int? min, int? max, double? score)
+    {
+        var r = IaService.RechercheRepli(demande);
+        Assert.Equal((poste, min, max, score), (r.Poste, r.AgeMin, r.AgeMax, r.ScoreMin));
+    }
+}
+
 public class AssistantTests
 {
     private static async Task<(AssistantService A, TalentScout.Bureau.Core.Models.Utilisateur Club, TalentScout.Bureau.Core.Models.Utilisateur Joueur)> PreparerAsync()
