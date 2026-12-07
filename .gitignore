@@ -4,3 +4,4 @@ obj/
 *.user
 src/TalentScout.Web/wwwroot/uploads/*
 !src/TalentScout.Web/wwwroot/uploads/.gitkeep
+publication/
