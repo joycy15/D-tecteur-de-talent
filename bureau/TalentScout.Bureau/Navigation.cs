@@ -43,6 +43,8 @@ public static class Navigation
             yield return new(Analyse, "", "Comparer", "Évaluer deux joueurs côte à côte", () => new ComparaisonPage());
         if (role == Role.Joueur)
             yield return new(Analyse, "", "Matchs du club", "Matchs de mon club contre les autres clubs", () => new MatchsPage());
-        yield return new(Compte, "", "Mon compte", "Informations et mot de passe", () => new ComptePage());
+        yield return new(Analyse, "\uE8BD", "Assistant IA", "Pose tes questions football : l'IA répond à partir de tes données", () => new AssistantPage());
+        yield return new(Compte, "\uE77B", "Mon compte", "Informations et mot de passe", () => new ComptePage());
+        yield return new(Compte, "\uE713", "Paramètres", "Clé Gemini pour activer l'IA en ligne", () => new ParametresPage());
     }
 }

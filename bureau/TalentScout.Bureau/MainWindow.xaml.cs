@@ -12,6 +12,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        Outils.Ecran.Ajuster(this, agrandirSiPetit: true);
         Courante = this;
         var moi = Services.Moi!;
         NomUtilisateur.Text = moi.Nom;

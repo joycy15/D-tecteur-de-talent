@@ -11,6 +11,7 @@ public partial class ConnexionWindow : Window
     public ConnexionWindow()
     {
         InitializeComponent();
+        Outils.Ecran.Ajuster(this, agrandirSiPetit: false);
         Loaded += async (_, _) =>
         {
             var clubs = await Services.Auth.ClubsValidesAsync();

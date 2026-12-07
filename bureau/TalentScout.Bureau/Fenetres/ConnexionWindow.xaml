@@ -7,8 +7,8 @@
         <!-- Halo bordeaux discret derrière le formulaire -->
         <Grid.Background>
             <RadialGradientBrush Center="0.5,0.15" GradientOrigin="0.5,0.15" RadiusX="0.7" RadiusY="0.6">
-                <GradientStop Color="#3A0F19" Offset="0"/>
-                <GradientStop Color="#0A0A0C" Offset="1"/>
+                <GradientStop Color="#0F2257" Offset="0"/>
+                <GradientStop Color="#060912" Offset="1"/>
             </RadialGradientBrush>
         </Grid.Background>
 
@@ -22,7 +22,7 @@
             <StackPanel Width="420" Margin="0,48,0,32" HorizontalAlignment="Center" VerticalAlignment="Center">
                 <!-- Logo -->
                 <Border Width="56" Height="56" CornerRadius="16" Background="{StaticResource Eclosion}" HorizontalAlignment="Center">
-                    <TextBlock Text="é." FontSize="26" FontWeight="Bold" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    <ContentControl Content="{StaticResource Logo}" Margin="8"/>
                 </Border>
                 <TextBlock HorizontalAlignment="Center" FontSize="26" FontWeight="Bold" Margin="0,12,0,0">
                     <Run Text="éclosion"/><Run Text="." Foreground="{StaticResource BleuVif}"/>
