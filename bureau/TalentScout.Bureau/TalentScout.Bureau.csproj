@@ -10,12 +10,18 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>TalentScout.Bureau</RootNamespace>
-    <AssemblyName>TalentScout</AssemblyName>
+    <AssemblyName>eclosion</AssemblyName>
     <Product>éclosion - Détecteur de talents</Product>
+    <Title>éclosion</Title>
+    <Authors>Joyce KINGUE</Authors>
+    <Version>1.0.0</Version>
+    <!-- Icône du .exe (et des fenêtres) : le logo ballon d'éclosion, en plusieurs tailles -->
+    <ApplicationIcon>eclosion.ico</ApplicationIcon>
   </PropertyGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\TalentScout.Bureau.Core\TalentScout.Bureau.Core.csproj" />
+    <Resource Include="eclosion.ico" />
     <None Update="appsettings.json" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 

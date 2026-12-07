@@ -68,7 +68,7 @@ Sans clé, chaque bouton ✨ donne une **réponse de secours** calculée par des
 | Joueur | conseils d'entraînement et potentiel (fiche ou « Ma fiche ») |
 | Club | résumé de l'effectif (« Mes joueurs »), comparaison commentée (« Comparer ») |
 | Recruteur | recherche en langage naturel (« Classement »), fiche résumé d'un joueur |
-| Admin | analyse du risque d'une proposition signalée (« Modération ») |
+| Admin | analyse du risque d'une proposition signalée (« Signalements ») |
 
 L'IA aide la décision, elle ne la prend pas : elle remplit des filtres ou écrit un avis, l'utilisateur décide.
 
@@ -77,7 +77,8 @@ L'IA aide la décision, elle ne la prend pas : elle remplit des filtres ou écri
 ```powershell
 dotnet publish bureau/TalentScout.Bureau -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publication
 ```
-Le fichier `publication/TalentScout.exe` (avec `appsettings.json` à côté) se lance sans installer .NET.
+Le fichier `publication/eclosion.exe` (icône : le logo ballon, avec `appsettings.json` à côté) se lance sans installer .NET.
+Plus simple : double-cliquer sur `bureau/publier.cmd`, qui fait la même chose.
 Pour l'installer sur un autre PC, copier le dossier `publication` et mettre dans `appsettings.json` l'adresse du serveur PostgreSQL commun.
 
 ## Tests
