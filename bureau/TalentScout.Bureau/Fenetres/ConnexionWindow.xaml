@@ -1,98 +1,195 @@
 <Window x:Class="TalentScout.Bureau.Fenetres.ConnexionWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="éclosion - Connexion" Width="1000" Height="760" MinWidth="560" MinHeight="620"
-        WindowStartupLocation="CenterScreen" Background="{StaticResource Page}" Foreground="{StaticResource Texte}" FontFamily="Segoe UI" FontSize="14">
+        Title="éclosion - Connexion"
+        Width="1000"
+        Height="760"
+        MinWidth="560"
+        MinHeight="620"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource Page}"
+        Foreground="{StaticResource Texte}"
+        FontFamily="Segoe UI"
+        FontSize="14">
     <Grid>
         <!-- Halo bordeaux discret derrière le formulaire -->
         <Grid.Background>
-            <RadialGradientBrush Center="0.5,0.15" GradientOrigin="0.5,0.15" RadiusX="0.7" RadiusY="0.6">
-                <GradientStop Color="#0F2257" Offset="0"/>
-                <GradientStop Color="#060912" Offset="1"/>
+            <RadialGradientBrush Center="0.5,0.15"
+                    GradientOrigin="0.5,0.15"
+                    RadiusX="0.7"
+                    RadiusY="0.6">
+                <GradientStop Color="#0F2257"
+                        Offset="0"/>
+                <GradientStop Color="#060912"
+                        Offset="1"/>
             </RadialGradientBrush>
         </Grid.Background>
 
-        <ContentControl Content="{StaticResource Terrain}" Opacity="0.05" Margin="40" IsHitTestVisible="False"/>
+        <ContentControl Content="{StaticResource Terrain}"
+                Opacity="0.05"
+                Margin="40"
+                IsHitTestVisible="False"/>
 
         <!-- Onglets invisibles : gardés pour la logique, on passe de l'un à l'autre par les liens -->
         <StackPanel Visibility="Collapsed">
-            <RadioButton x:Name="OngletConnexion" IsChecked="True" Checked="ChangerOnglet"/>
-            <RadioButton x:Name="OngletInscription" Checked="ChangerOnglet"/>
+            <RadioButton x:Name="OngletConnexion"
+                    IsChecked="True"
+                    Checked="ChangerOnglet"/>
+            <RadioButton x:Name="OngletInscription"
+                    Checked="ChangerOnglet"/>
         </StackPanel>
 
         <ScrollViewer VerticalScrollBarVisibility="Auto">
-            <StackPanel Width="420" Margin="0,48,0,32" HorizontalAlignment="Center" VerticalAlignment="Center">
+            <StackPanel Width="420"
+                    Margin="0,48,0,32"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center">
                 <!-- Logo -->
-                <Border Width="56" Height="56" CornerRadius="16" Background="{StaticResource Eclosion}" HorizontalAlignment="Center">
-                    <ContentControl Content="{StaticResource Logo}" Margin="8"/>
+                <Border Width="56"
+                        Height="56"
+                        CornerRadius="16"
+                        Background="{StaticResource Eclosion}"
+                        HorizontalAlignment="Center">
+                    <ContentControl Content="{StaticResource Logo}"
+                            Margin="8"/>
                 </Border>
-                <TextBlock HorizontalAlignment="Center" FontSize="26" FontWeight="Bold" Margin="0,12,0,0">
-                    <Run Text="éclosion"/><Run Text="." Foreground="{StaticResource BleuVif}"/>
+                <TextBlock HorizontalAlignment="Center"
+                        FontSize="26"
+                        FontWeight="Bold"
+                        Margin="0,12,0,0">
+                    <Run Text="éclosion"/><Run Text="."
+                            Foreground="{StaticResource BleuVif}"/>
                 </TextBlock>
-                <TextBlock x:Name="SousTitre" Text="Connecte-toi à ton espace" Style="{StaticResource Discret}" HorizontalAlignment="Center" Margin="0,4,0,22"/>
+                <TextBlock x:Name="SousTitre"
+                        Text="Connecte-toi à ton espace"
+                        Style="{StaticResource Discret}"
+                        HorizontalAlignment="Center"
+                        Margin="0,4,0,22"/>
 
-                <Border Style="{StaticResource Carte}" Padding="28" Margin="0">
+                <Border Style="{StaticResource Carte}"
+                        Padding="28"
+                        Margin="0">
                     <StackPanel>
                         <!-- Connexion -->
                         <StackPanel x:Name="PanneauConnexion">
                             <Label Content="Adresse e-mail"/>
-                            <TextBox x:Name="Email" Tag="nom@exemple.com"/>
+                            <TextBox x:Name="Email"
+                                    Tag="nom@exemple.com"/>
                             <Label Content="Mot de passe"/>
                             <Grid Margin="0,0,0,10">
-                                <PasswordBox x:Name="MotDePasse" KeyDown="MotDePasse_KeyDown" Margin="0" Padding="8,8,44,8"/>
-                                <TextBox x:Name="MotDePasseVisible" Visibility="Collapsed" Margin="0" Padding="8,8,44,8" KeyDown="MotDePasse_KeyDown"/>
-                                <Button x:Name="BoutonOeil" Content="&#xE7B3;" FontFamily="Segoe MDL2 Assets" Click="Oeil_Click" ToolTip="Afficher le mot de passe"
-                                        Style="{StaticResource BoutonLien}" HorizontalAlignment="Right" Padding="12,0" Margin="0"/>
+                                <PasswordBox x:Name="MotDePasse"
+                                        KeyDown="MotDePasse_KeyDown"
+                                        Margin="0"
+                                        Padding="8,8,44,8"/>
+                                <TextBox x:Name="MotDePasseVisible"
+                                        Visibility="Collapsed"
+                                        Margin="0"
+                                        Padding="8,8,44,8"
+                                        KeyDown="MotDePasse_KeyDown"/>
+                                <Button x:Name="BoutonOeil"
+                                        Content="&#xE7B3;"
+                                        FontFamily="Segoe MDL2 Assets"
+                                        Click="Oeil_Click"
+                                        ToolTip="Afficher le mot de passe"
+                                        Style="{StaticResource BoutonLien}"
+                                        HorizontalAlignment="Right"
+                                        Padding="12,0"
+                                        Margin="0"/>
                             </Grid>
-                            <Button x:Name="BoutonConnexion" Content="Se connecter" Click="Connexion_Click" Margin="0,8,0,0" Padding="16,11" HorizontalAlignment="Stretch"/>
-                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,18,0,0">
-                                <TextBlock Text="Pas encore de compte ?" Style="{StaticResource Discret}" VerticalAlignment="Center"/>
-                                <Button Content="Créer un compte" Click="VersInscription_Click" Style="{StaticResource BoutonLien}"/>
+                            <Button x:Name="BoutonConnexion"
+                                    Content="Se connecter"
+                                    Click="Connexion_Click"
+                                    Margin="0,8,0,0"
+                                    Padding="16,11"
+                                    HorizontalAlignment="Stretch"/>
+                            <StackPanel Orientation="Horizontal"
+                                    HorizontalAlignment="Center"
+                                    Margin="0,18,0,0">
+                                <TextBlock Text="Pas encore de compte ?"
+                                        Style="{StaticResource Discret}"
+                                        VerticalAlignment="Center"/>
+                                <Button Content="Créer un compte"
+                                        Click="VersInscription_Click"
+                                        Style="{StaticResource BoutonLien}"/>
                             </StackPanel>
                         </StackPanel>
 
                         <!-- Inscription -->
-                        <StackPanel x:Name="PanneauInscription" Visibility="Collapsed">
+                        <StackPanel x:Name="PanneauInscription"
+                                Visibility="Collapsed">
                             <Label Content="Je suis"/>
-                            <ComboBox x:Name="RoleInscription" SelectionChanged="RoleInscription_SelectionChanged">
-                                <ComboBoxItem Content="Joueur" Tag="Joueur" IsSelected="True"/>
-                                <ComboBoxItem Content="Responsable de club" Tag="Club"/>
-                                <ComboBoxItem Content="Recruteur" Tag="Recruteur"/>
+                            <ComboBox x:Name="RoleInscription"
+                                    SelectionChanged="RoleInscription_SelectionChanged">
+                                <ComboBoxItem Content="Joueur"
+                                        Tag="Joueur"
+                                        IsSelected="True"/>
+                                <ComboBoxItem Content="Responsable de club"
+                                        Tag="Club"/>
+                                <ComboBoxItem Content="Recruteur"
+                                        Tag="Recruteur"/>
                             </ComboBox>
-                            <TextBlock x:Name="AideRole" Style="{StaticResource Discret}" FontSize="12" Margin="0,-4,0,10"/>
+                            <TextBlock x:Name="AideRole"
+                                    Style="{StaticResource Discret}"
+                                    FontSize="12"
+                                    Margin="0,-4,0,10"/>
                             <Label Content="Nom complet"/>
-                            <TextBox x:Name="NomInscription" Tag="Prénom Nom"/>
+                            <TextBox x:Name="NomInscription"
+                                    Tag="Prénom Nom"/>
                             <Label Content="Adresse e-mail"/>
-                            <TextBox x:Name="EmailInscription" Tag="nom@exemple.com"/>
+                            <TextBox x:Name="EmailInscription"
+                                    Tag="nom@exemple.com"/>
                             <Label Content="Mot de passe (8 caractères, une lettre et un chiffre)"/>
                             <PasswordBox x:Name="MotDePasseInscription"/>
-                            <StackPanel x:Name="ChampsClub" Visibility="Collapsed">
+                            <StackPanel x:Name="ChampsClub"
+                                    Visibility="Collapsed">
                                 <Label Content="Nom du club"/>
-                                <TextBox x:Name="NomClub" Tag="ex. AS Étoile"/>
+                                <TextBox x:Name="NomClub"
+                                        Tag="ex. AS Étoile"/>
                                 <Label Content="Ville"/>
-                                <TextBox x:Name="VilleClub" Tag="ex. Lyon"/>
+                                <TextBox x:Name="VilleClub"
+                                        Tag="ex. Lyon"/>
                                 <Label Content="Championnat"/>
-                                <TextBox x:Name="Championnat" Tag="ex. Régional U19"/>
+                                <TextBox x:Name="Championnat"
+                                        Tag="ex. Régional U19"/>
                             </StackPanel>
-                            <StackPanel x:Name="ChampsRecruteur" Visibility="Collapsed">
+                            <StackPanel x:Name="ChampsRecruteur"
+                                    Visibility="Collapsed">
                                 <Label Content="Club représenté"/>
-                                <ComboBox x:Name="ClubRecruteur" DisplayMemberPath="Nom"/>
+                                <ComboBox x:Name="ClubRecruteur"
+                                        DisplayMemberPath="Nom"/>
                                 <Label Content="Organisation (agence, académie…)"/>
-                                <TextBox x:Name="Organisation" Tag="facultatif"/>
+                                <TextBox x:Name="Organisation"
+                                        Tag="facultatif"/>
                             </StackPanel>
-                            <Button Content="Créer mon compte" Click="Inscription_Click" Margin="0,8,0,0" Padding="16,11" HorizontalAlignment="Stretch"/>
-                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,18,0,0">
-                                <TextBlock Text="Déjà un compte ?" Style="{StaticResource Discret}" VerticalAlignment="Center"/>
-                                <Button Content="Se connecter" Click="VersConnexion_Click" Style="{StaticResource BoutonLien}"/>
+                            <Button Content="Créer mon compte"
+                                    Click="Inscription_Click"
+                                    Margin="0,8,0,0"
+                                    Padding="16,11"
+                                    HorizontalAlignment="Stretch"/>
+                            <StackPanel Orientation="Horizontal"
+                                    HorizontalAlignment="Center"
+                                    Margin="0,18,0,0">
+                                <TextBlock Text="Déjà un compte ?"
+                                        Style="{StaticResource Discret}"
+                                        VerticalAlignment="Center"/>
+                                <Button Content="Se connecter"
+                                        Click="VersConnexion_Click"
+                                        Style="{StaticResource BoutonLien}"/>
                             </StackPanel>
                         </StackPanel>
 
-                        <TextBlock x:Name="Message" Foreground="{StaticResource BleuVif}" TextWrapping="Wrap" TextAlignment="Center" Margin="0,14,0,0"/>
+                        <TextBlock x:Name="Message"
+                                Foreground="{StaticResource BleuVif}"
+                                TextWrapping="Wrap"
+                                TextAlignment="Center"
+                                Margin="0,14,0,0"/>
                     </StackPanel>
                 </Border>
 
-                <TextBlock Style="{StaticResource Discret}" FontSize="12" TextAlignment="Center" Margin="0,18,0,0"
-                           Text="Démo (mot de passe Demo123!) : admin@demo.com · club@demo.com · recruteur@demo.com · joueur@demo.com"/>
+                <TextBlock Style="{StaticResource Discret}"
+                        FontSize="12"
+                        TextAlignment="Center"
+                        Margin="0,18,0,0"/>
             </StackPanel>
         </ScrollViewer>
     </Grid>
