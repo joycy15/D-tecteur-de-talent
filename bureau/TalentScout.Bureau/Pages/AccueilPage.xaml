@@ -2,15 +2,31 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <StackPanel>
-            <Border Background="{StaticResource Eclosion}" CornerRadius="18" Padding="26,22" Margin="0,0,14,18">
-                <StackPanel>
-                    <TextBlock x:Name="Bonjour" Foreground="White" FontSize="22" FontWeight="Bold"/>
-                    <TextBlock x:Name="Accroche" Foreground="#DCE6FF" TextWrapping="Wrap" Margin="0,6,0,0"/>
-                </StackPanel>
+        <StackPanel Margin="0,0,4,0">
+            <!-- Bandeau : salutation à gauche, raccourcis à droite -->
+            <Border Style="{StaticResource Carte}" Padding="22,16">
+                <DockPanel>
+                    <WrapPanel x:Name="Raccourcis" DockPanel.Dock="Right" VerticalAlignment="Center"/>
+                    <Border Width="6" CornerRadius="3" Background="{StaticResource Eclosion}" Margin="0,0,16,0"/>
+                    <StackPanel VerticalAlignment="Center">
+                        <TextBlock x:Name="Bonjour" FontSize="20" FontWeight="Bold"/>
+                        <TextBlock x:Name="Accroche" Style="{StaticResource Discret}" Margin="0,4,0,0"/>
+                    </StackPanel>
+                </DockPanel>
             </Border>
-            <WrapPanel x:Name="Tuiles"/>
-            <StackPanel x:Name="Bloc"/>
+
+            <!-- Chiffres clés : 4 cartes de même largeur, qui suivent la taille de la fenêtre -->
+            <UniformGrid x:Name="Chiffres" Columns="4"/>
+
+            <!-- Deux colonnes : activité à gauche, talents à droite -->
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="3*"/>
+                    <ColumnDefinition Width="2*"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel x:Name="ColonneGauche"/>
+                <StackPanel x:Name="ColonneDroite" Grid.Column="1"/>
+            </Grid>
         </StackPanel>
     </ScrollViewer>
 </UserControl>

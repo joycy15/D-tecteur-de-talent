@@ -43,6 +43,12 @@ public partial class MainWindow : Window
         if (Menu.Children.OfType<RadioButton>().FirstOrDefault() is { } premier) premier.IsChecked = true;
     }
 
+    /// <summary>Ouvre une entrée du menu par son libellé (raccourcis de l'accueil).</summary>
+    public void AllerA(string libelle)
+    {
+        if (Menu.Children.OfType<RadioButton>().FirstOrDefault(b => (b.Tag as EntreeMenu)?.Libelle == libelle) is { } b) b.IsChecked = true;
+    }
+
     private readonly Stack<(string Titre, string SousTitre, object? Page)> _historique = new();
 
     /// <summary>Affiche une page ; une fiche ouverte depuis une liste garde la liste pour le bouton « Retour ».</summary>
