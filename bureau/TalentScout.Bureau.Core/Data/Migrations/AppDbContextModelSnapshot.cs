@@ -82,6 +82,9 @@ namespace TalentScout.Bureau.Core.Data.Migrations
                     b.Property<int>("Minute")
                         .HasColumnType("integer");
 
+                    b.Property<string>("NomJoueurLibre")
+                        .HasColumnType("text");
+
                     b.Property<string>("Type")
                         .IsRequired()
                         .HasColumnType("text");

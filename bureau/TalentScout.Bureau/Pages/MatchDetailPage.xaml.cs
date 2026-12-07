@@ -63,8 +63,10 @@ public partial class MatchDetailPage : UserControl
         GrilleFeuille.ItemsSource = m.Participations.OrderBy(p => p.ClubId != m.ClubDomicileId).ThenByDescending(p => p.Titulaire)
             .Select(p => new LigneFeuille(p, NomClub(p.ClubId))).ToList();
         GrilleChrono.ItemsSource = m.Evenements.OrderBy(e => e.Minute).Select(e =>
-            new LigneChrono(e.Id, e.Minute, Libelles[e.Type], e.Joueur?.NomComplet ?? "—", NomClub(e.ClubId), e.Detail)).ToList();
-        JoueurEvt.ItemsSource = m.Participations.Where(p => MatchService.PeutSaisirPour(_moi, m, p.ClubId)).OrderBy(p => p.Joueur!.Nom).ToList();
+            new LigneChrono(e.Id, e.Minute, Libelles[e.Type], e.NomAffiche, NomClub(e.ClubId), e.Detail)).ToList();
+        var equipes = new[] { m.ClubDomicile!, m.ClubExterieur! }.Where(c => MatchService.PeutSaisirPour(_moi, m, c.Id)).ToList();
+        EquipeEvt.ItemsSource = equipes;
+        EquipeEvt.SelectedItem = equipes.FirstOrDefault(c => c.Id == _moi.ClubId) ?? equipes.FirstOrDefault();
 
         if (modifiable)
         {
@@ -142,17 +144,28 @@ public partial class MatchDetailPage : UserControl
 
     // ----- Chronologie -----
 
+    /// <summary>Les joueurs proposés sont ceux de l'équipe choisie qui ont joué ; pour un club hors appli, on écrit le nom.</summary>
+    private void EquipeEvt_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (_match is null || EquipeEvt.SelectedItem is not Club c) { JoueurEvt.ItemsSource = null; return; }
+        var joueurs = _match.Participations.Where(p => p.ClubId == c.Id).OrderBy(p => p.Joueur!.Nom).ToList();
+        JoueurEvt.ItemsSource = joueurs;
+        JoueurEvt.IsEnabled = joueurs.Count > 0;
+        if (joueurs.Count == 0) NomEvt.Focus();
+    }
+
     private async void AjouterEvt_Click(object sender, RoutedEventArgs e)
     {
-        var type = ((KeyValuePair<TypeEvenement, string>)TypeEvt.SelectedItem).Key;
-        var participant = JoueurEvt.SelectedItem as Participation;
+        if (TypeEvt.SelectedItem is not KeyValuePair<TypeEvenement, string> choix) return;
+        if (EquipeEvt.SelectedItem is not Club equipe) { Ui.Erreur("Choisis l'équipe."); return; }
+        var participant = string.IsNullOrWhiteSpace(NomEvt.Text) ? JoueurEvt.SelectedItem as Participation : null;
         var evt = new EvenementMatch
         {
-            MatchId = _id, Minute = Entier(MinuteEvt), Type = type, JoueurId = participant?.JoueurId,
-            ClubId = participant?.ClubId ?? _moi.ClubId ?? _match!.ClubDomicileId, Detail = DetailEvt.Text,
+            MatchId = _id, Minute = Entier(MinuteEvt), Type = choix.Key, JoueurId = participant?.JoueurId,
+            NomJoueurLibre = participant is null ? NomEvt.Text : null, ClubId = equipe.Id, Detail = DetailEvt.Text,
         };
         if (await Services.Matchs.AjouterEvenementAsync(evt, _moi) is { } erreur) { Ui.Erreur(erreur); return; }
-        MinuteEvt.Clear(); DetailEvt.Clear();
+        MinuteEvt.Clear(); DetailEvt.Clear(); NomEvt.Clear();
         await ChargerAsync();
     }
 
@@ -199,23 +212,10 @@ public partial class MatchDetailPage : UserControl
         Ui.Info($"Vidéo « {info.Name} » importée.");
     }
 
-    /// <summary>Un lien s'ouvre dans le navigateur ; un fichier est copié dans le dossier temporaire puis lu par le lecteur vidéo de Windows.</summary>
     private async void OuvrirVideo_Click(object sender, RoutedEventArgs e)
     {
         if (GrilleVideos.SelectedItem is not InfoVideo v) { if (sender is Button) Ui.Erreur("Sélectionne une vidéo."); return; }
-        try
-        {
-            var cible = v.Url;
-            if (cible is null)
-            {
-                var (nom, contenu) = await Services.Matchs.ContenuVideoAsync(v.Id);
-                if (contenu is null) { Ui.Erreur("Le fichier de cette vidéo est introuvable."); return; }
-                cible = Path.Combine(Path.GetTempPath(), $"eclosion-video-{v.Id}-{nom}");
-                if (!File.Exists(cible)) await File.WriteAllBytesAsync(cible, contenu);
-            }
-            Process.Start(new ProcessStartInfo(cible) { UseShellExecute = true });
-        }
-        catch (Exception ex) { Ui.Erreur("Impossible d'ouvrir la vidéo : " + ex.Message); }
+        await Ui.OuvrirVideoAsync(v);
     }
 
     private async void SupprimerVideo_Click(object sender, RoutedEventArgs e)

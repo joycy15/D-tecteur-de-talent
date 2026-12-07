@@ -10,7 +10,7 @@ public sealed record FiltreMatchs(string? Competition = null, string? Saison = n
 /// <summary>Une ligne du tableau « comparaison des équipes ».</summary>
 public sealed record LigneComparaison(string Statistique, double Domicile, double Exterieur);
 
-public sealed record InfoVideo(int Id, string Titre, string? Url, string? NomFichier, DateTime AjouteLe)
+public sealed record InfoVideo(int Id, string Titre, string? Url, string? NomFichier, DateTime AjouteLe, string Match = "", int MatchId = 0)
 {
     public string Source => Url ?? $"Fichier : {NomFichier}";
 }
@@ -98,9 +98,13 @@ public sealed class MatchService(Func<AppDbContext> db)
 
     // ----- Feuille de match : un joueur n'a une ligne que s'il a joué -----
 
-    /// <summary>Le staff ne saisit que les joueurs de son club.</summary>
+    /// <summary>Le staff saisit pour son club, et aussi pour l'adversaire s'il est hors application (personne d'autre ne le fera).</summary>
     public static bool PeutSaisirPour(Utilisateur moi, Match m, int clubId) =>
-        (clubId == m.ClubDomicileId || clubId == m.ClubExterieurId) && Droits.EstStaffDuClub(moi, clubId);
+        (clubId == m.ClubDomicileId || clubId == m.ClubExterieurId) &&
+        (Droits.EstStaffDuClub(moi, clubId) || (EstHorsAppli(m, clubId) && Droits.PeutModifierMatch(moi, m)));
+
+    public static bool EstHorsAppli(Match m, int clubId) =>
+        (clubId == m.ClubDomicileId ? m.ClubDomicile : clubId == m.ClubExterieurId ? m.ClubExterieur : null)?.HorsAppli == true;
 
     public async Task<string?> EnregistrerParticipationAsync(Participation p, Utilisateur moi)
     {
@@ -157,7 +161,7 @@ public sealed class MatchService(Func<AppDbContext> db)
     public async Task<string?> AjouterEvenementAsync(EvenementMatch e, Utilisateur moi)
     {
         await using var ctx = db();
-        var m = await ctx.Matchs.FindAsync(e.MatchId);
+        var m = await ctx.Matchs.Include(x => x.ClubDomicile).Include(x => x.ClubExterieur).FirstOrDefaultAsync(x => x.Id == e.MatchId);
         if (m is null) return "Match introuvable.";
         if (e.Minute is < 0 or > 130) return "Minute invalide.";
         Participation? p = null;
@@ -167,7 +171,8 @@ public sealed class MatchService(Func<AppDbContext> db)
             if (p is null) return "Ajoute d'abord ce joueur dans la feuille de match (il doit avoir joué).";
             e.ClubId = p.ClubId;
         }
-        else if (e.Type != TypeEvenement.Remplacement) return "Choisis le joueur concerné.";
+        else if (!string.IsNullOrWhiteSpace(e.NomJoueurLibre)) e.NomJoueurLibre = e.NomJoueurLibre.Trim();
+        else if (e.Type != TypeEvenement.Remplacement) return "Choisis le joueur concerné ou écris son nom.";
         if (!PeutSaisirPour(moi, m, e.ClubId)) return "Tu ne peux saisir que les événements de ton club.";
         if (e.Type is TypeEvenement.CartonJaune or TypeEvenement.CartonRouge && string.IsNullOrWhiteSpace(e.Detail))
             return "Indique le motif du carton.";
@@ -183,7 +188,7 @@ public sealed class MatchService(Func<AppDbContext> db)
         await using var ctx = db();
         var e = await ctx.Evenements.FindAsync(evenementId);
         if (e is null) return "Événement introuvable.";
-        var m = (await ctx.Matchs.FindAsync(e.MatchId))!;
+        var m = await ctx.Matchs.Include(x => x.ClubDomicile).Include(x => x.ClubExterieur).FirstAsync(x => x.Id == e.MatchId);
         if (!PeutSaisirPour(moi, m, e.ClubId)) return "Modification refusée.";
         var p = e.JoueurId is null ? null
             : await ctx.Participations.FirstOrDefaultAsync(x => x.MatchId == e.MatchId && x.JoueurId == e.JoueurId);
@@ -254,6 +259,18 @@ public sealed class MatchService(Func<AppDbContext> db)
         if (!lien.Contains("://")) lien = "https://" + lien;
         return Uri.TryCreate(lien, UriKind.Absolute, out var uri) && (uri.Scheme == "https" || uri.Scheme == "http") && uri.Host.Contains('.')
             ? uri.ToString() : null;
+    }
+
+    /// <summary>Vidéos des matchs où le joueur a joué : les recruteurs voient son jeu depuis sa fiche.</summary>
+    public async Task<List<InfoVideo>> VideosDuJoueurAsync(int joueurId)
+    {
+        await using var ctx = db();
+        var matchs = ctx.Participations.Where(p => p.JoueurId == joueurId).Select(p => p.MatchId);
+        var videos = await ctx.Videos.Where(v => matchs.Contains(v.MatchId))
+            .Select(v => new { v.Id, v.Titre, v.Url, v.NomFichier, v.AjouteLe, v.MatchId, v.Match!.Date, Dom = v.Match.ClubDomicile!.Nom, Ext = v.Match.ClubExterieur!.Nom })
+            .ToListAsync();
+        return videos.OrderByDescending(v => v.Date)
+            .Select(v => new InfoVideo(v.Id, v.Titre, v.Url, v.NomFichier, v.AjouteLe, $"{v.Date:dd/MM/yyyy} · {v.Dom} - {v.Ext}", v.MatchId)).ToList();
     }
 
     public async Task<string?> AjouterVideoAsync(VideoMatch v, Utilisateur moi)

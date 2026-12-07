@@ -52,6 +52,24 @@ public static class Ui
         finally { System.Windows.Input.Mouse.OverrideCursor = null; }
     }
 
+    /// <summary>Un lien s'ouvre dans le navigateur ; un fichier est copié dans le dossier temporaire puis lu par le lecteur vidéo de Windows.</summary>
+    public static async Task OuvrirVideoAsync(TalentScout.Bureau.Core.Services.InfoVideo v)
+    {
+        try
+        {
+            var cible = v.Url;
+            if (cible is null)
+            {
+                var (nom, contenu) = await Services.Matchs.ContenuVideoAsync(v.Id);
+                if (contenu is null) { Erreur("Le fichier de cette vidéo est introuvable."); return; }
+                cible = System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"eclosion-video-{v.Id}-{nom}");
+                if (!System.IO.File.Exists(cible)) await System.IO.File.WriteAllBytesAsync(cible, contenu);
+            }
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(cible) { UseShellExecute = true });
+        }
+        catch (Exception ex) { Erreur("Impossible d'ouvrir la vidéo : " + ex.Message); }
+    }
+
     public static void Info(string message) => MessageBox.Show(message, "éclosion", MessageBoxButton.OK, MessageBoxImage.Information);
     public static void Erreur(string message) => MessageBox.Show(message, "éclosion", MessageBoxButton.OK, MessageBoxImage.Warning);
     public static bool Confirmer(string question) =>

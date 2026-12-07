@@ -60,6 +60,24 @@
                     </DataGrid.Columns>
                 </DataGrid>
             </TabItem>
+            <TabItem Header="Vidéos">
+                <DockPanel Margin="8">
+                    <TextBlock DockPanel.Dock="Top" Style="{StaticResource Discret}" Margin="0,0,0,8"
+                               Text="Vidéos des matchs où ce joueur a joué. Double-clique pour regarder. Pour en ajouter : onglet « Vidéos » du match."/>
+                    <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="0,8,0,0">
+                        <Button Content="Regarder" Click="RegarderVideo_Click"/>
+                        <Button Content="Ouvrir le match" Click="OuvrirMatchVideo_Click" Style="{StaticResource BoutonClair}"/>
+                    </StackPanel>
+                    <TextBlock x:Name="AucuneVideo" DockPanel.Dock="Top" Text="Aucune vidéo pour l'instant." Style="{StaticResource Discret}" Visibility="Collapsed" Margin="0,0,0,8"/>
+                    <DataGrid x:Name="GrilleVideos" MouseDoubleClick="RegarderVideo_Click">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Match" Binding="{Binding Match}" Width="2*" FontWeight="SemiBold"/>
+                            <DataGridTextColumn Header="Titre" Binding="{Binding Titre}" Width="2*"/>
+                            <DataGridTextColumn Header="Source" Binding="{Binding Source}" Width="2*"/>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+            </TabItem>
             <TabItem Header="Tests physiques">
                 <DockPanel Margin="8">
                     <WrapPanel x:Name="SaisieTest" DockPanel.Dock="Top" Margin="0,0,0,6">

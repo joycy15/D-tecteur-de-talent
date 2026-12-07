@@ -137,6 +137,9 @@ public class EvenementMatch
     public int ClubId { get; set; }
     public int? JoueurId { get; set; }
     public Joueur? Joueur { get; set; }
+    /// <summary>Nom saisi à la main pour un joueur hors application (club adverse qui n'utilise pas l'appli).</summary>
+    public string? NomJoueurLibre { get; set; }
+    public string NomAffiche => Joueur?.NomComplet ?? (string.IsNullOrWhiteSpace(NomJoueurLibre) ? "—" : NomJoueurLibre);
     /// <summary>Motif d'un carton, détail d'un remplacement…</summary>
     public string? Detail { get; set; }
 }

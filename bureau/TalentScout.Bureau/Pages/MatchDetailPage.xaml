@@ -61,7 +61,9 @@
                     <WrapPanel x:Name="SaisieChrono" DockPanel.Dock="Top" Margin="0,0,0,6">
                         <StackPanel Margin="0,0,8,0"><Label Content="Minute"/><TextBox x:Name="MinuteEvt" Width="60"/></StackPanel>
                         <StackPanel Margin="0,0,8,0"><Label Content="Événement"/><ComboBox x:Name="TypeEvt" Width="150"/></StackPanel>
-                        <StackPanel Margin="0,0,8,0"><Label Content="Joueur"/><ComboBox x:Name="JoueurEvt" Width="200" DisplayMemberPath="Joueur.NomComplet"/></StackPanel>
+                        <StackPanel Margin="0,0,8,0"><Label Content="Équipe"/><ComboBox x:Name="EquipeEvt" Width="170" DisplayMemberPath="Nom" SelectionChanged="EquipeEvt_Changed"/></StackPanel>
+                        <StackPanel Margin="0,0,8,0"><Label Content="Joueur de l'appli"/><ComboBox x:Name="JoueurEvt" Width="190" DisplayMemberPath="Joueur.NomComplet"/></StackPanel>
+                        <StackPanel Margin="0,0,8,0"><Label Content="… ou nom saisi"/><TextBox x:Name="NomEvt" Width="160" Tag="Joueur hors appli"/></StackPanel>
                         <StackPanel Margin="0,0,8,0"><Label Content="Détail / motif du carton"/><TextBox x:Name="DetailEvt" Width="220"/></StackPanel>
                         <Button Content="Ajouter" Click="AjouterEvt_Click" VerticalAlignment="Center" Margin="0,8,8,0"/>
                         <Button Content="Supprimer" Click="SupprimerEvt_Click" Style="{StaticResource BoutonClair}" VerticalAlignment="Center" Margin="0,8,0,0"/>

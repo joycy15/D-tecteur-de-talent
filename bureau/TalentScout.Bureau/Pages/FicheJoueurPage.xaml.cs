@@ -61,7 +61,22 @@ public partial class FicheJoueurPage : UserControl
             var c = CriteresTests.De(x.Type);
             return new LigneTest(x.Id, x.Date, c.Libelle, $"{x.Valeur} {c.Unite}", c.Note(x.Valeur), x.Commentaire);
         }).ToList();
+        var videos = await Services.Matchs.VideosDuJoueurAsync(j.Id);
+        GrilleVideos.ItemsSource = videos;
+        AucuneVideo.Visibility = videos.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         await ApresChargementAsync(j);
+    }
+
+    private async void RegarderVideo_Click(object sender, RoutedEventArgs e)
+    {
+        if (GrilleVideos.SelectedItem is InfoVideo v) await Ui.OuvrirVideoAsync(v);
+        else if (sender is Button) Ui.Erreur("Sélectionne une vidéo.");
+    }
+
+    private void OuvrirMatchVideo_Click(object sender, RoutedEventArgs e)
+    {
+        if (GrilleVideos.SelectedItem is InfoVideo v) MatchDetailPage.Ouvrir(v.MatchId);
+        else Ui.Erreur("Sélectionne une vidéo.");
     }
 
     /// <summary>Score, rangs, comparaison et courbes.</summary>

@@ -115,5 +115,22 @@ public class MatchsEtJoueursTests
         Assert.Null(await matchs.AjouterVideoAsync(new VideoMatch { MatchId = r.Valeur!.Id, Url = "youtube.com/watch?v=abc" }, staff));
         Assert.StartsWith("https://youtube.com", (await matchs.VideosAsync(r.Valeur.Id)).Single().Url);
         Assert.NotNull(await matchs.AjouterVideoAsync(new VideoMatch { MatchId = r.Valeur.Id, Url = "pas un lien" }, staff));
+
+        // But d'un joueur adverse hors appli : nom saisi, le score bouge.
+        Assert.Null(await matchs.AjouterEvenementAsync(new EvenementMatch { MatchId = r.Valeur.Id, Minute = 12, Type = TypeEvenement.But, ClubId = adv.Id, NomJoueurLibre = "Jean Dupont" }, staff));
+        var m = (await matchs.ChargerAsync(r.Valeur.Id))!;
+        Assert.Equal(1, m.ButsExterieur);
+        Assert.Equal("Jean Dupont", m.Evenements.Single().NomAffiche);
+    }
+
+    [Fact]
+    public async Task La_fiche_joueur_liste_les_videos_de_ses_matchs()
+    {
+        var (db, staff, match, _) = await PreparerAsync();
+        var service = new MatchService(db);
+        var joueurId = match.Participations.First().JoueurId;
+        Assert.Null(await service.AjouterVideoAsync(new VideoMatch { MatchId = match.Id, Titre = "Résumé", Url = "https://youtu.be/x" }, staff));
+        var videos = await service.VideosDuJoueurAsync(joueurId);
+        Assert.Contains(videos, v => v.Titre == "Résumé" && v.MatchId == match.Id);
     }
 }
