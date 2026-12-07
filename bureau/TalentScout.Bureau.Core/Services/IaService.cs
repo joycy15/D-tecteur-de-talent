@@ -49,8 +49,10 @@ public sealed class IaService
     public async Task<string?> DemanderAsync(string? systeme, IReadOnlyList<(string Role, string Texte)> tours, bool json = false)
     {
         if (!Active) { DernierProbleme = SansCle; return null; }
-        foreach (var modele in new[] { _config.GeminiModele, "gemini-2.5-flash" }.Distinct())
+        var essais = new List<string> { _modeleTrouve ?? _config.GeminiModele, "gemini-flash-latest" };
+        for (var i = 0; i < essais.Count && i < 4; i++)
         {
+            var modele = essais[i];
             try
             {
                 using var requete = new HttpRequestMessage(HttpMethod.Post,
@@ -64,13 +66,20 @@ public sealed class IaService
                 requete.Content = JsonContent.Create(corps);
                 using var reponse = await _http.SendAsync(requete);
                 var brut = await reponse.Content.ReadAsStringAsync();
-                if ((int)reponse.StatusCode == 404) { DernierProbleme = $"Le modèle « {modele} » n'existe pas (ou plus)."; continue; }
+                if ((int)reponse.StatusCode == 404)
+                {
+                    // Modèle retiré : on demande à Google la liste des modèles disponibles pour cette clé.
+                    DernierProbleme = $"Le modèle « {modele} » n'existe pas (ou plus) et aucun autre modèle « flash » n'a été trouvé pour ta clé.";
+                    if (await ChercherModeleAsync() is { } autre && !essais.Contains(autre)) essais.Add(autre);
+                    continue;
+                }
                 if (!reponse.IsSuccessStatusCode) { DernierProbleme = Expliquer((int)reponse.StatusCode, brut); return null; }
                 using var doc = JsonDocument.Parse(brut);
                 var parts = doc.RootElement.GetProperty("candidates")[0].GetProperty("content").GetProperty("parts");
                 var texte = string.Concat(parts.EnumerateArray().Select(p => p.TryGetProperty("text", out var t) ? t.GetString() : ""));
                 if (string.IsNullOrWhiteSpace(texte)) { DernierProbleme = "Gemini a renvoyé une réponse vide."; return null; }
                 DernierProbleme = null;
+                _modeleTrouve = modele;
                 return texte.Trim();
             }
             catch (TaskCanceledException) { DernierProbleme = "Gemini n'a pas répondu à temps (connexion lente ?)."; return null; }
@@ -80,6 +89,44 @@ public sealed class IaService
         return null;
     }
 
+    /// <summary>Modèle qui a marché la dernière fois (gardé pour toute la session).</summary>
+    private static string? _modeleTrouve;
+
+    public string ModeleUtilise => _modeleTrouve ?? _config.GeminiModele;
+
+    /// <summary>Liste les modèles de la clé (API ListModels) et choisit le meilleur « flash » stable qui sait générer du texte.</summary>
+    private async Task<string?> ChercherModeleAsync()
+    {
+        try
+        {
+            using var requete = new HttpRequestMessage(HttpMethod.Get, "https://generativelanguage.googleapis.com/v1beta/models?pageSize=200");
+            requete.Headers.Add("x-goog-api-key", _config.GeminiCle);
+            using var reponse = await _http.SendAsync(requete);
+            if (!reponse.IsSuccessStatusCode) return null;
+            using var doc = JsonDocument.Parse(await reponse.Content.ReadAsStringAsync());
+            var noms = doc.RootElement.GetProperty("models").EnumerateArray()
+                .Where(m => m.TryGetProperty("supportedGenerationMethods", out var g) && g.EnumerateArray().Any(x => x.GetString() == "generateContent"))
+                .Select(m => m.GetProperty("name").GetString()!.Replace("models/", ""))
+                .ToList();
+            return ChoisirModele(noms);
+        }
+        catch (Exception) { return null; }
+    }
+
+    /// <summary>Préférence : « flash » texte, stable (sans preview/exp), non « lite », puis la version la plus récente.</summary>
+    public static string? ChoisirModele(IEnumerable<string> noms)
+    {
+        static bool Special(string n) => Regex.IsMatch(n, "image|tts|audio|live|embedding|vision|robotics|computer|native");
+        var candidats = noms.Where(n => n.Contains("flash") && !Special(n)).ToList();
+        if (candidats.Count == 0) candidats = noms.Where(n => n.StartsWith("gemini") && !Special(n)).ToList();
+        return candidats
+            .OrderBy(n => Regex.IsMatch(n, "preview|exp") ? 1 : 0)
+            .ThenBy(n => n.Contains("lite") ? 1 : 0)
+            .ThenByDescending(n => n.EndsWith("latest") ? 1 : 0)
+            .ThenByDescending(n => Regex.Match(n, @"\d+(\.\d+)?").Success ? double.Parse(Regex.Match(n, @"\d+(\.\d+)?").Value, System.Globalization.CultureInfo.InvariantCulture) : 0)
+            .FirstOrDefault();
+    }
+
     private static string Expliquer(int code, string brut) => code switch
     {
         400 when brut.Contains("API_KEY_INVALID") || brut.Contains("API key not valid") => "La clé Gemini est invalide : vérifie-la dans « Paramètres ».",
@@ -87,14 +134,14 @@ public sealed class IaService
         401 or 403 => "La clé Gemini est refusée (clé invalide ou API non activée) : vérifie-la dans « Paramètres ».",
         429 => "Quota Gemini atteint (trop de demandes) : réessaie dans une minute.",
         >= 500 => "Le service Gemini a un souci temporaire : réessaie plus tard.",
-        _ => $"Gemini a répondu une erreur {code}.",
+        _ => $"Gemini a répondu une erreur {code} : " + (brut.Length > 200 ? brut[..200] : brut),
     };
 
     /// <summary>Petit appel pour vérifier la clé depuis l'écran « Paramètres ».</summary>
     public async Task<(bool Ok, string Message)> TesterAsync()
     {
         var r = await DemanderAsync(null, [("user", "Réponds juste : OK")]);
-        return r is not null ? (true, "La clé fonctionne : l'IA en ligne est activée.") : (false, DernierProbleme ?? "Échec inconnu.");
+        return r is not null ? (true, $"La clé fonctionne : l'IA en ligne est activée (modèle {ModeleUtilise}).") : (false, DernierProbleme ?? "Échec inconnu.");
     }
 
     /// <summary>Note ajoutée sous une réponse de secours pour expliquer pourquoi l'IA en ligne n'a pas répondu.</summary>

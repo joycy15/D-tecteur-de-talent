@@ -63,6 +63,17 @@ public class RechercheTests
     }
 }
 
+public class ModeleGeminiTests
+{
+    [Fact]
+    public void On_choisit_un_modele_flash_stable_et_recent()
+    {
+        string[] noms = ["gemini-2.0-flash", "gemini-3-flash", "gemini-3-flash-preview", "gemini-3-flash-lite", "gemini-3-pro", "gemini-2.5-flash-image", "text-embedding-004"];
+        Assert.Equal("gemini-3-flash", IaService.ChoisirModele(noms));
+        Assert.Equal("gemini-3-pro", IaService.ChoisirModele(["gemini-3-pro", "text-embedding-004"]));
+    }
+}
+
 public class AssistantTests
 {
     private static async Task<(AssistantService A, TalentScout.Bureau.Core.Models.Utilisateur Club, TalentScout.Bureau.Core.Models.Utilisateur Joueur)> PreparerAsync()
@@ -86,5 +97,7 @@ public class AssistantTests
         var conseils = await a.RepondreAsync(joueur, [], "Quelles méthodes de travail pour m'améliorer ?");
         Assert.Contains("conseils", conseils.Texte);
         Assert.Contains("EFFECTIF", await a.ContexteAsync(club));
+        Assert.StartsWith("Salut", (await a.RepondreAsync(club, [], "helooo")).Texte);
+        Assert.StartsWith("Ça va", (await a.RepondreAsync(club, [], "ca va??")).Texte);
     }
 }

@@ -26,6 +26,7 @@ public sealed class AssistantService(IaService ia, JoueurService joueurs, MatchS
         - Coach / club : compositions (système, rôle de chaque joueur nommé), analyse de match, gestion de la forme et des cartons.
         - Recruteur : profils à suivre parmi les joueurs fournis, comparaisons, points à vérifier lors d'un essai.
         - Tu conseilles, la décision reste humaine. Pas de conseil médical : renvoie vers un médecin en cas de blessure.
+        - Salutations et petites phrases (« salut », « ça va ? », « merci ») : réponds naturellement en une ou deux phrases, puis propose ton aide.
         - Hors football : réponds poliment que tu es spécialisé dans le football.
         """;
 
@@ -102,6 +103,10 @@ public sealed class AssistantService(IaService ia, JoueurService joueurs, MatchS
     {
         var q = question.ToLowerInvariant();
         bool A(string motif) => Regex.IsMatch(q, motif);
+
+        if (Regex.IsMatch(q.Trim(), @"^(bonjour|bonsoir|salut|hel+o+|hi|hey|coucou|yo|cc|[çc]a va|merci|ok)\b") && q.Length < 40)
+            return (A("merci") ? "Avec plaisir ! " : A("[çc]a va") ? "Ça va très bien, merci ! " : $"Salut {moi.Nom.Split(' ')[0]} ! ") +
+                   "Je suis l'assistant football d'éclosion. Tu peux par exemple me demander : " + string.Join(" · ", Suggestions(moi.Role)) + ".";
 
         if (A("compo|composition|disposition|formation|4-3-3|4-4-2|3-5-2|aligner|titulaire|onze|placer|tactique") && moi.ClubId is int c)
             return Composition(await classement.ClassementAsync(moi, new FiltreClassement(ClubId: c)));
