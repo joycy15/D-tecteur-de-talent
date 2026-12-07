@@ -15,8 +15,6 @@ public partial class MainWindow : Window
         Outils.Ecran.Ajuster(this, agrandirSiPetit: true);
         Courante = this;
         var moi = Services.Moi!;
-        NomUtilisateur.Text = moi.Nom;
-        DetailUtilisateur.Text = moi.Email;
         Espace.Text = moi.Role switch
         {
             Role.Joueur => "ESPACE JOUEUR",

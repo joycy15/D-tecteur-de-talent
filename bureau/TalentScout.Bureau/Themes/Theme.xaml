@@ -27,17 +27,40 @@
     </LinearGradientBrush>
 
 
-    <!-- Logo « éclosion » : une coquille qui s'ouvre et une pousse qui en sort. -->
+    <!-- Logo « éclosion » : un ballon de football d'où sort une pousse (le talent qui éclot). -->
     <Viewbox x:Key="Logo" x:Shared="False" Stretch="Uniform">
         <Canvas Width="40" Height="40">
-            <Path Fill="#33FFFFFF" Data="M7,23 L11,19.5 L15,23 L19,19.5 L23,23 L27,19.5 L31,23 L33,22 A13,13 0 0 1 7,23 Z"/>
-            <Path Stroke="White" StrokeThickness="2.4" StrokeLineJoin="Round" Data="M7,23 L11,19.5 L15,23 L19,19.5 L23,23 L27,19.5 L33,23"/>
-            <Path Stroke="White" StrokeThickness="2.4" StrokeStartLineCap="Round" Data="M7,23 A13,13 0 0 0 33,23"/>
-            <Path Stroke="White" StrokeThickness="2.2" StrokeStartLineCap="Round" Data="M20,21 L20,12"/>
-            <Path Fill="#9CC0FF" Data="M20,14 C14,14 10.5,10.5 10.5,6 C15.5,6 20,9 20,14 Z"/>
-            <Path Fill="White" Data="M20,12 C26,12 29.5,8.5 29.5,3.5 C24.5,3.5 20,7 20,12 Z"/>
+            <Ellipse Canvas.Left="8" Canvas.Top="10" Width="24" Height="24" Fill="White"/>
+            <Path Fill="#0A1A44" Data="M20,17.5 L24.28,20.61 L22.65,25.64 L17.35,25.64 L15.72,20.61 Z"/>
+            <Path Stroke="#0A1A44" StrokeThickness="1.4" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                  Data="M20,17.5 L20,10.5 M24.28,20.61 L31.2,18.4 M22.65,25.64 L26.8,31.4 M17.35,25.64 L13.2,31.4 M15.72,20.61 L8.8,18.4"/>
+            <Path Fill="#9CC0FF" Data="M21,10.6 C21,6 24.5,3 29.5,3 C29.5,7.2 26,10.4 21,10.6 Z"/>
+            <Path Stroke="#9CC0FF" StrokeThickness="1.4" StrokeStartLineCap="Round" Data="M20.5,10.8 C21.5,9 23,7.5 25,6.2"/>
         </Canvas>
     </Viewbox>
+
+    <!-- Lignes d'un terrain de football (décor discret : régler l'opacité là où on l'utilise) -->
+    <Viewbox x:Key="Terrain" x:Shared="False" Stretch="Uniform">
+        <Canvas Width="210" Height="140">
+            <Rectangle Canvas.Left="2" Canvas.Top="2" Width="206" Height="136" Stroke="White" StrokeThickness="2" RadiusX="3" RadiusY="3"/>
+            <Line X1="105" Y1="2" X2="105" Y2="138" Stroke="White" StrokeThickness="2"/>
+            <Ellipse Canvas.Left="85" Canvas.Top="50" Width="40" Height="40" Stroke="White" StrokeThickness="2"/>
+            <Ellipse Canvas.Left="103" Canvas.Top="68" Width="4" Height="4" Fill="White"/>
+            <Rectangle Canvas.Left="2" Canvas.Top="35" Width="32" Height="70" Stroke="White" StrokeThickness="2"/>
+            <Rectangle Canvas.Left="2" Canvas.Top="54" Width="12" Height="32" Stroke="White" StrokeThickness="2"/>
+            <Rectangle Canvas.Left="176" Canvas.Top="35" Width="32" Height="70" Stroke="White" StrokeThickness="2"/>
+            <Rectangle Canvas.Left="196" Canvas.Top="54" Width="12" Height="32" Stroke="White" StrokeThickness="2"/>
+            <Path Stroke="White" StrokeThickness="2" Data="M34,58 A14,14 0 0 1 34,82 M176,58 A14,14 0 0 0 176,82"/>
+        </Canvas>
+    </Viewbox>
+
+    <!-- Bandes de pelouse tondue, en bleu nuit (fond du menu latéral) -->
+    <LinearGradientBrush x:Key="Pelouse" StartPoint="0,0" EndPoint="0,120" SpreadMethod="Repeat" MappingMode="Absolute">
+        <GradientStop Color="#0A0F1C" Offset="0"/>
+        <GradientStop Color="#0A0F1C" Offset="0.5"/>
+        <GradientStop Color="#0C1325" Offset="0.5"/>
+        <GradientStop Color="#0C1325" Offset="1"/>
+    </LinearGradientBrush>
 
     <Style TargetType="TextBlock" x:Key="Titre">
         <Setter Property="FontFamily" Value="Segoe UI Semibold"/>
@@ -150,7 +173,14 @@
                     <ControlTemplate.Triggers>
                         <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Fond" Property="Background" Value="{StaticResource NuitClair}"/></Trigger>
                         <Trigger Property="IsChecked" Value="True">
-                            <Setter TargetName="Fond" Property="Background" Value="{StaticResource NuitBord}"/>
+                            <Setter TargetName="Fond" Property="Background">
+                                <Setter.Value>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                        <GradientStop Color="#2A2563EB" Offset="0"/>
+                                        <GradientStop Color="#082563EB" Offset="1"/>
+                                    </LinearGradientBrush>
+                                </Setter.Value>
+                            </Setter>
                             <Setter TargetName="Barre" Property="Background" Value="{StaticResource BleuVif}"/>
                             <Setter Property="Foreground" Value="White"/>
                         </Trigger>

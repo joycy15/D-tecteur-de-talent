@@ -4,15 +4,20 @@
     <ScrollViewer VerticalScrollBarVisibility="Auto">
         <StackPanel Margin="0,0,4,0">
             <!-- Bandeau : salutation à gauche, raccourcis à droite -->
-            <Border Style="{StaticResource Carte}" Padding="22,16">
+            <Border Style="{StaticResource Carte}" Padding="22,16" ClipToBounds="True">
+                <Grid>
+                <ContentControl Content="{StaticResource Terrain}" Opacity="0.07" Width="260" HorizontalAlignment="Right" Margin="0,-30,-40,-30" IsHitTestVisible="False"/>
                 <DockPanel>
                     <WrapPanel x:Name="Raccourcis" DockPanel.Dock="Right" VerticalAlignment="Center"/>
-                    <Border Width="6" CornerRadius="3" Background="{StaticResource Eclosion}" Margin="0,0,16,0"/>
+                    <Border Width="46" Height="46" CornerRadius="14" Background="{StaticResource Eclosion}" Margin="0,0,16,0">
+                        <ContentControl Content="{StaticResource Logo}" Margin="5"/>
+                    </Border>
                     <StackPanel VerticalAlignment="Center">
                         <TextBlock x:Name="Bonjour" FontSize="20" FontWeight="Bold"/>
                         <TextBlock x:Name="Accroche" Style="{StaticResource Discret}" Margin="0,4,0,0"/>
                     </StackPanel>
                 </DockPanel>
+                </Grid>
             </Border>
 
             <!-- Chiffres clés : 4 cartes de même largeur, qui suivent la taille de la fenêtre -->

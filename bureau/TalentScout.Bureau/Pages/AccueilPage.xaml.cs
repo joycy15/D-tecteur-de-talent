@@ -59,10 +59,10 @@ public partial class AccueilPage : UserControl
                 var s = Classements.Calculer(j);
                 var pos = await Services.Classement.PositionAsync(id);
                 var attente = await Services.Propositions.EnAttenteAsync(id);
-                Chiffre("Mon score talent", s.Talent?.ToString("0.0") ?? "—", "Bleu", s.Tendance switch { Tendance.Hausse => "▲ en hausse", Tendance.Baisse => "▼ en baisse", _ => "sur 100" });
-                Chiffre("Rang dans mon club", pos.RangClub is { } rc ? $"{rc}/{pos.TailleClub}" : "—", "Rouge", j.Club?.Nom);
-                Chiffre("Rang dans la base", pos.RangBase is { } rb ? $"{rb}/{pos.TailleBase}" : "—", "Bleu", $"{pos.RangPairs}/{pos.TaillePairs} parmi les {pos.LibellePairs}");
-                Chiffre("Propositions en attente", attente.ToString(), attente > 0 ? "Vert" : "Rouge", $"{s.NbMatchs} matchs · {s.Buts} buts");
+                Chiffre("📈 Mon score talent", s.Talent?.ToString("0.0") ?? "—", "Bleu", s.Tendance switch { Tendance.Hausse => "▲ en hausse", Tendance.Baisse => "▼ en baisse", _ => "sur 100" });
+                Chiffre("🏆 Rang dans mon club", pos.RangClub is { } rc ? $"{rc}/{pos.TailleClub}" : "—", "Rouge", j.Club?.Nom);
+                Chiffre("🌍 Rang dans la base", pos.RangBase is { } rb ? $"{rb}/{pos.TailleBase}" : "—", "Bleu", $"{pos.RangPairs}/{pos.TaillePairs} parmi les {pos.LibellePairs}");
+                Chiffre("✉ Propositions en attente", attente.ToString(), attente > 0 ? "Vert" : "Rouge", $"{s.NbMatchs} matchs · {s.Buts} buts");
                 if (attente > 0) aTraiter.Add(($"{attente} proposition(s) de recrutement à lire", "Propositions"));
                 if (j.Tests.Count == 0) aTraiter.Add(("Aucun test physique : demande à ton club de les saisir", "Ma fiche"));
                 break;
@@ -70,10 +70,10 @@ public partial class AccueilPage : UserControl
                 var effectif = await Services.Classement.ClassementAsync(_moi, new FiltreClassement(_moi.ClubId));
                 var matchsClub = await Services.Matchs.ListeAsync(new FiltreMatchs(ClubId: _moi.ClubId));
                 var notes = effectif.Where(l => l.Talent is not null).ToList();
-                Chiffre("Joueurs", effectif.Count.ToString(), "Bleu", "dans l'effectif");
-                Chiffre("Matchs", matchsClub.Count(m => m.Etat == EtatMatch.Termine).ToString(), "Rouge", $"{matchsClub.Count(m => m.Etat == EtatMatch.Prevu)} programmé(s)");
-                Chiffre("Score moyen", notes.Count == 0 ? "—" : notes.Average(l => l.Talent!.Value).ToString("0.0"), "Bleu", "score talent de l'effectif");
-                Chiffre("En progression", effectif.Count(l => l.Score.Tendance == Tendance.Hausse).ToString(), "Vert", "joueurs en hausse");
+                Chiffre("👕 Joueurs", effectif.Count.ToString(), "Bleu", "dans l'effectif");
+                Chiffre("⚽ Matchs", matchsClub.Count(m => m.Etat == EtatMatch.Termine).ToString(), "Rouge", $"{matchsClub.Count(m => m.Etat == EtatMatch.Prevu)} programmé(s)");
+                Chiffre("📈 Score moyen", notes.Count == 0 ? "—" : notes.Average(l => l.Talent!.Value).ToString("0.0"), "Bleu", "score talent de l'effectif");
+                Chiffre("🔥 En progression", effectif.Count(l => l.Score.Tendance == Tendance.Hausse).ToString(), "Vert", "joueurs en hausse");
                 var recues = (await Services.Propositions.RecuesParLeClubAsync(_moi.ClubId ?? 0)).Count(p => p.Statut == StatutProposition.EnAttente);
                 if (recues > 0) aTraiter.Add(($"{recues} proposition(s) reçue(s) par tes joueurs", "Propositions"));
                 var prevu = matchsClub.Where(m => m.Etat == EtatMatch.Prevu).OrderBy(m => m.Date).FirstOrDefault();
@@ -82,34 +82,34 @@ public partial class AccueilPage : UserControl
             case Role.Recruteur:
                 var favoris = await Services.Propositions.FavorisAsync(_moi.Id);
                 var envoyees = await Services.Propositions.EnvoyeesAsync(_moi.Id);
-                Chiffre("Joueurs actifs", c.Joueurs.ToString(), "Bleu", $"dans {c.Clubs} clubs");
-                Chiffre("Mes favoris", favoris.Count.ToString(), "Rouge", "joueurs suivis");
-                Chiffre("Propositions", envoyees.Count.ToString(), "Bleu", $"{envoyees.Count(p => p.Statut == StatutProposition.EnAttente)} en attente");
-                Chiffre("Acceptées", envoyees.Count(p => p.Statut == StatutProposition.Acceptee).ToString(), "Vert", "par les joueurs");
+                Chiffre("👕 Joueurs actifs", c.Joueurs.ToString(), "Bleu", $"dans {c.Clubs} clubs");
+                Chiffre("⭐ Mes favoris", favoris.Count.ToString(), "Rouge", "joueurs suivis");
+                Chiffre("✉ Propositions", envoyees.Count.ToString(), "Bleu", $"{envoyees.Count(p => p.Statut == StatutProposition.EnAttente)} en attente");
+                Chiffre("✔ Acceptées", envoyees.Count(p => p.Statut == StatutProposition.Acceptee).ToString(), "Vert", "par les joueurs");
                 foreach (var p in envoyees.Where(p => p.Statut != StatutProposition.EnAttente).Take(3))
                     aTraiter.Add(($"{p.Joueur} a {(p.Statut == StatutProposition.Acceptee ? "accepté" : "refusé")} ta proposition", "Propositions"));
                 break;
             default:
-                Chiffre("Comptes à valider", c.EnAttente.ToString(), c.EnAttente > 0 ? "Rouge" : "Vert", "clubs et recruteurs");
-                Chiffre("Signalements", c.Signalements.ToString(), c.Signalements > 0 ? "Rouge" : "Vert", "propositions suspectes");
-                Chiffre("Clubs · Joueurs", $"{c.Clubs} · {c.Joueurs}", "Bleu", $"{c.Recruteurs} recruteurs");
-                Chiffre("Matchs · Propositions", $"{c.Matchs} · {c.Propositions}", "Bleu", $"{c.Desactives} compte(s) désactivé(s)");
+                Chiffre("🛡 Comptes à valider", c.EnAttente.ToString(), c.EnAttente > 0 ? "Rouge" : "Vert", "clubs et recruteurs");
+                Chiffre("🚩 Signalements", c.Signalements.ToString(), c.Signalements > 0 ? "Rouge" : "Vert", "propositions suspectes");
+                Chiffre("🏟 Clubs · Joueurs", $"{c.Clubs} · {c.Joueurs}", "Bleu", $"{c.Recruteurs} recruteurs");
+                Chiffre("⚽ Matchs · Propositions", $"{c.Matchs} · {c.Propositions}", "Bleu", $"{c.Desactives} compte(s) désactivé(s)");
                 if (c.EnAttente > 0) aTraiter.Add(($"{c.EnAttente} compte(s) à valider", "Comptes"));
                 if (c.Signalements > 0) aTraiter.Add(($"{c.Signalements} proposition(s) signalée(s) à vérifier", "Signalements"));
                 break;
         }
 
         // Colonne gauche : à traiter + derniers matchs
-        ColonneGauche.Children.Add(Carte("À traiter", aTraiter.Count == 0
+        ColonneGauche.Children.Add(Carte("📋 À traiter", aTraiter.Count == 0
             ? [new TextBlock { Text = "✔ Rien d'urgent. Tout est à jour.", Foreground = Ui.Pinceau("Vert") }]
             : aTraiter.Select(a => Ligne("•  " + a.Texte, null, () => MainWindow.Courante?.AllerA(a.Cible)))));
         var matchs = (await Services.Matchs.ListeAsync(new FiltreMatchs(ClubId: _moi.Role is Role.Club or Role.Joueur ? _moi.ClubId : null))).Take(5);
-        ColonneGauche.Children.Add(Carte("Derniers matchs", matchs.Select(m => Ligne(
+        ColonneGauche.Children.Add(Carte("⚽ Derniers matchs", matchs.Select(m => Ligne(
             $"{m.ClubDomicile!.Nom}   {m.Score}   {m.ClubExterieur!.Nom}", $"{m.Date:dd/MM/yyyy} · {m.Competition} · {m.EtatTexte}", () => MatchDetailPage.Ouvrir(m.Id)))));
 
         // Colonne droite : meilleurs talents avec barre de score
         var top = (await Services.Classement.ClassementAsync(_moi, new FiltreClassement(SeulementVisibles: _moi.Role == Role.Recruteur))).Take(6);
-        ColonneDroite.Children.Add(Carte("Meilleurs talents", top.Select(l => LigneTalent(l))));
+        ColonneDroite.Children.Add(Carte("🏆 Meilleurs talents", top.Select(l => LigneTalent(l))));
 
         if (_moi.Role == Role.Admin) ColonneDroite.Children.Add(CarteDemo());
     }

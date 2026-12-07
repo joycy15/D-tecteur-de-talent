@@ -12,6 +12,8 @@
             </RadialGradientBrush>
         </Grid.Background>
 
+        <ContentControl Content="{StaticResource Terrain}" Opacity="0.05" Margin="40" IsHitTestVisible="False"/>
+
         <!-- Onglets invisibles : gardés pour la logique, on passe de l'un à l'autre par les liens -->
         <StackPanel Visibility="Collapsed">
             <RadioButton x:Name="OngletConnexion" IsChecked="True" Checked="ChangerOnglet"/>
