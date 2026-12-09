@@ -39,7 +39,8 @@ Pour une vraie base centrale, chaque poste met l'adresse du même serveur Postgr
 | nouveau@demo.com | Recruteur en attente de validation (connexion refusée) |
 | ancien@demo.com | Compte désactivé (connexion refusée) |
 
-Un joueur crée son compte avec l'e-mail que son club a saisi sur sa fiche.
+Quand un club ajoute un joueur, son compte est créé automatiquement (e-mail de la fiche, mot de passe par défaut `Joueur123!`) ; à sa première connexion, le joueur doit choisir son propre mot de passe. Les autres joueurs des clubs de démo ont aussi un compte de ce type.
+Un joueur sans club (indépendant) crée lui-même son compte depuis l'écran de connexion (date de naissance et poste demandés).
 
 ## Ce que fait chaque écran
 

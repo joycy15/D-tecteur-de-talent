@@ -69,6 +69,10 @@ public sealed class JoueurService(Func<AppDbContext> db)
         await using var ctx = db();
         if (j.Email is not null && await ctx.Joueurs.AnyAsync(x => x.Email == j.Email && x.Id != j.Id))
             return "Un autre joueur utilise déjà cet e-mail.";
+        var compte = j.Id == 0 ? null : await ctx.Utilisateurs.FirstOrDefaultAsync(u => u.JoueurId == j.Id);
+        if (await ctx.Utilisateurs.AnyAsync(u => u.Email == j.Email && (compte == null || u.Id != compte.Id)))
+            return "Cet e-mail est déjà utilisé par un autre compte.";
+        if (compte is not null) compte.Email = j.Email!; // le joueur se connecte avec l'e-mail de sa fiche
         if (j.Id == 0)
         {
             j.VisibleRecruteurs = true; // actif par défaut ; seul l'admin peut le désactiver
@@ -81,7 +85,10 @@ public sealed class JoueurService(Func<AppDbContext> db)
             if (!Droits.PeutModifierJoueur(moi, existant)) return "Tu ne peux modifier que les joueurs de ton club.";
             j.VisibleRecruteurs = existant.VisibleRecruteurs;
             ctx.Entry(existant).CurrentValues.SetValues(j);
+            j = existant;
         }
+        // Le compte du joueur est créé automatiquement (mot de passe par défaut à changer à la première connexion).
+        if (compte is null) await ComptesJoueurs.CreerSiAbsentAsync(ctx, j);
         await ctx.SaveChangesAsync();
         return null;
     }

@@ -184,6 +184,25 @@
                             </StackPanel>
                         </StackPanel>
 
+                        <!-- Première connexion d'un joueur créé par son club -->
+                        <StackPanel x:Name="PanneauNouveauMotDePasse"
+                                Visibility="Collapsed">
+                            <TextBlock Text="Bienvenue ! Ton club t'a créé ce compte avec un mot de passe par défaut. Choisis maintenant ton propre mot de passe."
+                                    Style="{StaticResource Discret}"
+                                    TextWrapping="Wrap"
+                                    Margin="0,0,0,10"/>
+                            <Label Content="Nouveau mot de passe (8 caractères, une lettre et un chiffre)"/>
+                            <PasswordBox x:Name="NouveauMotDePasse"/>
+                            <Label Content="Confirme le mot de passe"/>
+                            <PasswordBox x:Name="ConfirmationMotDePasse"/>
+                            <Button x:Name="BoutonNouveauMotDePasse"
+                                    Content="Enregistrer et continuer"
+                                    Click="NouveauMotDePasse_Click"
+                                    Margin="0,8,0,0"
+                                    Padding="16,11"
+                                    HorizontalAlignment="Stretch"/>
+                        </StackPanel>
+
                         <TextBlock x:Name="Message"
                                 Foreground="{StaticResource BleuVif}"
                                 TextWrapping="Wrap"

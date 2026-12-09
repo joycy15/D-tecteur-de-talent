@@ -61,8 +61,12 @@ public partial class JoueurEditionWindow : Window
         _joueur.Photo = _photo;
         _joueur.Club = null; _joueur.Participations = []; _joueur.Tests = [];
 
+        var nouveau = _joueur.Id == 0;
         var erreur = await Services.Joueurs.EnregistrerAsync(_joueur, Services.Moi!);
         if (erreur is not null) { Erreur.Text = erreur; return; }
+        if (nouveau)
+            Ui.Info($"Compte joueur créé.\n\nE-mail : {_joueur.Email}\nMot de passe par défaut : {ComptesJoueurs.MotDePasseParDefaut}\n\n" +
+                    "Transmets-les au joueur : il devra choisir son propre mot de passe à sa première connexion.");
         DialogResult = true;
     }
 }

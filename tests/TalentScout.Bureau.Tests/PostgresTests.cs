@@ -18,7 +18,9 @@ public class PostgresTests
         {
             Assert.Equal(3, await ctx.Clubs.CountAsync());
             Assert.True(await ctx.Participations.AnyAsync());
-            Assert.Equal(7, await ctx.Utilisateurs.CountAsync());
+            // 7 comptes de démo + un compte automatique (mot de passe par défaut) par joueur de club.
+            Assert.Equal(7, await ctx.Utilisateurs.CountAsync(u => !u.DoitChangerMotDePasse));
+            Assert.Equal(await ctx.Joueurs.CountAsync(j => j.ClubId != null), await ctx.Utilisateurs.CountAsync(u => u.JoueurId != null));
         }
     }
 }

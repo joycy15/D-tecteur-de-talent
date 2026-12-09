@@ -43,8 +43,10 @@ public sealed class AuthService(Func<AppDbContext> db)
         if (MotDePasse.ErreurRobustesse(d.MotDePasse) is { } err) return Resultat<Utilisateur>.Echec(err);
 
         await using var ctx = db();
-        if (await ctx.Utilisateurs.AnyAsync(u => u.Email == email))
-            return Resultat<Utilisateur>.Echec("Un compte existe déjà avec cet e-mail.");
+        if (await ctx.Utilisateurs.FirstOrDefaultAsync(u => u.Email == email) is { } existant)
+            return Resultat<Utilisateur>.Echec(existant.Role == Role.Joueur && existant.DoitChangerMotDePasse
+                ? $"Ton club t'a déjà créé un compte : connecte-toi avec cet e-mail et le mot de passe par défaut « {ComptesJoueurs.MotDePasseParDefaut} », puis choisis le tien."
+                : "Un compte existe déjà avec cet e-mail.");
 
         var u = new Utilisateur { Email = email, Nom = d.Nom.Trim(), Role = d.Role, HashMotDePasse = MotDePasse.Hacher(d.MotDePasse) };
         switch (d.Role)
@@ -98,6 +100,22 @@ public sealed class AuthService(Func<AppDbContext> db)
         var u = await ctx.Utilisateurs.FindAsync(utilisateurId);
         if (u is null || !MotDePasse.Verifier(ancien, u.HashMotDePasse)) return "Ancien mot de passe incorrect.";
         u.HashMotDePasse = MotDePasse.Hacher(nouveau);
+        u.DoitChangerMotDePasse = false;
+        await ctx.SaveChangesAsync();
+        return null;
+    }
+
+    /// <summary>Première connexion d'un joueur créé par son club : il remplace le mot de passe par défaut par le sien.</summary>
+    public async Task<string?> DefinirMotDePasseAsync(int utilisateurId, string nouveau, string confirmation)
+    {
+        if (nouveau != confirmation) return "Les deux mots de passe ne sont pas identiques.";
+        if (nouveau == ComptesJoueurs.MotDePasseParDefaut) return "Choisis un mot de passe différent du mot de passe par défaut.";
+        if (MotDePasse.ErreurRobustesse(nouveau) is { } err) return err;
+        await using var ctx = db();
+        var u = await ctx.Utilisateurs.FindAsync(utilisateurId);
+        if (u is null) return "Compte introuvable.";
+        u.HashMotDePasse = MotDePasse.Hacher(nouveau);
+        u.DoitChangerMotDePasse = false;
         await ctx.SaveChangesAsync();
         return null;
     }

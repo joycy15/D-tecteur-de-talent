@@ -15,9 +15,13 @@ public static class DonneesDemo
     public static async Task InitialiserAsync(AppDbContext ctx)
     {
         await ctx.Database.MigrateAsync();
-        if (await ctx.Utilisateurs.AnyAsync()) { await CompleterEmailsAsync(ctx); return; }
-        Remplir(ctx);
-        await ctx.SaveChangesAsync();
+        if (await ctx.Utilisateurs.AnyAsync()) await CompleterEmailsAsync(ctx);
+        else
+        {
+            Remplir(ctx);
+            await ctx.SaveChangesAsync();
+        }
+        await ComptesJoueurs.CompleterAsync(ctx);
     }
 
     /// <summary>prenom.nom@domaine, sans accents ni caractères spéciaux.</summary>

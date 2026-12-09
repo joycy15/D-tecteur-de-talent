@@ -82,7 +82,41 @@ public partial class ConnexionWindow : Window
         var r = await Services.Auth.ConnexionAsync(Email.Text, MotDePasseSaisi);
         BoutonConnexion.IsEnabled = true;
         if (!r.Ok) { Message.Text = r.Erreur; return; }
-        Services.Moi = r.Valeur;
+        if (r.Valeur!.DoitChangerMotDePasse)
+        {
+            // Compte créé par le club : le joueur choisit son mot de passe avant d'entrer.
+            _aChanger = r.Valeur;
+            PanneauConnexion.Visibility = Visibility.Collapsed;
+            PanneauNouveauMotDePasse.Visibility = Visibility.Visible;
+            SousTitre.Text = "Choisis ton mot de passe";
+            Message.Text = "";
+            NouveauMotDePasse.Focus();
+            return;
+        }
+        Ouvrir(r.Valeur);
+    }
+
+    private Utilisateur? _aChanger;
+
+    private async void NouveauMotDePasse_Click(object sender, RoutedEventArgs e)
+    {
+        if (_aChanger is null) return;
+        BoutonNouveauMotDePasse.IsEnabled = false;
+        var erreur = await Services.Auth.DefinirMotDePasseAsync(_aChanger.Id, NouveauMotDePasse.Password, ConfirmationMotDePasse.Password);
+        BoutonNouveauMotDePasse.IsEnabled = true;
+        if (erreur is not null)
+        {
+            Message.Foreground = (System.Windows.Media.Brush)FindResource("BleuVif");
+            Message.Text = erreur;
+            return;
+        }
+        _aChanger.DoitChangerMotDePasse = false;
+        Ouvrir(_aChanger);
+    }
+
+    private void Ouvrir(Utilisateur moi)
+    {
+        Services.Moi = moi;
         new MainWindow().Show();
         Close();
     }

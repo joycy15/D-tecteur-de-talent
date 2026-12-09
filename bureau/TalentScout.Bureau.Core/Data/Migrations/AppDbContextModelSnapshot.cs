@@ -399,6 +399,9 @@ namespace TalentScout.Bureau.Core.Data.Migrations
                     b.Property<DateTime>("CreeLe")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<bool>("DoitChangerMotDePasse")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("Email")
                         .IsRequired()
                         .HasColumnType("text");

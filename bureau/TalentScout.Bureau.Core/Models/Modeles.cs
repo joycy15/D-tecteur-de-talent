@@ -23,6 +23,8 @@ public class Utilisateur
     public Joueur? Joueur { get; set; }
     /// <summary>Structure du recruteur indépendant (agence, école de foot…).</summary>
     public string? Organisation { get; set; }
+    /// <summary>Vrai pour un compte joueur créé par son club avec le mot de passe par défaut : il doit le changer à la première connexion.</summary>
+    public bool DoitChangerMotDePasse { get; set; }
     public DateTime CreeLe { get; set; } = DateTime.UtcNow;
 }
 
