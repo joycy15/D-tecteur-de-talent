@@ -29,7 +29,7 @@ public sealed class IaService
     public IaService(Configuration config, HttpClient? http = null)
     {
         _config = config;
-        _http = http ?? new HttpClient { Timeout = Timeout.InfiniteTimeSpan }; // délais gérés par appel
+        _http = http ?? CreerClient();
         // La bibliothèque du groupe ne sert plus qu'aux réponses de secours (pas de second appel réseau).
         _bibliotheque = new GeminiTalentAiService(_http, new GeminiAiOptions { ApiKey = "", Model = config.GeminiModele });
     }
@@ -46,6 +46,16 @@ public sealed class IaService
     /// <summary>Envoie une consigne à Gemini ; null si pas de clé ou en cas d'erreur (on bascule alors sur le repli).</summary>
     private Task<string?> DemanderAsync(string consigne) => DemanderAsync(null, [("user", consigne)]);
 
+    /// <summary>Attente maximale de la réponse (ou, en streaming, entre deux morceaux) avant d'abandonner.</summary>
+    public static TimeSpan DelaiReponse { get; set; } = TimeSpan.FromSeconds(40);
+
+    /// <summary>Niveaux de réflexion essayés dans l'ordre. « minimal » d'abord : avec « low », les modèles Flash récents
+    /// réfléchissent parfois des dizaines de milliers de jetons sur une question simple, et la réponse n'arrive jamais à temps.
+    /// Si un modèle refuse un niveau (erreur 400), on passe au suivant, puis sans réglage.</summary>
+    private static readonly string?[] NiveauxReflexion = ["minimal", "low", null];
+    private readonly Dictionary<string, int> _niveauReflexion = new();
+    private string? Reflexion(string modele) => NiveauxReflexion[_niveauReflexion.GetValueOrDefault(modele)];
+
     /// <summary>Appel multi-tours : consigne système + historique (rôles « user » / « model »).
     /// Si <paramref name="morceau"/> est donné, la réponse arrive en continu (streaming) et chaque morceau lui est passé.</summary>
     public async Task<string?> DemanderAsync(string? systeme, IReadOnlyList<(string Role, string Texte)> tours, bool json = false,
@@ -54,23 +64,23 @@ public sealed class IaService
         if (!Active) { DernierProbleme = SansCle; return null; }
         var essais = new List<string> { _modeleTrouve ?? _config.GeminiModele, "gemini-flash-latest" };
         var reessaiFait = false;
-        for (var i = 0; i < essais.Count && i < 5; i++)
+        for (var i = 0; i < essais.Count && i < 6; i++)
         {
             var modele = essais[i];
-            var (code, texte, brut) = await AppelerAsync(modele, systeme, tours, json, _sansReflexion.Contains(modele) ? null : "low", morceau, annulation);
+            var (code, texte, brut) = await AppelerAsync(modele, systeme, tours, json, Reflexion(modele), morceau, annulation);
             if (texte is not null) { DernierProbleme = null; _modeleTrouve = modele; return texte; }
             switch (code)
             {
-                case 400 when brut.Contains("thinking", StringComparison.OrdinalIgnoreCase):
-                    _sansReflexion.Add(modele); i--; continue;               // ce modèle ne règle pas la réflexion : on renvoie sans
+                case 400 when brut.Contains("thinking", StringComparison.OrdinalIgnoreCase) && _niveauReflexion.GetValueOrDefault(modele) < NiveauxReflexion.Length - 1:
+                    _niveauReflexion[modele] = _niveauReflexion.GetValueOrDefault(modele) + 1; i--; continue; // niveau refusé : on essaie le suivant
                 case 404:
                     DernierProbleme = $"Le modèle « {modele} » n'existe pas (ou plus) et aucun autre modèle n'a été trouvé pour ta clé.";
                     if (await ChercherModeleAsync() is { } autre && !essais.Contains(autre)) essais.Add(autre);
                     continue;
                 case 429 or 500 or 502 or 503 or 504 or 0 when !reessaiFait:
-                    reessaiFait = true;                                       // surcharge passagère : un seul nouvel essai rapide,
-                    await Task.Delay(800, annulation);                        // puis un modèle plus léger
-                    if (code != 0 && await ChercherModeleAsync(leger: true) is { } leger && !essais.Contains(leger)) essais.Insert(i + 1, leger);
+                    reessaiFait = true;                                       // surcharge ou lenteur : on passe à un modèle plus léger
+                    if (code != 0) await Task.Delay(800, annulation);         // (flash-lite), sinon un seul nouvel essai
+                    if (await ChercherModeleAsync(leger: true) is { } leger && !essais.Contains(leger)) essais.Insert(i + 1, leger);
                     else i--;
                     continue;
             }
@@ -80,20 +90,71 @@ public sealed class IaService
         return null;
     }
 
-    private static readonly HashSet<string> _sansReflexion = [];
+    /// <summary>Journal technique de l'IA (modèle, durée, code HTTP, message exact de Google) : %LOCALAPPDATA%\TalentScout\ia.log.
+    /// La clé n'y est jamais écrite.</summary>
+    public static string FichierJournal { get; set; } = Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "TalentScout", "ia.log");
 
-    /// <summary>Un appel HTTP. Renvoie (code HTTP ou 0 si réseau/délai, texte ou null, corps brut).</summary>
+    public static void Noter(string ligne)
+    {
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(FichierJournal)!);
+            if (File.Exists(FichierJournal) && new FileInfo(FichierJournal).Length > 1_000_000) File.Delete(FichierJournal);
+            File.AppendAllText(FichierJournal, $"[{DateTime.Now:dd/MM/yyyy HH:mm:ss}] {Regex.Replace(ligne, @"\s+", " ")}\n");
+        }
+        catch { /* le journal ne doit jamais bloquer l'IA */ }
+    }
+
+    /// <summary>Client HTTP : connexion limitée à 15 s, IPv4 essayé avant IPv6 (un IPv6 mal configuré
+    /// fait sinon « tourner » l'appli alors que le navigateur marche), proxy du système utilisé.</summary>
+    private static HttpClient CreerClient() => new(new SocketsHttpHandler
+    {
+        ConnectTimeout = TimeSpan.FromSeconds(15),
+        PooledConnectionLifetime = TimeSpan.FromMinutes(5),
+        DefaultProxyCredentials = System.Net.CredentialCache.DefaultCredentials,
+        ConnectCallback = async (ctx, ct) =>
+        {
+            var adresses = await System.Net.Dns.GetHostAddressesAsync(ctx.DnsEndPoint.Host, ct);
+            Exception? erreur = null;
+            foreach (var ip in adresses.OrderBy(a => a.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork ? 0 : 1))
+            {
+                var socket = new System.Net.Sockets.Socket(ip.AddressFamily, System.Net.Sockets.SocketType.Stream, System.Net.Sockets.ProtocolType.Tcp) { NoDelay = true };
+                try
+                {
+                    using var essai = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                    essai.CancelAfter(TimeSpan.FromSeconds(6));
+                    await socket.ConnectAsync(new System.Net.IPEndPoint(ip, ctx.DnsEndPoint.Port), essai.Token);
+                    return new System.Net.Sockets.NetworkStream(socket, ownsSocket: true);
+                }
+                catch (Exception ex)
+                {
+                    socket.Dispose();
+                    erreur = ex;
+                    Noter($"Connexion à {ctx.DnsEndPoint.Host} par {ip} impossible : {ex.GetType().Name} {ex.Message}");
+                    if (ct.IsCancellationRequested) throw;
+                }
+            }
+            throw new HttpRequestException($"Impossible de se connecter à {ctx.DnsEndPoint.Host} ({adresses.Length} adresse(s) essayée(s)).", erreur);
+        },
+    }) { Timeout = Timeout.InfiniteTimeSpan }; // délais gérés par appel
+
+    /// <summary>Un appel HTTP. Renvoie (code HTTP ou 0 si délai dépassé / -1 si réseau, texte ou null, corps brut).</summary>
     private async Task<(int Code, string? Texte, string Brut)> AppelerAsync(string modele, string? systeme, IReadOnlyList<(string Role, string Texte)> tours,
         bool json, string? reflexion, Action<string>? morceau, CancellationToken annulation)
     {
         using var delai = CancellationTokenSource.CreateLinkedTokenSource(annulation);
-        delai.CancelAfter(TimeSpan.FromSeconds(morceau is null ? 30 : 60));
+        delai.CancelAfter(DelaiReponse);
+        var chrono = System.Diagnostics.Stopwatch.StartNew();
+        var action = morceau is null ? "generateContent" : "streamGenerateContent?alt=sse";
+        var etape = "connexion / attente de la réponse";
+        string Trace() => $"Gemini {modele} ({action}, réflexion {reflexion ?? "par défaut"}) après {chrono.ElapsedMilliseconds} ms, étape « {etape} »";
         try
         {
-            var action = morceau is null ? "generateContent" : "streamGenerateContent?alt=sse";
             using var requete = new HttpRequestMessage(HttpMethod.Post, $"https://generativelanguage.googleapis.com/v1beta/models/{modele}:{action}");
             requete.Headers.Add("x-goog-api-key", _config.GeminiCle);
-            var reglages = new Dictionary<string, object> { ["temperature"] = json ? 0.1 : 0.7, ["maxOutputTokens"] = json ? 400 : 1500 };
+            // maxOutputTokens compte aussi la réflexion : trop bas, la réponse peut être vide.
+            var reglages = new Dictionary<string, object> { ["temperature"] = json ? 0.1 : 0.7, ["maxOutputTokens"] = json ? 2048 : 4096 };
             if (json) reglages["responseMimeType"] = "application/json";
             if (reflexion is not null) reglages["thinkingConfig"] = new Dictionary<string, object> { ["thinkingLevel"] = reflexion };
             var corps = new Dictionary<string, object>
@@ -105,35 +166,74 @@ public sealed class IaService
             requete.Content = JsonContent.Create(corps);
 
             using var reponse = await _http.SendAsync(requete, HttpCompletionOption.ResponseHeadersRead, delai.Token);
-            if (!reponse.IsSuccessStatusCode) return ((int)reponse.StatusCode, null, await reponse.Content.ReadAsStringAsync(delai.Token));
+            if (!reponse.IsSuccessStatusCode)
+            {
+                var erreur = await reponse.Content.ReadAsStringAsync(delai.Token);
+                Noter($"{Trace()} : HTTP {(int)reponse.StatusCode} {reponse.ReasonPhrase} : {(erreur.Length > 600 ? erreur[..600] : erreur)}");
+                return ((int)reponse.StatusCode, null, erreur);
+            }
 
             if (morceau is null)
             {
+                etape = "lecture de la réponse";
                 var brut = await reponse.Content.ReadAsStringAsync(delai.Token);
                 var texte = TexteDe(brut);
-                if (string.IsNullOrWhiteSpace(texte)) { DernierProbleme = "Gemini a renvoyé une réponse vide."; return (0, null, brut); }
+                if (string.IsNullOrWhiteSpace(texte))
+                {
+                    DernierProbleme = "Gemini a renvoyé une réponse vide.";
+                    Noter($"{Trace()} : réponse vide : {(brut.Length > 600 ? brut[..600] : brut)}");
+                    return (0, null, brut);
+                }
+                Noter($"{Trace()} : OK");
                 return (200, texte.Trim(), brut);
             }
 
             // Streaming : lignes « data: {json} » ; on affiche chaque morceau dès qu'il arrive.
+            // Le délai repart à chaque ligne reçue : une longue réponse n'est plus coupée, seul un silence trop long l'est.
             var tout = new StringBuilder();
+            var dernier = "";
+            etape = "réception du flux (0 morceau)";
             using var flux = await reponse.Content.ReadAsStreamAsync(delai.Token);
             using var lecteur = new StreamReader(flux);
+            var n = 0;
             while (await lecteur.ReadLineAsync(delai.Token) is { } ligne)
             {
+                delai.CancelAfter(DelaiReponse);
                 if (!ligne.StartsWith("data:")) continue;
+                dernier = ligne;
                 var bout = TexteDe(ligne[5..].Trim());
+                etape = $"réception du flux ({++n} morceau(x))";
                 if (string.IsNullOrEmpty(bout)) continue;
                 tout.Append(bout);
                 morceau(bout);
             }
-            if (tout.Length == 0) { DernierProbleme = "Gemini a renvoyé une réponse vide."; return (0, null, ""); }
+            if (tout.Length == 0)
+            {
+                DernierProbleme = "Gemini a renvoyé une réponse vide.";
+                Noter($"{Trace()} : réponse vide, dernier morceau : {(dernier.Length > 600 ? dernier[..600] : dernier)}");
+                return (0, null, "");
+            }
+            Noter($"{Trace()} : OK");
             return (200, tout.ToString().Trim(), "");
         }
-        catch (OperationCanceledException) when (!annulation.IsCancellationRequested)
-        { DernierProbleme = "Gemini n'a pas répondu à temps (connexion lente ou service surchargé)."; return (0, null, ""); }
-        catch (HttpRequestException ex) { DernierProbleme = "Pas d'accès à internet ou à Google : " + ex.Message; return (-1, null, ""); }
-        catch (JsonException ex) { DernierProbleme = "Réponse de Gemini illisible : " + ex.Message; return (-1, null, ""); }
+        catch (OperationCanceledException ex) when (!annulation.IsCancellationRequested)
+        {
+            Noter($"{Trace()} : délai dépassé ({DelaiReponse.TotalSeconds:0} s sans réponse) : {ex.GetType().Name} {ex.InnerException?.Message}");
+            DernierProbleme = $"Gemini n'a pas répondu à temps (modèle {modele}, {chrono.Elapsed.TotalSeconds:0} s, étape : {etape}).";
+            return (0, null, "");
+        }
+        catch (HttpRequestException ex)
+        {
+            Noter($"{Trace()} : erreur réseau : {ex}");
+            DernierProbleme = "Pas d'accès à Google depuis l'appli (pare-feu, antivirus ou proxy ?) : " + (ex.InnerException?.Message ?? ex.Message);
+            return (-1, null, "");
+        }
+        catch (JsonException ex)
+        {
+            Noter($"{Trace()} : réponse illisible : {ex.Message}");
+            DernierProbleme = "Réponse de Gemini illisible : " + ex.Message;
+            return (-1, null, "");
+        }
     }
 
     /// <summary>Texte d'une réponse Gemini, sans les « pensées » internes du modèle.</summary>
@@ -148,7 +248,7 @@ public sealed class IaService
     }
 
     /// <summary>Modèle qui a marché la dernière fois (gardé pour toute la session).</summary>
-    private static string? _modeleTrouve;
+    private string? _modeleTrouve;
 
     public string ModeleUtilise => _modeleTrouve ?? _config.GeminiModele;
 
@@ -161,7 +261,7 @@ public sealed class IaService
             using var requete = new HttpRequestMessage(HttpMethod.Get, "https://generativelanguage.googleapis.com/v1beta/models?pageSize=200");
             requete.Headers.Add("x-goog-api-key", _config.GeminiCle);
             using var reponse = await _http.SendAsync(requete, delai.Token);
-            if (!reponse.IsSuccessStatusCode) return null;
+            if (!reponse.IsSuccessStatusCode) { Noter($"Liste des modèles : HTTP {(int)reponse.StatusCode}"); return null; }
             using var doc = JsonDocument.Parse(await reponse.Content.ReadAsStringAsync());
             var noms = doc.RootElement.GetProperty("models").EnumerateArray()
                 .Where(m => m.TryGetProperty("supportedGenerationMethods", out var g) && g.EnumerateArray().Any(x => x.GetString() == "generateContent"))
@@ -171,7 +271,7 @@ public sealed class IaService
                 return ChoisirModele(lites);
             return ChoisirModele(noms);
         }
-        catch (Exception) { return null; }
+        catch (Exception ex) { Noter($"Liste des modèles impossible : {ex.GetType().Name} {ex.Message}"); return null; }
     }
 
     /// <summary>Préférence : « flash » texte, stable (sans preview/exp), non « lite », puis la version la plus récente.</summary>
@@ -201,12 +301,16 @@ public sealed class IaService
     /// <summary>Petit appel pour vérifier la clé depuis l'écran « Paramètres ».</summary>
     public async Task<(bool Ok, string Message)> TesterAsync()
     {
+        var chrono = System.Diagnostics.Stopwatch.StartNew();
         var r = await DemanderAsync(null, [("user", "Réponds juste : OK")]);
-        return r is not null ? (true, $"La clé fonctionne : l'IA en ligne est activée (modèle {ModeleUtilise}).") : (false, DernierProbleme ?? "Échec inconnu.");
+        return r is not null
+            ? (true, $"La clé fonctionne : l'IA en ligne est activée (modèle {ModeleUtilise}, réponse en {chrono.Elapsed.TotalSeconds:0.0} s).")
+            : (false, (DernierProbleme ?? "Échec inconnu.") + $"\nDétails techniques : {FichierJournal}");
     }
 
     /// <summary>Note ajoutée sous une réponse de secours pour expliquer pourquoi l'IA en ligne n'a pas répondu.</summary>
-    public string NoteRepli => "(Réponse de secours calculée par l'application. " + (DernierProbleme ?? SansCle) + ")";
+    public string NoteRepli => "(Réponse de secours calculée par l'application. " + (DernierProbleme ?? SansCle) +
+        (Active ? $" Détails techniques : {FichierJournal}" : "") + ")";
 
     private const string Cadre = "Tu es l'assistant de éclosion, une application de détection de talents au football. " +
         "Réponds en français, simplement, sans inventer de données. Tu aides la décision, tu ne la prends pas.\n\n";

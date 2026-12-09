@@ -104,21 +104,24 @@ public class AssistantTests
 
 public class GeminiHttpTests
 {
-    private sealed class Faux(Func<HttpRequestMessage, string, HttpResponseMessage> repondre) : HttpMessageHandler
+    /// <summary>Faux serveur Gemini ; une réponse null = le serveur ne répond jamais (jusqu'à l'annulation).</summary>
+    private sealed class Faux(Func<HttpRequestMessage, string, HttpResponseMessage?> repondre) : HttpMessageHandler
     {
         public List<string> Appels { get; } = [];
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage r, CancellationToken c)
         {
             var corps = r.Content is null ? "" : await r.Content.ReadAsStringAsync(c);
             Appels.Add(r.RequestUri!.ToString() + " " + corps);
-            return repondre(r, corps);
+            if (repondre(r, corps) is { } reponse) return reponse;
+            await Task.Delay(Timeout.Infinite, c);
+            throw new OperationCanceledException(c);
         }
     }
 
     private static HttpResponseMessage Json(int code, string texte) =>
         new((System.Net.HttpStatusCode)code) { Content = new StringContent(texte) };
 
-    private static IaService Ia(Faux f) => new(new Configuration { GeminiCle = "cle", GeminiModele = "gemini-x-flash" }, new HttpClient(f));
+    private static IaService Ia(Faux f, string modele = "gemini-x-flash") => new(new Configuration { GeminiCle = "cle", GeminiModele = modele }, new HttpClient(f));
 
     [Fact]
     public async Task Le_streaming_assemble_les_morceaux_sans_les_pensees()
@@ -140,8 +143,31 @@ public class GeminiHttpTests
         var f = new Faux((_, corps) => corps.Contains("thinkingLevel")
             ? Json(400, "{\"error\":{\"message\":\"thinking level is not supported\"}}")
             : Json(200, "{\"candidates\":[{\"content\":{\"parts\":[{\"text\":\"OK\"}]}}]}"));
-        Assert.Equal("OK", await Ia(f).DemanderAsync(null, [("user", "test")]));
-        Assert.Equal(2, f.Appels.Count);
+        Assert.Equal("OK", await Ia(f, "gemini-sans-reflexion").DemanderAsync(null, [("user", "test")]));
+        Assert.Equal(3, f.Appels.Count);                       // minimal, puis low, puis sans réglage
+        Assert.Contains("\"minimal\"", f.Appels[0]);
+        Assert.Contains("\"low\"", f.Appels[1]);
+    }
+
+    [Fact]
+    public async Task Un_silence_trop_long_bascule_sur_un_modele_leger_et_est_note_au_journal()
+    {
+        IaService.DelaiReponse = TimeSpan.FromMilliseconds(300);
+        IaService.FichierJournal = Path.Combine(Path.GetTempPath(), $"ia-{Guid.NewGuid():N}.log");
+        try
+        {
+            var f = new Faux((r, _) =>
+            {
+                if (r.Method == HttpMethod.Get) return Json(200, "{\"models\":[{\"name\":\"models/gemini-9-flash-lite\",\"supportedGenerationMethods\":[\"generateContent\"]}]}");
+                if (r.RequestUri!.ToString().Contains("flash-lite")) return Json(200, "{\"candidates\":[{\"content\":{\"parts\":[{\"text\":\"Rapide\"}]}}]}");
+                return null;                                     // le modèle lent ne répond jamais
+            });
+            Assert.Equal("Rapide", await Ia(f, "gemini-lent-flash").DemanderAsync(null, [("user", "test")]));
+            var journal = File.ReadAllText(IaService.FichierJournal);
+            Assert.Contains("gemini-lent-flash", journal);
+            Assert.Contains("délai dépassé", journal);
+        }
+        finally { IaService.DelaiReponse = TimeSpan.FromSeconds(40); }
     }
 
     [Fact]
