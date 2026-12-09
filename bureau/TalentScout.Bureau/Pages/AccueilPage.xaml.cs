@@ -103,7 +103,9 @@ public partial class AccueilPage : UserControl
         ColonneGauche.Children.Add(Carte("📋 À traiter", aTraiter.Count == 0
             ? [new TextBlock { Text = "✔ Rien d'urgent. Tout est à jour.", Foreground = Ui.Pinceau("Vert") }]
             : aTraiter.Select(a => Ligne("•  " + a.Texte, null, () => MainWindow.Courante?.AllerA(a.Cible)))));
-        var matchs = (await Services.Matchs.ListeAsync(new FiltreMatchs(ClubId: _moi.Role is Role.Club or Role.Joueur ? _moi.ClubId : null))).Take(5);
+        var filtre = Droits.EstJoueurIndependant(_moi) ? new FiltreMatchs(MesMatchs: _moi)
+            : new FiltreMatchs(ClubId: _moi.Role is Role.Club or Role.Joueur ? _moi.ClubId : null);
+        var matchs = (await Services.Matchs.ListeAsync(filtre)).Take(5);
         ColonneGauche.Children.Add(Carte("⚽ Derniers matchs", matchs.Select(m => Ligne(
             $"{m.ClubDomicile!.Nom}   {m.Score}   {m.ClubExterieur!.Nom}", $"{m.Date:dd/MM/yyyy} · {m.Competition} · {m.EtatTexte}", () => MatchDetailPage.Ouvrir(m.Id)))));
 

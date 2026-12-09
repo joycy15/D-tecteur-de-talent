@@ -21,13 +21,18 @@ public static class Droits
         _ => false,
     };
 
-    public static bool PeutModifierJoueur(Utilisateur u, Joueur j) => EstStaffDuClub(u, j.ClubId);
+    /// <summary>Joueur sans club dans l'application : il saisit lui-même sa fiche, ses tests et ses matchs (« déclaré par le joueur »).</summary>
+    public static bool EstJoueurIndependant(Utilisateur u) => u.Role == Role.Joueur && u.JoueurId != null && u.ClubId == null;
+
+    public static bool PeutModifierJoueur(Utilisateur u, Joueur j) =>
+        EstStaffDuClub(u, j.ClubId) || (EstJoueurIndependant(u) && u.JoueurId == j.Id && j.ClubId == null);
 
     /// <summary>Seul l'admin active ou désactive un joueur (un club ne peut pas le cacher aux recruteurs).</summary>
     public static bool PeutActiverJoueur(Utilisateur u) => u.Role == Role.Admin;
 
     public static bool PeutModifierMatch(Utilisateur u, Match m) =>
-        EstStaffDuClub(u, m.ClubDomicileId) || EstStaffDuClub(u, m.ClubExterieurId);
+        EstStaffDuClub(u, m.ClubDomicileId) || EstStaffDuClub(u, m.ClubExterieurId) ||
+        (EstJoueurIndependant(u) && m.CreeParId == u.Id);
 
     /// <summary>Un club ou un recruteur validé peut proposer à un joueur visible, sauf un club à son propre joueur.</summary>
     public static bool PeutProposer(Utilisateur u, Joueur j) =>

@@ -62,6 +62,7 @@ public sealed class JoueurService(Func<AppDbContext> db)
     public async Task<string?> EnregistrerAsync(Joueur j, Utilisateur moi)
     {
         if (moi.Role == Role.Club) j.ClubId = moi.ClubId;
+        if (moi.Role == Role.Joueur) j.ClubId = null; // le joueur indépendant ne peut pas se rattacher lui-même à un club
         if (!Droits.PeutModifierJoueur(moi, j)) return "Tu ne peux modifier que les joueurs de ton club.";
         if (Verifier(j) is { } erreur) return erreur;
         j.Email = string.IsNullOrWhiteSpace(j.Email) ? null : AuthService.Normaliser(j.Email);
@@ -110,7 +111,7 @@ public sealed class JoueurService(Func<AppDbContext> db)
         await using var ctx = db();
         var j = await ctx.Joueurs.FindAsync(id);
         if (j is null) return "Joueur introuvable.";
-        if (!Droits.PeutModifierJoueur(moi, j)) return "Tu ne peux supprimer que les joueurs de ton club.";
+        if (moi.Role != Role.Club || !Droits.PeutModifierJoueur(moi, j)) return "Tu ne peux supprimer que les joueurs de ton club.";
         foreach (var u in ctx.Utilisateurs.Where(u => u.JoueurId == id)) u.JoueurId = null;
         foreach (var e in ctx.Evenements.Where(e => e.JoueurId == id)) e.JoueurId = null; // la chronologie du match reste juste
         ctx.Joueurs.Remove(j);
@@ -128,6 +129,7 @@ public sealed class JoueurService(Func<AppDbContext> db)
         if (!Droits.PeutModifierJoueur(moi, j)) return "Seul le club du joueur peut saisir ses tests.";
         if (t.Valeur <= 0) return "La valeur du test doit être positive.";
         if (t.Date > DateOnly.FromDateTime(DateTime.Today)) return "La date du test ne peut pas être dans le futur.";
+        t.DeclareParJoueur = moi.Role == Role.Joueur;
         ctx.Tests.Add(t);
         await ctx.SaveChangesAsync();
         return null;

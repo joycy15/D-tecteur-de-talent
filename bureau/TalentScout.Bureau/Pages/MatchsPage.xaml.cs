@@ -12,11 +12,15 @@ public partial class MatchsPage : UserControl
 {
     private bool _pret;
     private readonly Utilisateur _moi = Services.Moi!;
+    private readonly bool _mesMatchs;
 
-    public MatchsPage()
+    /// <param name="mesMatchs">Joueur indépendant : seulement les matchs qu'il a déclarés ou joués.</param>
+    public MatchsPage(bool mesMatchs = false)
     {
         InitializeComponent();
-        BoutonNouveau.Visibility = _moi.Role == Role.Club ? Visibility.Visible : Visibility.Collapsed;
+        _mesMatchs = mesMatchs && Droits.EstJoueurIndependant(_moi);
+        BoutonNouveau.Visibility = _moi.Role == Role.Club || _mesMatchs ? Visibility.Visible : Visibility.Collapsed;
+        if (_mesMatchs) BoutonNouveau.Content = "+ Déclarer un match";
         Etat.ItemsSource = new[] { "Tous", "Prévu", "Terminé" };
         Etat.SelectedIndex = 0;
         Loaded += async (_, _) =>
@@ -45,7 +49,8 @@ public partial class MatchsPage : UserControl
             (Club.SelectedItem as Club) is { Id: > 0 } c ? c.Id : null,
             Du.SelectedDate is { } du ? DateOnly.FromDateTime(du) : null,
             Au.SelectedDate is { } au ? DateOnly.FromDateTime(au) : null,
-            Etat.SelectedIndex switch { 1 => EtatMatch.Prevu, 2 => EtatMatch.Termine, _ => null });
+            Etat.SelectedIndex switch { 1 => EtatMatch.Prevu, 2 => EtatMatch.Termine, _ => null },
+            _mesMatchs ? _moi : null);
         var matchs = await Services.Matchs.ListeAsync(f);
         Grille.ItemsSource = matchs;
         Compteur.Text = $"{matchs.Count} match{(matchs.Count > 1 ? "s" : "")}";

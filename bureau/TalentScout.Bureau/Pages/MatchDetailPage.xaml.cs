@@ -53,7 +53,7 @@ public partial class MatchDetailPage : UserControl
         if (_match is null) { Content = new TextBlock { Text = "Match introuvable." }; return; }
         var m = _match;
         var modifiable = Droits.PeutModifierMatch(_moi, m);
-        Infos.Text = $"{m.Competition} · {m.Saison} · {m.Date:dd/MM/yyyy} · {m.Lieu}";
+        Infos.Text = $"{m.Competition} · {m.Saison} · {m.Date:dd/MM/yyyy} · {m.Lieu}" + (m.DeclareParJoueur ? " · Déclaré par le joueur (non vérifié par un club)" : "");
         NomDomicile.Text = m.ClubDomicile!.Nom; NomExterieur.Text = m.ClubExterieur!.Nom; Score.Text = m.Score;
         foreach (var bloc in new FrameworkElement[] { Actions, SaisieFeuille, SaisieChrono, SaisieVideo, BoutonNotes, BoutonSupprimerVideo })
             bloc.Visibility = modifiable ? Visibility.Visible : Visibility.Collapsed;
@@ -71,7 +71,9 @@ public partial class MatchDetailPage : UserControl
         if (modifiable)
         {
             var effectif = new List<Joueur>();
-            foreach (var clubId in new[] { m.ClubDomicileId, m.ClubExterieurId }.Where(c => MatchService.PeutSaisirPour(_moi, m, c)))
+            if (Droits.EstJoueurIndependant(_moi) && await Services.Joueurs.ChargerAsync(_moi.JoueurId!.Value) is { } moiJoueur)
+                effectif.Add(moiJoueur); // il ne remplit que sa propre ligne
+            else foreach (var clubId in new[] { m.ClubDomicileId, m.ClubExterieurId }.Where(c => MatchService.PeutSaisirPour(_moi, m, c)))
                 effectif.AddRange(await Services.Joueurs.ListeAsync(_moi, new FiltreJoueurs(clubId)));
             JoueurFeuille.ItemsSource = effectif;
         }

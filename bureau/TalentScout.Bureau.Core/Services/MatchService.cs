@@ -5,7 +5,7 @@ using TalentScout.Bureau.Core.Models;
 namespace TalentScout.Bureau.Core.Services;
 
 public sealed record FiltreMatchs(string? Competition = null, string? Saison = null, int? ClubId = null,
-    DateOnly? Du = null, DateOnly? Au = null, EtatMatch? Etat = null);
+    DateOnly? Du = null, DateOnly? Au = null, EtatMatch? Etat = null, Utilisateur? MesMatchs = null);
 
 /// <summary>Une ligne du tableau « comparaison des équipes ».</summary>
 public sealed record LigneComparaison(string Statistique, double Domicile, double Exterieur);
@@ -32,6 +32,8 @@ public sealed class MatchService(Func<AppDbContext> db)
         if (f.Du is not null) q = q.Where(m => m.Date >= f.Du);
         if (f.Au is not null) q = q.Where(m => m.Date <= f.Au);
         if (f.Etat is not null) q = q.Where(m => m.Etat == f.Etat);
+        if (f.MesMatchs is { } moi) // joueur indépendant : les matchs qu'il a déclarés ou joués
+            q = q.Where(m => m.CreeParId == moi.Id || m.Participations.Any(p => p.JoueurId == moi.JoueurId));
         return await q.OrderByDescending(m => m.Date).ToListAsync();
     }
 
@@ -58,11 +60,19 @@ public sealed class MatchService(Func<AppDbContext> db)
         if (m.ClubDomicileId == m.ClubExterieurId) return Resultat<Match>.Echec("Un match oppose deux équipes différentes.");
         if (string.IsNullOrWhiteSpace(m.Competition)) return Resultat<Match>.Echec("La compétition est obligatoire.");
         if (m.ButsDomicile < 0 || m.ButsExterieur < 0) return Resultat<Match>.Echec("Le score ne peut pas être négatif.");
+        if (m.Id == 0) m.CreeParId = moi.Id;
         if (!Droits.PeutModifierMatch(moi, m)) return Resultat<Match>.Echec("Ton club doit être l'un des deux clubs du match.");
         await using var ctx = db();
+        if (Droits.EstJoueurIndependant(moi))
+        {
+            // Son équipe (équipe 1) est un club hors application : un club de l'appli saisit lui-même ses matchs.
+            var equipe = await ctx.Clubs.FindAsync(m.ClubDomicileId);
+            if (equipe is not { HorsAppli: true })
+                return Resultat<Match>.Echec("Ton équipe utilise déjà l'application : c'est elle qui saisit ses matchs. Demande-lui de t'inscrire.");
+            m.DeclareParJoueur = true;
+        }
         if (m.Id == 0)
         {
-            m.CreeParId = moi.Id;
             ctx.Matchs.Add(m);
         }
         else
@@ -112,10 +122,17 @@ public sealed class MatchService(Func<AppDbContext> db)
     public async Task<string?> EnregistrerParticipationAsync(Participation p, Utilisateur moi)
     {
         await using var ctx = db();
-        var m = await ctx.Matchs.FindAsync(p.MatchId);
+        var m = await ctx.Matchs.Include(x => x.ClubDomicile).Include(x => x.ClubExterieur).FirstOrDefaultAsync(x => x.Id == p.MatchId);
         var j = await ctx.Joueurs.FindAsync(p.JoueurId);
-        if (m is null || j?.ClubId is null) return "Match ou joueur introuvable.";
-        p.ClubId = j.ClubId.Value;
+        if (m is null || j is null) return "Match ou joueur introuvable.";
+        if (Droits.EstJoueurIndependant(moi))
+        {
+            // Le joueur indépendant ne remplit que sa propre ligne, pour son équipe (équipe 1).
+            if (j.Id != moi.JoueurId) return "Tu ne peux remplir que ta propre ligne.";
+            p.ClubId = m.ClubDomicileId;
+        }
+        else if (j.ClubId is null) return "Ce joueur n'a pas de club.";
+        else p.ClubId = j.ClubId.Value;
         if (!PeutSaisirPour(moi, m, p.ClubId)) return "Tu ne peux saisir que les joueurs de ton club, pour un match de ton club.";
         if (p.Minutes is < 1 or > 130) return "Les minutes jouées doivent être entre 1 et 130 (sinon, le joueur n'a pas joué).";
         if (p.Note is < 0 or > 10) return "La note est sur 10.";

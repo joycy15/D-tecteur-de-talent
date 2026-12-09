@@ -8,7 +8,7 @@
                 <ContentControl x:Name="Photo" Width="96" Height="96" Margin="0,0,20,0"/>
                 <StackPanel DockPanel.Dock="Right" VerticalAlignment="Center" x:Name="Actions">
                     <Button Content="Modifier la fiche" Click="Modifier_Click" Margin="0,0,0,8"/>
-                    <Button Content="Supprimer" Click="Supprimer_Click" Style="{StaticResource BoutonRouge}" Margin="0"/>
+                    <Button x:Name="BoutonSupprimerJoueur" Content="Supprimer" Click="Supprimer_Click" Style="{StaticResource BoutonRouge}" Margin="0"/>
                 </StackPanel>
                 <StackPanel DockPanel.Dock="Right" VerticalAlignment="Center" x:Name="ActionsExternes" Margin="0,0,12,0"/>
                 <StackPanel VerticalAlignment="Center">
@@ -57,6 +57,7 @@
                         <DataGridTextColumn Header="Passes D." Binding="{Binding Passes}" Width="75"/>
                         <DataGridTextColumn Header="Cartons" Binding="{Binding Cartons}" Width="1.5*"/>
                         <DataGridTextColumn Header="Note /10" Binding="{Binding Note}" Width="70" FontWeight="SemiBold"/>
+                        <DataGridTextColumn Header="Saisi par" Binding="{Binding Source}" Width="1.3*"/>
                     </DataGrid.Columns>
                 </DataGrid>
             </TabItem>
@@ -104,6 +105,7 @@
                             <DataGridTextColumn Header="Résultat" Binding="{Binding Resultat}" Width="*" FontWeight="SemiBold"/>
                             <DataGridTextColumn Header="Note /100" Binding="{Binding Note}" Width="*"/>
                             <DataGridTextColumn Header="Commentaire" Binding="{Binding Commentaire}" Width="2*"/>
+                            <DataGridTextColumn Header="Saisi par" Binding="{Binding Source}" Width="1.3*"/>
                         </DataGrid.Columns>
                     </DataGrid>
                 </DockPanel>

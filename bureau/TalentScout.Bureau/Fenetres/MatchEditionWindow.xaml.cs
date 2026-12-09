@@ -13,6 +13,8 @@ public partial class MatchEditionWindow : Window
 {
     private readonly Match _match;
     private readonly bool _nouveau;
+    /// <summary>Joueur indépendant : son équipe est écrite à la main (club hors application).</summary>
+    private readonly bool _independant = Droits.EstJoueurIndependant(Services.Moi!);
     private string? _cheminVideo;
     public Match? MatchEnregistre { get; private set; }
 
@@ -31,6 +33,11 @@ public partial class MatchEditionWindow : Window
         DateMatch.SelectedDate = _match.Date.ToDateTime(TimeOnly.MinValue);
         Competition.Text = _match.Competition; Saison.Text = _match.Saison; Lieu.Text = _match.Lieu;
         Termine.IsChecked = _match.Etat == EtatMatch.Termine;
+        if (_independant)
+        {
+            LibelleEquipe1.Visibility = Equipe1.Visibility = Visibility.Collapsed;
+            LibelleMonEquipe.Visibility = MonEquipe.Visibility = Visibility.Visible;
+        }
         if (!_nouveau)
         {
             ZoneScore.Visibility = Visibility.Visible;
@@ -45,6 +52,7 @@ public partial class MatchEditionWindow : Window
                 Equipe1.ItemsSource = clubs.Where(c => !c.HorsAppli || c.Id == _match.ClubDomicileId).ToList();
                 Equipe2.ItemsSource = clubs.Where(c => !c.HorsAppli).ToList();
                 Equipe1.SelectedItem = clubs.FirstOrDefault(c => c.Id == _match.ClubDomicileId);
+                if (_independant) MonEquipe.Text = clubs.FirstOrDefault(c => c.Id == _match.ClubDomicileId)?.Nom ?? "";
                 var adv = clubs.FirstOrDefault(c => c.Id == _match.ClubExterieurId);
                 if (adv?.HorsAppli == true) AdversaireLibre.Text = adv.Nom; else Equipe2.SelectedItem = adv;
             }
@@ -68,7 +76,8 @@ public partial class MatchEditionWindow : Window
     private async void Enregistrer_Click(object sender, RoutedEventArgs e)
     {
         Erreur.Text = "";
-        if (Equipe1.SelectedItem is not Club eq1) { Erreur.Text = "Choisis l'équipe 1."; return; }
+        if (_independant && MonEquipe.Text.Trim().Length == 0) { Erreur.Text = "Écris le nom de ton équipe."; return; }
+        if (!_independant && Equipe1.SelectedItem is not Club) { Erreur.Text = "Choisis l'équipe 1."; return; }
         var nomLibre = AdversaireLibre.Text.Trim();
         if (Equipe2.SelectedItem is not Club && nomLibre.Length == 0) { Erreur.Text = "Choisis l'équipe 2 ou écris le nom de l'adversaire."; return; }
         var bd = _match.ButsDomicile; var be = _match.ButsExterieur;
@@ -80,6 +89,7 @@ public partial class MatchEditionWindow : Window
         BoutonEnregistrer.IsEnabled = false;
         try
         {
+            var eq1 = _independant ? await Services.Matchs.ClubAdversaireAsync(MonEquipe.Text) : (Club)Equipe1.SelectedItem!;
             var eq2 = Equipe2.SelectedItem as Club ?? await Services.Matchs.ClubAdversaireAsync(nomLibre);
             _match.ClubDomicileId = eq1.Id; _match.ClubExterieurId = eq2.Id; _match.ButsDomicile = bd; _match.ButsExterieur = be;
             _match.Date = DateOnly.FromDateTime(DateMatch.SelectedDate ?? DateTime.Today);

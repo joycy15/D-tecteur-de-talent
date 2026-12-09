@@ -7,8 +7,8 @@ using TalentScout.Bureau.Outils;
 
 namespace TalentScout.Bureau.Pages;
 
-public sealed record LigneMatchJoueur(int MatchId, DateOnly Date, string Affiche, string Competition, int Minutes, int Buts, int Passes, string Cartons, double Note);
-public sealed record LigneTest(int Id, DateOnly Date, string Libelle, string Resultat, double Note, string? Commentaire);
+public sealed record LigneMatchJoueur(int MatchId, DateOnly Date, string Affiche, string Competition, int Minutes, int Buts, int Passes, string Cartons, double Note, string Source = "Club");
+public sealed record LigneTest(int Id, DateOnly Date, string Libelle, string Resultat, double Note, string? Commentaire, string Source = "Club");
 
 /// <summary>Fiche d'un joueur : identité, matchs joués, tests physiques (puis score, classements, courbes).</summary>
 public partial class FicheJoueurPage : UserControl
@@ -52,15 +52,17 @@ public partial class FicheJoueurPage : UserControl
         Badges.Children.Clear();
         if (!j.VisibleRecruteurs) Badges.Children.Add(Badge("Désactivé par l'administrateur", "RougeClair", "Rouge"));
         Actions.Visibility = modifiable ? Visibility.Visible : Visibility.Collapsed;
+        BoutonSupprimerJoueur.Visibility = _moi.Role == Role.Club ? Visibility.Visible : Visibility.Collapsed;
         SaisieTest.Visibility = modifiable ? Visibility.Visible : Visibility.Collapsed;
 
         GrilleMatchs.ItemsSource = j.Participations.OrderByDescending(x => x.Match!.Date).Select(x => new LigneMatchJoueur(
             x.MatchId, x.Match!.Date, x.Match.Affiche, x.Match.Competition, x.Minutes, x.Buts, x.PassesDecisives,
-            x.CartonsJaunes + x.CartonsRouges == 0 ? "" : $"{x.CartonsJaunes} J / {x.CartonsRouges} R — {x.MotifCartons}", x.Note)).ToList();
+            x.CartonsJaunes + x.CartonsRouges == 0 ? "" : $"{x.CartonsJaunes} J / {x.CartonsRouges} R — {x.MotifCartons}", x.Note,
+            x.Match.DeclareParJoueur ? "Déclaré par le joueur" : "Club")).ToList();
         GrilleTests.ItemsSource = j.Tests.OrderByDescending(x => x.Date).ThenBy(x => x.Type).Select(x =>
         {
             var c = CriteresTests.De(x.Type);
-            return new LigneTest(x.Id, x.Date, c.Libelle, $"{x.Valeur} {c.Unite}", c.Note(x.Valeur), x.Commentaire);
+            return new LigneTest(x.Id, x.Date, c.Libelle, $"{x.Valeur} {c.Unite}", c.Note(x.Valeur), x.Commentaire, x.DeclareParJoueur ? "Déclaré par le joueur" : "Club");
         }).ToList();
         await ChargerVideosAsync(j);
         await ApresChargementAsync(j);

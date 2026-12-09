@@ -10,7 +10,9 @@
             <Grid>
                 <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="16"/><ColumnDefinition/></Grid.ColumnDefinitions>
                 <StackPanel>
-                    <Label Content="Équipe 1 (club de l'application)"/><ComboBox x:Name="Equipe1" DisplayMemberPath="Nom"/>
+                    <Label x:Name="LibelleEquipe1" Content="Équipe 1 (club de l'application)"/><ComboBox x:Name="Equipe1" DisplayMemberPath="Nom"/>
+                    <Label x:Name="LibelleMonEquipe" Content="Mon équipe (club hors application)" Visibility="Collapsed"/>
+                    <TextBox x:Name="MonEquipe" Tag="Nom de ton club" Visibility="Collapsed"/>
                     <Label Content="Date"/><DatePicker x:Name="DateMatch"/>
                     <Label Content="Championnat / compétition"/><TextBox x:Name="Competition" Tag="Ex. : Régional 1"/>
                 </StackPanel>

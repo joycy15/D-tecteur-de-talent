@@ -92,6 +92,8 @@ public class Match
     public EtatMatch Etat { get; set; } = EtatMatch.Termine;
     public string? Notes { get; set; }
     public int? CreeParId { get; set; }
+    /// <summary>Match saisi par un joueur indépendant (son club n'utilise pas l'application) : non vérifié par un club.</summary>
+    public bool DeclareParJoueur { get; set; }
 
     public List<Participation> Participations { get; set; } = [];
     public List<EvenementMatch> Evenements { get; set; } = [];
@@ -188,6 +190,8 @@ public class TestPhysique
     public TypeTest Type { get; set; }
     public double Valeur { get; set; }
     public string? Commentaire { get; set; }
+    /// <summary>Test saisi par le joueur indépendant lui-même : non vérifié par un club.</summary>
+    public bool DeclareParJoueur { get; set; }
 }
 
 public enum TypeProposition { Essai, Pret, Transfert, Contact }

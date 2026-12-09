@@ -41,6 +41,7 @@ Pour une vraie base centrale, chaque poste met l'adresse du même serveur Postgr
 
 Quand un club ajoute un joueur, son compte est créé automatiquement (e-mail de la fiche, mot de passe par défaut `Joueur123!`) ; à sa première connexion, le joueur doit choisir son propre mot de passe. Les autres joueurs des clubs de démo ont aussi un compte de ce type.
 Un joueur sans club (indépendant) crée lui-même son compte depuis l'écran de connexion (date de naissance et poste demandés).
+Le joueur indépendant remplit lui-même sa fiche, ses tests physiques, ses vidéos et ses matchs (menu « Mes matchs » : son équipe et l'adversaire sont des clubs hors application, il ne remplit que sa propre ligne). Ces saisies sont marquées « Déclaré par le joueur » (non vérifiées par un club).
 
 ## Ce que fait chaque écran
 

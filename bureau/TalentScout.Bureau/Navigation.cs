@@ -1,3 +1,4 @@
+using TalentScout.Bureau.Core.Services;
 using System.Windows.Controls;
 using TalentScout.Bureau.Core.Models;
 using TalentScout.Bureau.Pages;
@@ -41,7 +42,9 @@ public static class Navigation
         yield return new(Analyse, "", "Classement", "Classement par score talent, par club, poste et âge", () => new ClassementPage());
         if (role != Role.Joueur)
             yield return new(Analyse, "", "Comparer", "Évaluer deux joueurs côte à côte", () => new ComparaisonPage());
-        if (role == Role.Joueur)
+        if (role == Role.Joueur && Services.Moi is { } moi && Droits.EstJoueurIndependant(moi))
+            yield return new("MON ESPACE", "", "Mes matchs", "Déclare tes matchs (ton club n'est pas dans l'application) et remplis ta feuille de match", () => new MatchsPage(mesMatchs: true));
+        else if (role == Role.Joueur)
             yield return new(Analyse, "", "Matchs du club", "Matchs de mon club contre les autres clubs", () => new MatchsPage());
         yield return new(Analyse, "\uE8BD", "Assistant IA", "Discute avec l'IA de tout et de rien, et de foot avec tes données", () => new AssistantPage());
         yield return new(Compte, "\uE77B", "Mon compte", "Informations et mot de passe", () => new ComptePage());

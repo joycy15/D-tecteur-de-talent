@@ -220,6 +220,9 @@ namespace TalentScout.Bureau.Core.Data.Migrations
                     b.Property<DateOnly>("Date")
                         .HasColumnType("date");
 
+                    b.Property<bool>("DeclareParJoueur")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("Etat")
                         .IsRequired()
                         .HasColumnType("text");
@@ -364,6 +367,9 @@ namespace TalentScout.Bureau.Core.Data.Migrations
 
                     b.Property<DateOnly>("Date")
                         .HasColumnType("date");
+
+                    b.Property<bool>("DeclareParJoueur")
+                        .HasColumnType("boolean");
 
                     b.Property<int>("JoueurId")
                         .HasColumnType("integer");
