@@ -140,6 +140,12 @@
                                     Tag="nom@exemple.com"/>
                             <Label Content="Mot de passe (8 caractères, une lettre et un chiffre)"/>
                             <PasswordBox x:Name="MotDePasseInscription"/>
+                            <StackPanel x:Name="ChampsJoueur">
+                                <Label Content="Date de naissance"/>
+                                <DatePicker x:Name="DateNaissance"/>
+                                <Label Content="Poste"/>
+                                <ComboBox x:Name="PosteInscription"/>
+                            </StackPanel>
                             <StackPanel x:Name="ChampsClub"
                                     Visibility="Collapsed">
                                 <Label Content="Nom du club"/>

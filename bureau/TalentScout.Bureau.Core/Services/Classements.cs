@@ -172,7 +172,8 @@ public sealed class ClassementService(Func<AppDbContext> db)
         int? Rang(IEnumerable<LigneClassement> groupe) => Classements.Classer(groupe).First(l => l.JoueurId == joueurId).Rang;
         var club = toutes.Where(l => l.ClubId == moi.ClubId).ToList();
         var pairs = toutes.Where(l => l.Poste == moi.Poste && l.Age >= min && l.Age <= max).ToList();
-        return new Position(Rang(club), club.Count, Rang(toutes), toutes.Count, Rang(pairs), pairs.Count,
+        // Joueur libre (sans club) : pas de rang « club ».
+        return new Position(moi.ClubId is null ? null : Rang(club), club.Count, Rang(toutes), toutes.Count, Rang(pairs), pairs.Count,
             $"{moi.Poste.ToLower()}s de {libelle}");
     }
 

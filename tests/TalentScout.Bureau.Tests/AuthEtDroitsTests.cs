@@ -38,12 +38,10 @@ public class AuthEtDroitsTests
     }
 
     [Fact]
-    public async Task Un_joueur_ne_peut_s_inscrire_que_si_son_club_l_a_enregistre()
+    public async Task Un_joueur_inscrit_par_son_club_est_relie_a_sa_fiche()
     {
         var db = Base.Demo();
         var auth = new AuthService(db);
-        var inconnu = await auth.InscriptionAsync(new(Role.Joueur, "Inconnu", "inconnu@demo.com", "Motdepasse1"));
-        Assert.False(inconnu.Ok);
 
         await using (var ctx = db())
         {
@@ -55,6 +53,41 @@ public class AuthEtDroitsTests
         Assert.True(relie.Ok, relie.Erreur);
         Assert.NotNull(relie.Valeur!.JoueurId);
         Assert.True(relie.Valeur.Valide);
+    }
+
+    [Fact]
+    public async Task Un_joueur_sans_club_cree_son_compte_et_sa_fiche()
+    {
+        var db = Base.Demo();
+        var auth = new AuthService(db);
+        var r = await auth.InscriptionAsync(new(Role.Joueur, "Moussa Diallo Ba", " Moussa.Ba@Gmail.com", "Motdepasse1",
+            DateNaissance: new DateOnly(2008, 3, 14), Poste: "Attaquant"));
+        Assert.True(r.Ok, r.Erreur);
+        Assert.True(r.Valeur!.Valide);
+        Assert.Null(r.Valeur.ClubId);
+
+        var connexion = await auth.ConnexionAsync("moussa.ba@gmail.com", "Motdepasse1");
+        Assert.True(connexion.Ok, connexion.Erreur);
+        await using var ctx = db();
+        var fiche = await ctx.Joueurs.SingleAsync(j => j.Id == r.Valeur.JoueurId);
+        Assert.Equal(("Moussa", "Diallo Ba", "moussa.ba@gmail.com", "Attaquant"), (fiche.Prenom, fiche.Nom, fiche.Email, fiche.Poste));
+        Assert.Null(fiche.ClubId);
+        var position = await new ClassementService(db).PositionAsync(fiche.Id);
+        Assert.Null(position.RangClub);
+        Assert.True(position.TailleBase > 1); // pas encore de rang dans la base : aucun match joué
+    }
+
+    [Theory]
+    [InlineData("Moussa Ba", null, "Attaquant", "date de naissance")]
+    [InlineData("Moussa", "2008-03-14", "Attaquant", "prénom et le nom")]
+    [InlineData("Moussa Ba", "2008-03-14", null, "poste")]
+    [InlineData("Moussa Ba", "2025-01-01", "Attaquant", "date de naissance")]
+    public async Task Inscription_joueur_sans_club_verifie_les_champs(string nom, string? date, string? poste, string motCle)
+    {
+        var r = await new AuthService(Base.Demo()).InscriptionAsync(new(Role.Joueur, nom, "moussa.ba@gmail.com", "Motdepasse1",
+            DateNaissance: date is null ? null : DateOnly.Parse(date), Poste: poste));
+        Assert.False(r.Ok);
+        Assert.Contains(motCle, r.Erreur);
     }
 
     [Fact]

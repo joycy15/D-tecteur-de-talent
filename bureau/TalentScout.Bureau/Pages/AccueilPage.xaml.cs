@@ -60,7 +60,7 @@ public partial class AccueilPage : UserControl
                 var pos = await Services.Classement.PositionAsync(id);
                 var attente = await Services.Propositions.EnAttenteAsync(id);
                 Chiffre("📈 Mon score talent", s.Talent?.ToString("0.0") ?? "—", "Bleu", s.Tendance switch { Tendance.Hausse => "▲ en hausse", Tendance.Baisse => "▼ en baisse", _ => "sur 100" });
-                Chiffre("🏆 Rang dans mon club", pos.RangClub is { } rc ? $"{rc}/{pos.TailleClub}" : "—", "Rouge", j.Club?.Nom);
+                Chiffre("🏆 Rang dans mon club", pos.RangClub is { } rc ? $"{rc}/{pos.TailleClub}" : "—", "Rouge", j.Club?.Nom ?? "Joueur libre");
                 Chiffre("🌍 Rang dans la base", pos.RangBase is { } rb ? $"{rb}/{pos.TailleBase}" : "—", "Bleu", $"{pos.RangPairs}/{pos.TaillePairs} parmi les {pos.LibellePairs}");
                 Chiffre("✉ Propositions en attente", attente.ToString(), attente > 0 ? "Vert" : "Rouge", $"{s.NbMatchs} matchs · {s.Buts} buts");
                 if (attente > 0) aTraiter.Add(($"{attente} proposition(s) de recrutement à lire", "Propositions"));

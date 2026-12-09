@@ -7,7 +7,8 @@ namespace TalentScout.Bureau.Core.Services;
 public sealed record DemandeInscription(
     Role Role, string Nom, string Email, string MotDePasse,
     string? NomClub = null, string? VilleClub = null, string? Championnat = null,
-    int? ClubRecruteurId = null, string? Organisation = null);
+    int? ClubRecruteurId = null, string? Organisation = null,
+    DateOnly? DateNaissance = null, string? Poste = null);
 
 public sealed record Resultat<T>(T? Valeur, string? Erreur)
 {
@@ -49,14 +50,28 @@ public sealed class AuthService(Func<AppDbContext> db)
         switch (d.Role)
         {
             case Role.Joueur:
-                // Le club inscrit d'abord le joueur (avec sa photo) ; le joueur crée ensuite son accès avec le même e-mail.
+                // Si son club l'a déjà inscrit, le compte est relié à cette fiche (même e-mail).
+                // Sinon, le joueur crée lui-même sa fiche, sans club (joueur libre).
                 var fiche = await ctx.Joueurs.FirstOrDefaultAsync(j => j.Email != null && j.Email.ToLower() == email);
                 if (fiche is null)
-                    return Resultat<Utilisateur>.Echec("Aucune fiche joueur avec cet e-mail : demande à ton club de t'inscrire d'abord.");
-                if (await ctx.Utilisateurs.AnyAsync(x => x.JoueurId == fiche.Id))
-                    return Resultat<Utilisateur>.Echec("Cette fiche joueur a déjà un compte.");
-                u.JoueurId = fiche.Id;
-                u.ClubId = fiche.ClubId;
+                {
+                    var (prenom, nom) = SeparerNom(d.Nom);
+                    fiche = new Joueur
+                    {
+                        Prenom = prenom, Nom = nom, Email = email, Poste = d.Poste ?? "",
+                        DateNaissance = d.DateNaissance ?? default, VisibleRecruteurs = true,
+                    };
+                    if (d.DateNaissance is null) return Resultat<Utilisateur>.Echec("Indique ta date de naissance.");
+                    if (JoueurService.Verifier(fiche) is { } erreurFiche) return Resultat<Utilisateur>.Echec(erreurFiche);
+                    u.Joueur = fiche;
+                }
+                else
+                {
+                    if (await ctx.Utilisateurs.AnyAsync(x => x.JoueurId == fiche.Id))
+                        return Resultat<Utilisateur>.Echec("Cette fiche joueur a déjà un compte.");
+                    u.JoueurId = fiche.Id;
+                    u.ClubId = fiche.ClubId;
+                }
                 u.Valide = true;
                 break;
             case Role.Club:
@@ -95,4 +110,16 @@ public sealed class AuthService(Func<AppDbContext> db)
     }
 
     public static string Normaliser(string email) => email.Trim().ToLowerInvariant();
+
+    /// <summary>« Prénom Nom de famille » : le premier mot est le prénom, le reste le nom .</summary>
+    public static (string Prenom, string Nom) SeparerNom(string nomComplet)
+    {
+        var mots = nomComplet.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        return mots.Length switch
+        {
+            0 => ("", ""),
+            1 => (mots[0], ""),
+            _ => (mots[0], string.Join(' ', mots[1..])),
+        };
+    }
 }

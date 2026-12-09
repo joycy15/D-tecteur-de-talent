@@ -18,6 +18,8 @@ public partial class ConnexionWindow : Window
             clubs.Insert(0, new Club { Id = 0, Nom = "Indépendant" });
             ClubRecruteur.ItemsSource = clubs;
             ClubRecruteur.SelectedIndex = 0;
+            PosteInscription.ItemsSource = JoueurService.Postes;
+            PosteInscription.SelectedIndex = 2; // Milieu
             Email.Focus();
         };
         // Fermer l'écran de connexion sans se connecter quitte l'application.
@@ -57,11 +59,12 @@ public partial class ConnexionWindow : Window
     {
         if (ChampsClub is null) return;
         var role = RoleChoisi;
+        ChampsJoueur.Visibility = role == Role.Joueur ? Visibility.Visible : Visibility.Collapsed;
         ChampsClub.Visibility = role == Role.Club ? Visibility.Visible : Visibility.Collapsed;
         ChampsRecruteur.Visibility = role == Role.Recruteur ? Visibility.Visible : Visibility.Collapsed;
         AideRole.Text = role switch
         {
-            Role.Joueur => "Utilise l'e-mail que ton club a saisi sur ta fiche joueur.",
+            Role.Joueur => "Si ton club t'a déjà inscrit, utilise le même e-mail (ta fiche sera reliée). Sinon, ta fiche est créée sans club.",
             Role.Club => "Ton club sera visible après validation par l'administrateur.",
             _ => "Ton compte recruteur sera actif après validation par l'administrateur.",
         };
@@ -90,8 +93,14 @@ public partial class ConnexionWindow : Window
         var r = await Services.Auth.InscriptionAsync(new DemandeInscription(
             RoleChoisi, NomInscription.Text, EmailInscription.Text, MotDePasseInscription.Password,
             NomClub.Text, VilleClub.Text, Championnat.Text,
-            clubRecruteur is { Id: > 0 } ? clubRecruteur.Id : null, Organisation.Text));
-        if (!r.Ok) { Message.Text = r.Erreur; return; }
+            clubRecruteur is { Id: > 0 } ? clubRecruteur.Id : null, Organisation.Text,
+            DateNaissance.SelectedDate is { } date ? DateOnly.FromDateTime(date) : null, PosteInscription.SelectedItem as string));
+        if (!r.Ok)
+        {
+            Message.Foreground = (System.Windows.Media.Brush)FindResource("BleuVif");
+            Message.Text = r.Erreur;
+            return;
+        }
 
         Email.Text = r.Valeur!.Email;
         OngletConnexion.IsChecked = true;
